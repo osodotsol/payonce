@@ -1,0 +1,32 @@
+PayOnce demo (npm run demo) — pass rules
+Written 2026-12-24 (UTC), before any live demo run. Fixed in advance; not edited after seeing a result.
+Applies to: npm run demo (testnet) on Stellar testnet. The demo runs the --quick set: 20 payments per
+sender in S1 and S5b, from 20 payers per sender.
+
+How a run is judged
+- Payment counts come from Horizon alone (chaos/audit): how many times each recipient was paid.
+- Faults and process kills come from the run's fault proxies and workers.
+- "Every key final after resume()" means: for every PayOnce key, the process that finishes it reports
+  CONFIRMED (or NEEDS_ATTENTION, which fails the rule), after any crash has been followed by a
+  restarted process calling resume().
+
+Rules, one per scenario
+S1  (30% of all replies are lost)
+    PayOnce classic and receipt: 0 double payments, 0 missing, every key final after resume() (CONFIRMED).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S5b (two workers with separate stores, receipt mode)
+    PayOnce receipt: 0 double payments, 0 missing, every key final after resume() (CONFIRMED by both workers).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+
+General rules
+- PayOnce senders: 0 double payments, 0 missing, every key final after resume().
+- Naive and S5c: no pass rule; report whatever happens, including zero double payments. (The demo does
+  not run S5c.)
+- Accounts: exactly one Friendbot call funds the demo's funding account. Every other demo account
+  (payers, recipients) is funded from it with createAccount operations in multi-operation transactions.
+  If Friendbot fails after retries, the demo prints a clear message and exits 1.
+- Failed runs are reported: the FAIL result, its reasons and its files stay as written. A rerun is
+  allowed only if it is also reported.
+- Testnet only. A dry run on the fake ledger is never evidence. Demo reports go to demo-reports/
+  (gitignored); a demo run counts as evidence only if its files are copied to evidence/reports/ with
+  its command recorded.

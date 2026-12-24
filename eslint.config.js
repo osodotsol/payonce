@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/.test-build/**", "**/.dry-run/**", "**/node_modules/**", "**/target/**", "docs/proof/spike.mjs"],
+    ignores: ["**/dist/**", "**/.test-build/**", "**/.dry-run/**", "**/node_modules/**", "**/target/**", "evidence/spike.mjs"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

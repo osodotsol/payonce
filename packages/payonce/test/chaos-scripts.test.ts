@@ -155,7 +155,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
 
 describe("reading payments from Horizon", () => {
   it("understands real testnet records: a payment, a contract transfer and a failed payment", () => {
-    const { records } = JSON.parse(readFileSync(new URL("docs/proof/horizon-operations.json", ROOT), "utf8"));
+    const { records } = JSON.parse(readFileSync(new URL("evidence/horizon-operations.json", ROOT), "utf8"));
     const payee = "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N";
     expect(records.map(toPaid)).toMatchObject([
       { type: "payment", successful: true, to: payee, units: 1_0000000n, key: null, ledger: 6417482 },

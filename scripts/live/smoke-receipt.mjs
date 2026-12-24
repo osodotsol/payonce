@@ -113,11 +113,11 @@ the same server, from a second server with its own store, and directly in simula
 Environment:
   PAYER_SECRET      secret key of a funded testnet account. Never printed or written.
   PAYEE             address (G...) of another existing testnet account.
-  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in docs/proof/receipt-contract-token.md.
+  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in evidence/receipt-contract-token.md.
 
 Needs the Stellar CLI on PATH. Run from the repo root, after npm run build:
   node scripts/live/smoke-receipt.mjs
-Writes docs/proof/live/smoke-receipt-<timestamp>.json and ends with PASS or FAIL.
+Writes evidence/live/smoke-receipt-<timestamp>.json and ends with PASS or FAIL.
 Each run uses a new key, so each run pays 1 XLM. Do not use either account elsewhere while it runs.
 `,
   });

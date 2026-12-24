@@ -1,6 +1,6 @@
 // Feasibility spike (M0, D5): node:sqlite unique-key insert race.
 // Run: node bench/spike-sqlite.mjs
-// Result is written to docs/proof/spike-sqlite.md by the operator (stdout is the report).
+// Result is written to evidence/spike-sqlite.md by the operator (stdout is the report).
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";

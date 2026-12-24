@@ -1,0 +1,45 @@
+PayOnce chaos run — pass rules
+Written 2026-12-24 (UTC), before any live chaos run. Fixed in advance; not edited after seeing a result.
+Applies to: node scripts/live/chaos.mjs (full set and --quick) and `payonce chaos`, on Stellar testnet.
+
+How a run is judged
+- Payment counts come from Horizon alone (chaos/audit): how many times each recipient was paid.
+- Faults and process kills come from the run's fault proxies and workers.
+- "Every key final after resume()" means: for every PayOnce key, the process that finishes it reports
+  CONFIRMED (or the run reports NEEDS_ATTENTION, which fails the rule), after any crash has been
+  followed by a restarted process calling resume().
+- PASS means every rule below holds. A run that fails any rule is a FAIL.
+
+Rules, one per scenario
+S1  (30% of all replies are lost)
+    PayOnce classic and receipt: 0 double payments, 0 missing, every key final after resume() (CONFIRMED).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S2  (20% of calls get a 503; 30% of accepted sends are reported as TRY_AGAIN_LATER or ERROR)
+    PayOnce classic and receipt: 0 double payments, 0 missing, every key final after resume() (CONFIRMED).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S3  (slow RPC: every call waits a random time up to just past the client timeout)
+    PayOnce classic and receipt: 0 double payments, 0 missing, every key final after resume() (CONFIRMED).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S4  (the worker process is killed three times mid-batch and started again)
+    PayOnce classic and receipt: 3 of 3 planned kills happened; 0 double payments, 0 missing, every key
+    final after resume() (CONFIRMED).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S5a (two workers, one shared store, classic mode)
+    PayOnce classic: 0 double payments, 0 missing, every key final after resume() (CONFIRMED).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S5b (two workers with separate stores, receipt mode)
+    PayOnce receipt: 0 double payments, 0 missing, every key final after resume() (CONFIRMED by both workers).
+    Naive: no pass rule; report whatever happens, including zero double payments.
+S5c (two workers with separate stores, classic mode — documented limit: not protected)
+    No pass rule for anyone (neither PayOnce nor naive): report whatever happens, including zero double
+    payments. S5c never makes a run pass or fail by itself.
+
+General rules (all scenarios)
+- PayOnce senders: 0 double payments, 0 missing, every key final after resume().
+- Naive and S5c: no pass rule; report whatever happens, including zero double payments.
+- A fault scenario in which no fault was actually injected fails ("nothing was tested").
+- No payment by a PayOnce payer that nobody asked for.
+- Failed runs are reported: the FAIL result, its reasons and its files stay as written. A rerun is
+  allowed only if it is also reported (both the failed run and the rerun stay in evidence/reports/,
+  and the rerun does not replace or hide the failed one).
+- Testnet only. A dry run on the fake ledger is never evidence.

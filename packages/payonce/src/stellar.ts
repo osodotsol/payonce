@@ -1,4 +1,4 @@
-// Helpers for working with Stellar RPC results. See docs/proof/spike-2026-12-23.md → "Learnings".
+// Helpers for working with Stellar RPC results. See evidence/spike-2026-12-23.md → "Learnings".
 
 /** Anything with a 32-byte transaction hash, such as a stellar-sdk Transaction. */
 export interface HasTxHash {

@@ -82,10 +82,10 @@ A new process on the same SQLite file then finishes the payment, and Horizon mus
 Environment:
   PAYER_SECRET      secret key of a funded testnet account. Never printed or written.
   PAYEE             address (G...) of another existing testnet account.
-  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in docs/proof/receipt-contract-token.md.
+  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in evidence/receipt-contract-token.md.
 
 Run from the repo root, after npm run build:  node scripts/live/crash-recovery.mjs
-Writes docs/proof/live/crash-recovery-<timestamp>.json and ends with PASS or FAIL.
+Writes evidence/live/crash-recovery-<timestamp>.json and ends with PASS or FAIL.
 Pays about 1 XLM in all. Do not use either account elsewhere while it runs.
 `,
   });

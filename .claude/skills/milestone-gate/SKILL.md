@@ -43,7 +43,7 @@ Read the row for this milestone in PLAN and check each clause against evidence:
 - M5: mainnet proof run (capped, with Samuel’s approval); npm publish and Vercel deploy
   (approved); README, AGENTS.md, contract IDs and hashes; DoraHacks submission.
 
-Every proof claim must point to a file in `docs/proof/` with hashes. No invented numbers.
+Every proof claim must point to a file in `evidence/` with hashes. No invented numbers.
 
 ## 3. Tick the roadmap
 
@@ -77,7 +77,7 @@ Reply with exactly this structure:
 
 1. Tasks done / not done.
 2. Test counts (TS, Rust) and pass/fail.
-3. Spike results and measured testnet costs (only real numbers from `docs/proof/`).
+3. Spike results and measured testnet costs (only real numbers from `evidence/`).
 4. Deviations from PLAN and why (also logged in DECISIONS).
 5. New risks.
 6. Line counts: CLAUDE.md and each SKILL.md.

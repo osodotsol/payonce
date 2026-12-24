@@ -13,7 +13,7 @@ export const FEE = 100n;
 
 /** Real testnet replies, recorded by the M2a smoke run, for the parts no test looks into. */
 const recorded = (() => {
-  const dir = new URL("../../../../docs/proof/live/", import.meta.url);
+  const dir = new URL("../../../../evidence/live/", import.meta.url);
   const file = readdirSync(dir).find((f) => f.startsWith("smoke-classic-")) as string;
   const calls = JSON.parse(readFileSync(new URL(file, dir), "utf8")).rpcCalls as { method: string; response: { result: Record<string, unknown> } }[];
   const result = (method: string, status?: string) =>
@@ -87,7 +87,7 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
     },
   };
 
-  /** Horizon's records of an account's operations, in the shape recorded in docs/proof/horizon-operations-m2b.json. */
+  /** Horizon's records of an account's operations, in the shape recorded in evidence/horizon-operations-m2b.json. */
   const horizonOperations = (account: string) =>
     fake.history().flatMap((t, i) => {
       const tx = sent.get(t.hash) as Transaction;

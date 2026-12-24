@@ -15,7 +15,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `packages/payonce/` | The library: model, transitions, key, store, stellar helpers ; state machine and API; CLI in `src/cli/` |
 | `contracts/receipt/` | Soroban receipt contract `pay` / `receipt` + Rust tests |
 | `bench/` | Feasibility spike scripts (sqlite, ledgerbounds) |
-| `scripts/live/` | Live testnet scripts. **Samuel runs these, not the agent** (agent: `--dry-run` only); reports go to `docs/proof/live/` and `docs/proof/reports/` |
+| `scripts/live/` | Live testnet scripts. **Samuel runs these, not the agent** (agent: `--dry-run` only); reports go to `evidence/live/` and `evidence/reports/` |
 | `scripts/demo.mjs` | `npm run demo`, the judges' one command. Same rule: the agent uses `npm run demo -- --dry-run` |
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
 | `apps/site/` | Placeholder until M4: landing, docs, Lab, Explorer |
@@ -35,7 +35,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
   accounts except Friendbot testnet keys.
 - Don’t edit `docs/PLAN.md`; propose changes in `docs/DECISIONS.md`.
 - Every module gets tests in the same task. **No invented numbers** in docs or UI — every
-  figure comes from a file in `docs/proof/`.
+  figure comes from a file in `evidence/`.
 - Commit locally after each task.
 - Only the ledger decides (R3): never move an intent on a `sendTransaction` reply alone.
 

@@ -52,7 +52,7 @@ Environment:
   PAYEE          address (G...) of another existing testnet account.
 
 Run from the repo root, after npm run build:  node scripts/live/smoke-classic.mjs
-Writes docs/proof/live/smoke-classic-<timestamp>.json and ends with PASS or FAIL.
+Writes evidence/live/smoke-classic-<timestamp>.json and ends with PASS or FAIL.
 Each run uses a new key, so each run pays 1 XLM. Do not use either account elsewhere while it runs.
 `,
   });

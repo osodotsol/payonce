@@ -6,7 +6,7 @@ description: Stellar RPC and SDK 17.4 behaviour for PayOnce — sendTransaction/
 # Stellar RPC and SDK notes
 
 Sources: `docs/PLAN.md` → "Rules and failure states", "How the parts connect";
-`docs/proof/spike-2026-12-23.md` → "Learnings (binding for the build)".
+`evidence/spike-2026-12-23.md` → "Learnings (binding for the build)".
 
 ## Endpoints and network (testnet)
 
@@ -47,7 +47,7 @@ Decide with the latest ledger number:
 
 `packages/payonce/src/stellar.ts` exposes `resultCode(errorResult)` and `txHashHex(tx)` for
 both shapes. The ledger-bounds spike observed `txTooLate` at submit; see
-`docs/proof/spike-ledgerbounds.md` for the exact code and lookup result.
+`evidence/spike-ledgerbounds.md` for the exact code and lookup result.
 
 Known codes:
 - `txTooLate` / `tx_too_late` — ledger bounds passed at submit; hash lookup `NOT_FOUND`.
@@ -81,5 +81,5 @@ outcomes only through it. The ledger audit reads Horizon directly and never the 
 
 ## Cost notes
 
-Deploy and receipt-`pay` cost figures measured with `--cost` live in `docs/proof/`; use
+Deploy and receipt-`pay` cost figures measured with `--cost` live in `evidence/`; use
 those numbers, never estimate in docs or UI.

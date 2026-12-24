@@ -5,7 +5,7 @@ that makes every Stellar payment land exactly once through timeouts, crashes, re
 two servers retrying at the same time. Every payment gets an on-chain receipt.
 
 Spec: [docs/PLAN.md](docs/PLAN.md) · Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md) ·
-Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [docs/proof/](docs/proof/)
+Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [evidence/](evidence/)
 
 ## Proof
 
@@ -14,7 +14,7 @@ No testnet chaos run has been recorded yet.
 <!-- chaos-headline:end -->
 
 This block is copied from a report by `scripts/readme-headline.mjs`, never typed. What each script
-proves, with its results, is in [docs/proof/README.md](docs/proof/README.md).
+proves, with its results, is in [evidence/README.md](evidence/README.md).
 
 ## See it yourself
 
@@ -42,14 +42,14 @@ was paid. Add `-- --dry-run` to see it on a fake ledger without a network.
 
 | Part | State | Where |
 | --- | --- | --- |
-| Receipt contract (`pay`, `receipt`) | **Live on testnet** | `contracts/receipt/`, [record](docs/proof/receipt-contract-token.md) |
-| Library: `pay()`, `payBatch()`, `resume()`, `status()`, Stellar client | **Live on testnet** for single payments in classic and receipt mode, a payment that fails, batches through injected faults, and `resume()` after a real crash | `packages/payonce/`, [runs](docs/proof/README.md) |
+| Receipt contract (`pay`, `receipt`) | **Live on testnet** | `contracts/receipt/`, [record](evidence/receipt-contract-token.md) |
+| Library: `pay()`, `payBatch()`, `resume()`, `status()`, Stellar client | **Live on testnet** for single payments in classic and receipt mode, a payment that fails, batches through injected faults, and `resume()` after a real crash | `packages/payonce/`, [runs](evidence/README.md) |
 | SQLite store | **Live on testnet**, through real process kills | `packages/payonce/` |
 | Mainnet guard, spend cap | **Built**, tested offline only | `packages/payonce/` |
 | Crash recovery, two-process race, expiry and fault-proxy scripts | **Live on testnet**, all PASS | `scripts/live/`, `chaos/` |
-| Ledger audit | **Built**, tested on [recorded testnet operations](docs/proof/horizon-operations-m2b.json) | `chaos/audit/` |
+| Ledger audit | **Built**, tested on [recorded testnet operations](evidence/horizon-operations-m2b.json) | `chaos/audit/` |
 | Chaos run, naive baseline, `npm run demo` | **Built**, dry runs on a fake ledger only; not run on testnet yet | `chaos/`, `scripts/` |
-| CLI: `init`, `deploy-receipt` | **Live on testnet** ([record](docs/proof/cli-deploy-receipt.md)) | `packages/payonce/src/cli/` |
+| CLI: `init`, `deploy-receipt` | **Live on testnet** ([record](evidence/cli-deploy-receipt.md)) | `packages/payonce/src/cli/` |
 | CLI: `status`, `resume` | **Built**, tested offline only | `packages/payonce/src/cli/` |
 | CLI: `chaos`, `audit` | **Built**, tested offline only | `packages/payonce/src/cli/` |
 | In-memory store, fake ledger, `--dry-run` | **Sample**: for tests and local use, nothing durable, proves nothing about testnet | `packages/payonce/` |
@@ -57,10 +57,10 @@ was paid. Add `-- --dry-run` to see it on a fake ledger without a network.
 | Mainnet proof run, npm publish, Vercel deploy | Not built (M5, needs approval) | — |
 
 "Live on testnet" means a run on the real network is recorded in
-[docs/proof/](docs/proof/README.md), which lists what each script proves.
+[evidence/](evidence/README.md), which lists what each script proves.
 
 Testnet only. No invented numbers: every figure in this repo comes from a file in
-`docs/proof/`.
+`evidence/`.
 
 ## Known advisories
 

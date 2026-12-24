@@ -94,10 +94,10 @@ the error the network gives for an expired transaction.
 Environment:
   PAYER_SECRET      secret key of a funded testnet account. Never printed or written.
   PAYEE             address (G...) of another existing testnet account.
-  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in docs/proof/receipt-contract-token.md.
+  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in evidence/receipt-contract-token.md.
 
 Run from the repo root, after npm run build:  node scripts/live/expiry.mjs
-Writes docs/proof/live/expiry-<timestamp>.json, the proxy's logs next to it, and ends with PASS or FAIL.
+Writes evidence/live/expiry-<timestamp>.json, the proxy's logs next to it, and ends with PASS or FAIL.
 Pays about 0.2 XLM in all. Do not use either account elsewhere while it runs.
 `,
   });

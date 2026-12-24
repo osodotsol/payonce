@@ -116,7 +116,7 @@ describe("README headline", () => {
     const { withHeadline } = await load("scripts/readme-headline.mjs");
     const text = withHeadline(README, data, "chaos-x.md");
     expect(text).toMatch(/^# x\n<!-- chaos-headline:start -->\n\*\*PayOnce: 2 payments, 0 double payments, 0 missing\*\*/);
-    expect(text).toContain("Result: PASS. Report: [chaos-x.md](docs/proof/reports/chaos-x.md).");
+    expect(text).toContain("Result: PASS. Report: [chaos-x.md](evidence/reports/chaos-x.md).");
     expect(text).not.toContain("old");
     expect(text.endsWith("<!-- chaos-headline:end -->\nrest\n")).toBe(true);
   });

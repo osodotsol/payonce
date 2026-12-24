@@ -1,6 +1,6 @@
 # Spike: ledger-bounds expiry — 24 Dec 2026 (testnet)
 
-Script: `bench/spike-ledgerbounds.mjs` · Raw output: `docs/proof/spike-ledgerbounds-output.txt`
+Script: `bench/spike-ledgerbounds.mjs` · Raw output: `evidence/spike-ledgerbounds-output.txt`
 
 Result: **PASS**. D4 is confirmed on testnet for a classic payment.
 

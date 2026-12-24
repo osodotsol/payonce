@@ -40,7 +40,7 @@ and you do not run commands. Report findings; do not fix them.
 - **Security and privacy** (PLAN → "Security and privacy"): no secret keys stored, logged
   or committed; amounts are integer strings in smallest units; validation before signing.
 - **Proof and honesty** (PLAN → "Proof and test strategy"): every number in docs or UI
-  traces to `docs/proof/`; limits stated plainly; no hardcoded results; tests assert
+  traces to `evidence/`; limits stated plainly; no hardcoded results; tests assert
   behaviour, not edited expectations.
 - **Milestone "Done when"** (PLAN → "Milestones and schedule"): each clause has evidence.
 - **Test coverage:** every module added in the task has tests in the same task.

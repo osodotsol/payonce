@@ -13,9 +13,9 @@ const { audit, auditLines, auditOperations, isClean, readOperations }: any = awa
 const json = (path: string): any => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
 /* eslint-enable */
 
-const records: Record<string, unknown>[] = json("docs/proof/horizon-operations-m2b.json").records;
+const records: Record<string, unknown>[] = json("evidence/horizon-operations-m2b.json").records;
 const liveReport = (name: string) =>
-  json(`docs/proof/live/${readdirSync(new URL("docs/proof/live/", ROOT)).find((f) => f.startsWith(name) && f.endsWith(".json"))}`);
+  json(`evidence/live/${readdirSync(new URL("evidence/live/", ROOT)).find((f) => f.startsWith(name) && f.endsWith(".json"))}`);
 const crash = liveReport("crash-recovery");
 const race = liveReport("race-receipt");
 const { payer, payee } = crash;

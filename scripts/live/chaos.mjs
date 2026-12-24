@@ -17,7 +17,7 @@ ${Object.entries(SCENARIOS).map(([id, s]) => `  ${id.padEnd(4)} ${s.title}`).joi
 Environment:
   PAYER_SECRET      secret key of a funded testnet account, which pays for throwaway accounts. Never
                     printed or written.
-  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in docs/proof/receipt-contract-token.md.
+  RECEIPT_CONTRACT  the receipt contract (C...); its ID is in evidence/receipt-contract-token.md.
 
 Options:
   --payments N      payments per scenario and sender (100; 20 with --quick)
@@ -28,7 +28,7 @@ Options:
   --dry-run         a fake ledger on this machine: no network, no environment, no proof
 
 Run from the repo root, after npm run build:  node scripts/live/chaos.mjs --quick
-Writes docs/proof/reports/chaos-<timestamp>.md, .json and .manifest.json after every scenario, so a run
+Writes evidence/reports/chaos-<timestamp>.md, .json and .manifest.json after every scenario, so a run
 that is stopped keeps what it has. Ends with PASS or FAIL. PASS means PayOnce made every payment exactly
 once in every scenario except S5c, the documented limit. Do not use the payer account elsewhere meanwhile.
 `;
@@ -43,7 +43,7 @@ try {
     const options = chaosOptions(values);
     checkSetup();
     const { funder, receiptContract } = dry ? { funder: Keypair.random(), receiptContract: RECEIPT_CONTRACT } : readEnv();
-    world = await openWorld({ dry, outDir: fileURLToPath(new URL("../../docs/proof/reports/", import.meta.url)) });
+    world = await openWorld({ dry, outDir: fileURLToPath(new URL("../../evidence/reports/", import.meta.url)) });
     const command = `node scripts/live/chaos.mjs ${rerunFlags(options)}${dry ? " --dry-run" : ""}`;
     const { passed } = await world.run({ name: "chaos", funder, receiptContract, options, command });
     process.exitCode = passed ? 0 : 1;

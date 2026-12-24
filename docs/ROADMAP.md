@@ -12,10 +12,10 @@ it will run once a remote exists).
 - [x] Monorepo (npm workspaces + cargo workspace), docs copied to `docs/`
 - [x] Receipt contract with Rust tests; `stellar contract build`
 - [x] Library foundations: model, transitions, key, store, stellar helpers + tests
-- [x] Spikes: `bench/spike-sqlite.mjs`, `bench/spike-ledgerbounds.mjs`; results in `docs/proof/`
+- [x] Spikes: `bench/spike-sqlite.mjs`, `bench/spike-ledgerbounds.mjs`; results in `evidence/`
 - [x] CLAUDE.md, AGENTS.md, SECURITY.md, `.claude/settings.json`, skills, agents
 - [x] ROADMAP, DECISIONS, README stub, `.gitignore`, `.env.example`, CI workflow
-- [x] Testnet cost of deploy and one receipt `pay` recorded in `docs/proof/`
+- [x] Testnet cost of deploy and one receipt `pay` recorded in `evidence/`
 - [x] Gate: checked together with M1 on 24 Dec (it had not been run for M0)
 
 ## [x] M1 — Core library (24 Dec, afternoon to night)
@@ -38,11 +38,11 @@ fault-injecting proxy; CLI.
 ### [x] M2a — Green gate, token in the receipt, live scripts (24 Dec)
 
 - [x] `npm test` passes from any Windows path (F-29); axios override, audit clean (F-30)
-- [x] Receipt records the token; new testnet contract (F-31, `docs/proof/receipt-contract-token.md`)
+- [x] Receipt records the token; new testnet contract (F-31, `evidence/receipt-contract-token.md`)
 - [x] F-17 transition rows written up as proposed for PLAN
 - [x] Live smoke scripts written and tested on the fake ledger (F-33)
 
-- [x] Samuel ran the three scripts on testnet: all PASS, every assumption held (`docs/proof/live/`)
+- [x] Samuel ran the three scripts on testnet: all PASS, every assumption held (`evidence/live/`)
 
 ### [x] M2b — Real faults, real crashes, CLI (24 Dec)
 
@@ -50,7 +50,7 @@ fault-injecting proxy; CLI.
 - [x] Crash worker: a real process, a SQLite file, a hard kill at five named points (`chaos/`)
 - [x] Four live scripts written and tested offline: `crash-recovery`, `race-receipt`, `expiry`, `proxy-faults` (F-35)
 - [x] CLI: `init`, `status`, `resume`, `deploy-receipt`; `chaos` and `audit` are stubs until M3
-- [x] Samuel ran the four scripts on testnet: all PASS, nothing had to be fixed (`docs/proof/README.md`)
+- [x] Samuel ran the four scripts on testnet: all PASS, nothing had to be fixed (`evidence/README.md`)
 
 ## [ ] M3 — Chaos and audit (26 Dec) ← current
 
@@ -65,7 +65,7 @@ decision (D10).
 - [x] Library fix from the S5a dry run: a busy store no longer ends `pay()` (F-47)
 - [x] Gate, 24 Dec: 514 TypeScript and 9 Rust tests, `npm test` three times in a row; both reviews, all findings fixed (F-46)
 - [x] D10 written up; Samuel decides (`docs/DECISIONS.md`)
-- [ ] Samuel runs the chaos set and the demo on testnet; first proof report in `docs/proof/reports/`
+- [ ] Samuel runs the chaos set and the demo on testnet; first proof report in `evidence/reports/`
 - [ ] README headline copied from that report (`node scripts/readme-headline.mjs <report.json>`)
 
 ## [ ] M4 — Site and console (27 Dec)

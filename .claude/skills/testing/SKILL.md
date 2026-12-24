@@ -1,6 +1,6 @@
 ---
 name: testing
-description: PayOnce test suites, chaos run, independent ledger audit and honesty rules. Use when adding or reviewing tests, writing a proof report under docs/proof/, reporting results in docs or UI, or deciding what must be proven before a milestone is done.
+description: PayOnce test suites, chaos run, independent ledger audit and honesty rules. Use when adding or reviewing tests, writing a proof report under evidence/, reporting results in docs or UI, or deciding what must be proven before a milestone is done.
 ---
 
 # Testing and proof
@@ -36,7 +36,7 @@ non-goals".
   moves no money; `BadAmount` for 0 and negative; pay without the payer’s auth fails; the
   same key under a different payer is independent; different keys under the same payer are
   both paid; `receipt()` returns `{token, to, amount, ledger}`.
-- `bench/`: `spike-sqlite.mjs`, `spike-ledgerbounds.mjs` (results in `docs/proof/`).
+- `bench/`: `spike-sqlite.mjs`, `spike-ledgerbounds.mjs` (results in `evidence/`).
 
 ## Commands
 
@@ -68,14 +68,14 @@ stellar contract build
 
 ## Honesty rules (PLAN → "Proof and test strategy")
 
-- **No invented numbers:** the README and UI show only figures from `docs/proof/` reports,
+- **No invented numbers:** the README and UI show only figures from `evidence/` reports,
   with hashes. Never estimate or round up.
 - The naive baseline is labelled as a deliberately naive example, not any named project’s
   code.
 - Limits are stated plainly: testnet only, single-machine guarantee in classic mode, RPC
   history window (about 7 days), and a fee for each blocked duplicate.
 - No hardcoded results: the audit reads the ledger live, and anyone can rerun it.
-- Every proof report in `docs/proof/` records the date, the script or command, the exact
+- Every proof report in `evidence/` records the date, the script or command, the exact
   output, and the hashes.
 
 ## Never cut (PLAN → "Milestones and schedule")

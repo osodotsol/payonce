@@ -11,7 +11,7 @@ import { Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const PASSPHRASE = Networks.TESTNET;
-const REPORT_DIR = new URL("../../docs/proof/live/", import.meta.url);
+const REPORT_DIR = new URL("../../evidence/live/", import.meta.url);
 const LIBRARY = new URL("../../packages/payonce/dist/index.js", import.meta.url);
 
 /** What the library assumes about the real network and had only seen from a fake one. */

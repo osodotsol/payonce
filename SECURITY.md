@@ -27,7 +27,7 @@ about payments.
 - The store holds public payment data: addresses, amounts, transaction hashes and signed
   transaction XDR. Signed XDR can be resubmitted by anyone holding it, but it can land at
   most once, so the store is treated as sensitive, not secret.
-- Reports of the live scripts in `docs/proof/live/` include the signed testnet transactions they
+- Reports of the live scripts in `evidence/live/` include the signed testnet transactions they
   sent. A landed transaction is public on the ledger anyway, and an expired one can never land. The
   scripts never record a key, and check every report for one before writing it.
 - Amounts are integer strings in the smallest unit. Keys, amounts and addresses are

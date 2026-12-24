@@ -9,9 +9,9 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 | --- | --- | --- | --- |
 | D1 | Name PayOnce; tagline “Retry anything. Pay once.” | Decided 23 Dec | — |
 | D2 | Build a TypeScript library and a Soroban receipt contract, not a hosted service | Decided 23 Dec | — |
-| D3 | Networks: build and demo on testnet; one small mainnet proof run in M5 (receipt contract on mainnet plus a few payments between Samuel’s own accounts; about 15–20 XLM; spending cap in code; each mainnet step only with Samuel’s approval) | Decided 24 Dec | Testnet cost measurements in `docs/proof/testnet-costs.md` feed the budget |
-| D4 | Judge expiry by ledger bounds (the ledger number), not the local clock | **Confirmed on testnet** 24 Dec (classic payment) | `docs/proof/spike-ledgerbounds.md`: maxLedger 6412915, submitted at ledger 6412916 → ERROR `tx_too_late` / `txTooLate`, lookup NOT_FOUND, payee balance unchanged |
-| D5 | Default store: Node’s built-in `node:sqlite`; a store interface for others | Proposed; **confirmed by the M0 spike** | `docs/proof/spike-sqlite.md`: 4 processes racing one key, exactly 1 winner, losers `ERR_SQLITE_ERROR` (UNIQUE constraint) |
+| D3 | Networks: build and demo on testnet; one small mainnet proof run in M5 (receipt contract on mainnet plus a few payments between Samuel’s own accounts; about 15–20 XLM; spending cap in code; each mainnet step only with Samuel’s approval) | Decided 24 Dec | Testnet cost measurements in `evidence/testnet-costs.md` feed the budget |
+| D4 | Judge expiry by ledger bounds (the ledger number), not the local clock | **Confirmed on testnet** 24 Dec (classic payment) | `evidence/spike-ledgerbounds.md`: maxLedger 6412915, submitted at ledger 6412916 → ERROR `tx_too_late` / `txTooLate`, lookup NOT_FOUND, payee balance unchanged |
+| D5 | Default store: Node’s built-in `node:sqlite`; a store interface for others | Proposed; **confirmed by the M0 spike** | `evidence/spike-sqlite.md`: 4 processes racing one key, exactly 1 winner, losers `ERR_SQLITE_ERROR` (UNIQUE constraint) |
 | D6 | Publish to npm at the final stage | Approved 24 Dec, for 28 Dec | — |
 | D7 | Where PayOnce is shown running: our own payout console, an example app in the repo. No fork of or PR to other projects in v1 | Decided 24 Dec | — |
 | D8 | Host the site (landing, docs, Lab, Explorer) on Vercel’s free tier, with testnet keys server-side | Approved 24 Dec, for 28 Dec | — |
@@ -26,19 +26,19 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   made; flagged for Samuel.
 - **F-02 — `node:sqlite` unique key.** Confirmed on Node v24.23.0 / Windows 11: a
   `PRIMARY KEY` lets exactly one of 4 racing processes insert; losers fail with
-  `ERR_SQLITE_ERROR` (“UNIQUE constraint failed”). Evidence: `docs/proof/spike-sqlite.md`.
+  `ERR_SQLITE_ERROR` (“UNIQUE constraint failed”). Evidence: `evidence/spike-sqlite.md`.
 - **F-03 — Deploy cost excludes the WASM upload when the hash is already installed.**
   `stellar contract deploy --cost` printed “Skipping install because wasm already
   installed” (same wasm as the 23 Dec spike). Charged 14,815 stroops for the instance;
-  the one-time upload fee was not measured. Evidence: `docs/proof/testnet-costs.md`.
+  the one-time upload fee was not measured. Evidence: `evidence/testnet-costs.md`.
 - **F-04 — Receipt `pay` cost.** Charged 39,687 stroops (proposed 49,105), plus the 1 XLM
-  transferred. Evidence: `docs/proof/testnet-costs.md`.
+  transferred. Evidence: `evidence/testnet-costs.md`.
 - **F-05 — Ledger-bounds expiry works on testnet (classic payment).** maxLedger 6412915,
   submitted at ledger 6412916 → ERROR `tx_too_late` / `txTooLate`, lookup NOT_FOUND, payee
   balance unchanged, tx `217137ba2ad45738bc4a266622fc196c139535f034a0c5becba94956780398a3`.
   The raw result shows `fee_charged` 100, but the payer balance was not checked, so nothing
   is claimed about the cost of a rejected submission. Evidence:
-  `docs/proof/spike-ledgerbounds.md`.
+  `evidence/spike-ledgerbounds.md`.
 - **F-06 — Contract test module wiring.** The spike `lib.rs` had no `#[cfg(test)] mod
   test;`; added so `cargo test` runs `contracts/receipt/src/test.rs` (8 tests). Setup
   change only; contract logic unchanged.
@@ -172,15 +172,15 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   contract `CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU`, deploy tx
   `8e2cc794e7417fa404935065803d65f828cc687775db544a16b0e0a7a8ed807f`, wasm hash
   `90f71f4c76a7a80a3f3a1544300674d44253fe0863220808b3fb257c99e92dd3`, 2,564,809 stroops charged in all.
-  Evidence: `docs/proof/receipt-contract-token.md`. The library refuses to read receipts from older
+  Evidence: `evidence/receipt-contract-token.md`. The library refuses to read receipts from older
   contracts, which lack the token.
 - **F-32 — The wasm upload fee is now measured (completes F-03).** 2,549,994 stroops, about 0.255 XLM,
   once per wasm. It is by far the largest part of a first deploy, so the mainnet budget (D3) must
-  include it. Evidence: `docs/proof/receipt-contract-token.md`.
+  include it. Evidence: `evidence/receipt-contract-token.md`.
 - **F-33 — Live smoke scripts written, not yet run.** `scripts/live/smoke-{classic,receipt,failed}.mjs`
   use the built library and `RpcClient` on testnet. They refuse any other network (checked against the
   environment, the RPC server and Horizon), record every raw JSON-RPC response, count submissions on
-  the wire, and check balances and sequence numbers through Horizon. Reports go to `docs/proof/live/`.
+  the wire, and check balances and sequence numbers through Horizon. Reports go to `evidence/live/`.
   Samuel runs them. Their logic is tested on the fake ledger (`test/live-scripts.test.ts`), which says
   nothing about the network. While building them, read-only calls to testnet (no key, nothing signed)
   gave `null` from `readReceipt` for an unknown key and an `accountSequence` equal to Horizon's.
@@ -188,11 +188,11 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - **F-34 — The M2a smoke scripts passed on testnet (24 Dec, run by Samuel).** Every assumption in F-33 held:
   ledger bounds survive `assembleTransaction`, the receipt has the expected shape, a failed payment
   decodes to `paymentNoDestination`, a repeated `pay` is refused in simulation with
-  `Error(Contract, #1)`, and `BASE_FEE` is accepted. Evidence: `docs/proof/live/`.
+  `Error(Contract, #1)`, and `BASE_FEE` is accepted. Evidence: `evidence/live/`.
 - **F-35 — Real faults and crashes: four live scripts, not yet run.** `crash-recovery`, `race-receipt`,
   `expiry` and `proxy-faults` count payments on Horizon by recipient, amount (different for every
   payment in a run) and, in receipt mode, the payment key, which Horizon lists. The reader is
-  tested on real records of the M2a payments (`docs/proof/horizon-operations.json`). The M2b brief says five live scripts but describes these four.
+  tested on real records of the M2a payments (`evidence/horizon-operations.json`). The M2b brief says five live scripts but describes these four.
 - **F-36 — An ordinary race between two servers often never reaches the contract.** Both read the same
   sequence number, so they may build the same transaction, or two that the network cannot both take.
   Then no blocked duplicate lands and no fee is charged for one. The contract's protection is needed
@@ -206,13 +206,13 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   no key. `resume` exits 1 unless every payment ends CONFIRMED. `deploy-receipt` derives the contract's
   address from the deployer and the wasm hash, so repeating it cannot create a second contract.
   `init` and `deploy-receipt` were checked on testnet, except the
-  upload step (`docs/proof/cli-deploy-receipt.md`); `status` and `resume` only offline.
+  upload step (`evidence/cli-deploy-receipt.md`); `status` and `resume` only offline.
 - **F-39 — M2b gate reviews.** The plan review found nine points in the live scripts, the CLI and the
   docs; all are fixed. Among them: a lost send reply would have made `crash-recovery` fail although the
   library was right, and `expiry` would have accepted any error as proof of expiry. The security review
   found no key exposure. It noted that live reports hold signed transactions; accepted, see SECURITY.md.
 
-- **F-40 — The four M2b scripts passed on testnet (24 Dec, run by Samuel).** Evidence: `docs/proof/README.md`.
+- **F-40 — The four M2b scripts passed on testnet (24 Dec, run by Samuel).** Evidence: `evidence/README.md`.
   - `expiry`: an expired **Soroban** transaction is refused with `txTooLate`, as M0 saw for a classic one.
   - `race-receipt`: the blocked duplicate landed as `invokeHostFunctionTrapped`, moved nothing and was charged
     9296 stroops of a 55390 maximum. Horizon's fees equal what left the payer's balance.
@@ -311,5 +311,5 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
 - The `payonce` package carries the chaos code, with the naive example in it, because `payonce chaos` needs it.
   It is loaded only by that command, and it is not exported.
 - The demo's RPC client gives up after 2.5 s instead of 4 s, to stay short. Its report says so.
-- `npm run demo` writes to `demo-reports/` (gitignored), not to `docs/proof/`.
+- `npm run demo` writes to `demo-reports/` (gitignored), not to `evidence/`.
 - PLAN lists the mainnet proof script under `chaos/`. It belongs to M5 and is not built.

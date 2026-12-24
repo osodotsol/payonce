@@ -17,7 +17,7 @@ import { SCENARIOS, killPoints } from "./scenarios/scenarios.mjs";
 import { assertNoSecret, plain } from "./secrets.mjs";
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
-/** The project's receipt contract on testnet (docs/proof/receipt-contract-token.md). */
+/** The project's receipt contract on testnet (evidence/receipt-contract-token.md). */
 export const RECEIPT_CONTRACT = "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU";
 const AMOUNT = "0.01";
 const RECIPIENT_BALANCE = "1";

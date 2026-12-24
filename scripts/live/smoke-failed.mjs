@@ -61,7 +61,7 @@ Environment:
   PAYER_SECRET   secret key of a funded testnet account. Never printed or written.
 
 Run from the repo root, after npm run build:  node scripts/live/smoke-failed.mjs
-Writes docs/proof/live/smoke-failed-<timestamp>.json and ends with PASS or FAIL.
+Writes evidence/live/smoke-failed-<timestamp>.json and ends with PASS or FAIL.
 Do not use the payer account elsewhere while it runs.
 `,
   });

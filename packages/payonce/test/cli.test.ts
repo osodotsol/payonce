@@ -250,8 +250,8 @@ describe("payonce deploy-receipt", () => {
     return { stub: stub as unknown as DeployServer, sent, distinct: () => new Set(sent.map(txHashHex)).size };
   }
 
-  it("bundles exactly the contract recorded in docs/proof", () => {
-    const record = readFileSync(new URL("../../../docs/proof/receipt-contract-token.md", import.meta.url), "utf8");
+  it("bundles exactly the contract recorded in evidence", () => {
+    const record = readFileSync(new URL("../../../evidence/receipt-contract-token.md", import.meta.url), "utf8");
     expect(record).toContain(`Wasm hash: \`${createHash("sha256").update(wasm).digest("hex")}\``);
   });
 
