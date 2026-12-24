@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .test-build/
+.dry-run/
+demo-reports/
+payonce-reports/
 target/
 .env*
 !.env.example
