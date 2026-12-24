@@ -24,6 +24,9 @@ git status --short
 git log --oneline -n 20
 ```
 
+Run `npm test` exactly as written, with no pool flag: the pool is set in
+`packages/payonce/vitest.config.ts` (F-29). If it needs a flag to pass, the gate is red.
+
 If any check fails: stop, report the failure in the check-in report, and do not tick the
 milestone. Fix the code (never the test expectation to hide a bug) and rerun.
 

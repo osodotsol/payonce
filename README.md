@@ -37,4 +37,7 @@ npm run test:contract # cargo test
 stellar contract build
 ```
 
+`npm test` works from any shell; the vitest pool is set in `packages/payonce/vitest.config.ts`
+(F-29 in the decisions log).
+
 Requires Node 24, Rust with the `wasm32v1-none` target, and Stellar CLI ≥ 30.0.1.

@@ -130,7 +130,8 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   using one key for the same recipient and amount in different assets would look like one payment.
   Fixing it means changing the contract (open for Samuel).
 - **F-25 — `node:sqlite` is loaded with `process.getBuiltinModule`.** vitest 2 strips the `node:`
-  prefix and then cannot find the module.
+  prefix and then cannot find the module. Still needed after F-28: vitest 5 loads a plain import, but
+  tsup rewrites `node:sqlite` to `sqlite` in the build.
 - **F-26 — The receipt contract is stored on the intent.** Found by the M1 security review.
   `resume()` with a different `receiptContract` could have paid an open key again, because the
   new contract has no receipt from the old one. It now refuses. The contract is not part of the
@@ -147,3 +148,12 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   3 moderate advisories in F-08. `npm audit` and `npm audit --omit=dev` now both report 2 high:
   `axios`, and `@stellar/stellar-sdk` for depending on it. Our import does not load `axios`
   (F-08). npm's only fix is a downgrade to SDK 15.0.0, still rejected.
+
+## M2 findings
+
+- **F-29 — `npm test` failed from a folder with a lowercase drive letter; pool is now
+  `vmThreads`.** Windows only. VS Code opens the repo as `c:\...`, and there vitest 5.1.2's
+  `forks` (default) and `threads` pools fail every file with "Cannot read properties of undefined
+  (reading 'config')". From `C:\...` all three pools pass, which is why F-28 looked fine and the
+  failure looked random. Two runs per pool and casing: `vmThreads` passed from both. No downgrade
+  was needed, so no dev advisories return.
