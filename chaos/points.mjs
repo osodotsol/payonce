@@ -53,7 +53,13 @@ export function instrument({ store, rpc, reach }) {
   const rpcHooks = {
     async send(signedXdr) {
       await reach("before-send", { signedXdr });
-      const reply = await rpc.send(signedXdr);
+      let reply;
+      try {
+        reply = await rpc.send(signedXdr);
+      } catch (e) {
+        await reach("after-send", { replyLost: true }); // it may have arrived all the same (F01)
+        throw e;
+      }
       await reach("after-send", {});
       return reply;
     },

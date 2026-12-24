@@ -51,7 +51,9 @@ export async function scenario(ctx) {
         (first.dying?.txHash === undefined || saved?.txHash === first.dying.txHash) &&
         // F07 leaves nothing to resume, so there the app's own retry pays.
         resumed?.items.length === (found.state === null ? 0 : 1);
-      const finished = result?.state === "CONFIRMED" && (found?.state === null || resumed?.items[0]?.state === "CONFIRMED");
+      // R5: the saved transaction is the one that pays, unless it was proven dead first.
+      const paidBySaved = !saved || result?.evidence?.txHash === saved.txHash || result?.attempts[0]?.result?.code === "expired";
+      const finished = paidBySaved && result?.state === "CONFIRMED" && (found?.state === null || resumed?.items[0]?.state === "CONFIRMED");
       report.check(`${label}: a new process found ${found ? (found.state ?? "nothing saved") : "?"} and finished it`, asLeft && finished, { found, resumed, result, error: second.error });
       healthy &&= asLeft;
 

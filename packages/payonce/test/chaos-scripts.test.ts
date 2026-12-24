@@ -77,6 +77,8 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
       const cases = report.data.observations.cases as { label: string; killed: { point: string } }[];
       expect(cases.map((c) => c.label)).toEqual(Object.entries(CRASH_POINTS).map(([p, f]) => `${mode} ${f} ${p}`));
       expect(fake.history().filter((t) => t.status === "SUCCESS")).toHaveLength(5);
+      // The workers' calls are part of the evidence.
+      for (const mark of ["first process", "second process"]) expect(ctx.calls.some((c) => c.worker?.endsWith(mark))).toBe(true);
       // Reports hold everything the workers said, so none of it may contain the key.
       expect(JSON.stringify([report.data, ctx.calls], (_k, v) => (typeof v === "bigint" ? String(v) : v))).not.toContain(payer.secret());
     }, 120_000);
@@ -107,7 +109,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     expect(failures(report)).toEqual([]);
     expect(passes(report.data, null)).toBe(true);
     expect(fake.history().filter((t) => t.status === "SUCCESS")).toHaveLength(10);
-    const log = readFileSync(ctx.artifact("proxy.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const log = readFileSync(ctx.artifact("proxy-receipt.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
     expect(log.some((e) => e.faults.includes("dropReply") && e.method === "sendTransaction")).toBe(true);
   }, 120_000);
 
@@ -151,7 +153,26 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
   }, 30_000);
 });
 
+describe("reading payments from Horizon", () => {
+  it("understands real testnet records: a payment, a contract transfer and a failed payment", () => {
+    const { records } = JSON.parse(readFileSync(new URL("docs/proof/horizon-operations.json", ROOT), "utf8"));
+    const payee = "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N";
+    expect(records.map(toPaid)).toMatchObject([
+      { type: "payment", successful: true, to: payee, units: 1_0000000n, key: null, ledger: 6417482 },
+      { type: "invoke_host_function", successful: true, to: payee, units: 1_0000000n, key: "79b3eb4589631222e0ef7612ce33627c6e6a624d857f29d135e2c565765e4818", ledger: 6417571 },
+      { type: "payment", successful: false, units: 1_0000000n, key: null, ledger: 6417575 },
+    ]);
+  });
+});
+
 describe("instrument", () => {
+  it("still reaches after-send when the reply is lost, since the transaction may have arrived", async () => {
+    const seen: unknown[] = [];
+    const { rpc } = instrument({ store: {}, rpc: { send: () => Promise.reject(new Error("timeout")) }, reach: (...a: unknown[]) => seen.push(a) });
+    await expect(rpc.send("AAAA")).rejects.toThrow("timeout");
+    expect(seen).toEqual([["before-send", { signedXdr: "AAAA" }], ["after-send", { replyLost: true }]]);
+  });
+
   const intent = { key: new Uint8Array(32), businessKey: "k", mode: "classic", payer: "p", to: "t", asset: "native", amount: "1", state: lib.State.INTENT_SAVED, createdAt: 1, updatedAt: 1 } as lib.Intent;
 
   it("reports a write only after its transaction has committed", () => {

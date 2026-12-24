@@ -20,7 +20,7 @@ counts come from Horizon, not from PayOnce's store.
 | `proxy-faults.mjs` | Ten payments through lost replies, 503s and false `TRY_AGAIN_LATER` replies, each made once (F01, F02) | Not run yet |
 
 `expiry` and `proxy-faults` also write the fault proxy's log, one JSON line per call, next to the
-report. The same seven scripts are tested offline on a fake ledger (`test/live-scripts.test.ts`,
+report, one file per mode. The same seven scripts are tested offline on a fake ledger (`test/live-scripts.test.ts`,
 `test/chaos-scripts.test.ts`). That proves their logic and says nothing about testnet.
 
 ## Spikes, contracts and costs
@@ -33,3 +33,4 @@ report. The same seven scripts are tested offline on a fake ledger (`test/live-s
 | [testnet-costs.md](testnet-costs.md) | Cost of a deploy and of one receipt `pay` (M0 contract) | Stellar CLI, `--cost` |
 | [receipt-contract-token.md](receipt-contract-token.md) | The current receipt contract: ID, hashes, upload and deploy cost | Stellar CLI, `--cost` |
 | [cli-deploy-receipt.md](cli-deploy-receipt.md) | `payonce deploy-receipt` works on testnet and is safe to repeat | the PayOnce CLI |
+| [horizon-operations.json](horizon-operations.json) | How Horizon lists the three M2a payments; used to test the payment counter | read from Horizon |

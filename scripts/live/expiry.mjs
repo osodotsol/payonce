@@ -6,6 +6,8 @@ import { instrument } from "../../chaos/points.mjs";
 import { auditPayments, ledgerBefore, ledgerKey, main, xlm } from "./lib.mjs";
 
 const SEED = 20261225;
+/** Any other error, such as a used sequence number, would say nothing about expiry. */
+const tooLate = (reply) => reply?.status === "ERROR" && reply.resultCode === "txTooLate";
 
 export async function scenario(ctx) {
   const { lib, report, calls, receiptContract } = ctx;
@@ -16,7 +18,7 @@ export async function scenario(ctx) {
   const refusals = [];
 
   for (const [i, mode] of ["classic", "receipt"].entries()) {
-    const proxy = await startProxy({ upstream: ctx.rpcUrl, seed: SEED, rules: { sendTransaction: { dropRequest: 100 } }, log: ctx.artifact("proxy.jsonl") });
+    const proxy = await startProxy({ upstream: ctx.rpcUrl, seed: SEED, rules: { sendTransaction: { dropRequest: 100 } }, log: ctx.artifact(`proxy-${mode}.jsonl`) });
     try {
       const store = new lib.MemoryStore();
       const client = new lib.RpcClient({
@@ -55,7 +57,7 @@ export async function scenario(ctx) {
       const [first] = attempts;
       report.observe(`${mode} attempts`, attempts.map(({ n, txHash, builtAtLedger, maxLedger, result: r }) => ({ n, txHash, builtAtLedger, maxLedger, result: r })));
 
-      report.check(`${mode}: the network never received the first transaction`, forwardedWhileBlocked === 0, { forwardedWhileBlocked, stats: proxy.stats });
+      report.check(`${mode}: the proxy never forwarded the first transaction before it was proven dead`, forwardedWhileBlocked === 0, { forwardedWhileBlocked, stats: proxy.stats });
       const looks = calls
         .filter((c) => c.method === "getTransaction" && c.params.hash === first?.txHash && c.response?.result?.status === "NOT_FOUND")
         .map((c) => c.response.result.latestLedger)
@@ -65,7 +67,7 @@ export async function scenario(ctx) {
       dead.push(proven);
 
       report.observe(`${mode}, reply to an expired transaction`, refusal);
-      report.check(`${mode}: the network refuses the expired transaction (${refusal?.resultCode ?? refusal?.status ?? "no reply"})`, refusal?.status === "ERROR", refusal);
+      report.check(`${mode}: the network refuses the expired transaction (${refusal?.resultCode ?? refusal?.status ?? "no reply"})`, tooLate(refusal), refusal);
       refusals.push(refusal);
       payments.push({ label: `the ${mode} payment`, units, key: ledgerKey(mode, result.evidence), txHash: result.evidence?.txHash });
     } finally {
@@ -73,7 +75,7 @@ export async function scenario(ctx) {
     }
   }
   report.assume("provenDead", dead.every(Boolean), dead);
-  report.assume("expiredRefused", refusals.every((r) => r?.status === "ERROR"), refusals);
+  report.assume("expiredRefused", refusals.every(tooLate), refusals);
   await auditPayments(ctx, before, payments);
 }
 
@@ -95,7 +97,7 @@ Environment:
   RECEIPT_CONTRACT  the receipt contract (C...); its ID is in docs/proof/receipt-contract-token.md.
 
 Run from the repo root, after npm run build:  node scripts/live/expiry.mjs
-Writes docs/proof/live/expiry-<timestamp>.json, the proxy's log next to it, and ends with PASS or FAIL.
+Writes docs/proof/live/expiry-<timestamp>.json, the proxy's logs next to it, and ends with PASS or FAIL.
 Pays about 0.2 XLM in all. Do not use either account elsewhere while it runs.
 `,
   });

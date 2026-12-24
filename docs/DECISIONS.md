@@ -191,8 +191,8 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   `Error(Contract, #1)`, and `BASE_FEE` is accepted. Evidence: `docs/proof/live/`.
 - **F-35 — Real faults and crashes: four live scripts, not yet run.** `crash-recovery`, `race-receipt`,
   `expiry` and `proxy-faults` count payments on Horizon by recipient, amount (different for every
-  payment in a run) and, in receipt mode, the payment key, which Horizon lists. The reader was checked
-  against the M2a payments. The M2b brief says five live scripts but describes these four.
+  payment in a run) and, in receipt mode, the payment key, which Horizon lists. The reader is
+  tested on real records of the M2a payments (`docs/proof/horizon-operations.json`). The M2b brief says five live scripts but describes these four.
 - **F-36 — An ordinary race between two servers often never reaches the contract.** Both read the same
   sequence number, so they may build the same transaction, or two that the network cannot both take.
   Then no blocked duplicate lands and no fee is charged for one. The contract's protection is needed
@@ -205,7 +205,12 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   `namespace`. Mainnet is refused by argument, by config and by asking the RPC server. `status` needs
   no key. `resume` exits 1 unless every payment ends CONFIRMED. `deploy-receipt` derives the contract's
   address from the deployer and the wasm hash, so repeating it cannot create a second contract.
-  Checked on testnet, except the upload step: `docs/proof/cli-deploy-receipt.md`.
+  `init` and `deploy-receipt` were checked on testnet, except the
+  upload step (`docs/proof/cli-deploy-receipt.md`); `status` and `resume` only offline.
+- **F-39 — M2b gate reviews.** The plan review found nine points in the live scripts, the CLI and the
+  docs; all are fixed. Among them: a lost send reply would have made `crash-recovery` fail although the
+  library was right, and `expiry` would have accepted any error as proof of expiry. The security review
+  found no key exposure. It noted that live reports hold signed transactions; accepted, see SECURITY.md.
 
 ## M2a deviations from PLAN
 

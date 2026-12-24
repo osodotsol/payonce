@@ -26,7 +26,7 @@ export const ASSUMPTIONS = {
   blockedDuplicate: "a blocked duplicate lands as FAILED and the receipt settles it",
   blockedFee: "the fee Horizon reports for a blocked duplicate is what left the payer's account",
   provenDead: "an unsent transaction is NOT_FOUND in two ledgers past its last one",
-  expiredRefused: "the network refuses an expired transaction with an error",
+  expiredRefused: "the network refuses an expired transaction with txTooLate",
   lostReplies: "timeouts, 503s and false TRY_AGAIN_LATER replies never cause a second payment",
 };
 const SMOKE = ["ledgerBounds", "receiptShape", "accountSequence", "failedDecode", "simulationError", "baseFee"];
