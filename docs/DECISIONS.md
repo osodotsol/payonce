@@ -3,7 +3,7 @@
 `docs/PLAN.md` is canonical and is never edited. Deviations, confirmations and new
 findings are recorded here. Statuses copied from PLAN → "Status and decisions".
 
-## Decisions D1–D10
+## Decisions D1–D11
 
 | # | Decision | Status | Notes |
 | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 | D8 | Host the site (landing, docs, Lab, Explorer) on Vercel’s free tier, with testnet keys server-side | Approved 24 Dec, for 28 Dec | — |
 | D9 | Build orchestration moves to a separate Claude chat (handoff prompt); the research chat stays for research | Decided 24 Dec | — |
 | D10 | Add-ons (wallet signer, no-trustline fallback, agent-safe payments) | Open: decide at the M3 gate | — |
+| D11 | Evidence-first documentation: proof lives in `evidence/`; every script and report writes a header (date UTC, command, what it proves); pass rules are fixed in `evidence/PROTOCOL-*.txt` before live runs; `evidence/README.md` and `evidence/COSTS.md` are generated from the files; `evidence/SHA256SUMS` is written by `npm run evidence:sums` (the chaos runner runs it at the end); the README stats block is filled by `npm run stats` from the latest chaos report; failed runs and any rerun are reported | Decided 24 Dec | Replaces `docs/proof/` (moved with `git mv`; history kept). `docs/PLAN.md` still says `docs/proof/`; not edited, deviation logged below |
 
 ## M0 findings
 
@@ -254,6 +255,23 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   `StoreBusy`, and the engine waits and tries again, as in an RPC outage. A lock that cannot be given back is
   left to run out. The M1 tests had two connections and four racing processes, but never a long wait.
 
+- **F-48 — Flake hunt (10 × `npm test`, M3 close-out).** First 10 runs: 7 passed, 3 failed. All 3 failures
+  were the same test, `demo.test.ts` → "chaos.mjs names missing or wrong variables": a timeout at 20 s
+  (vitest's default), while the same test passes alone in about 1.5 s. It spawns a Node process in a
+  `describe.concurrent` block next to the two dry-run tests (60–100 s each, many child processes), so under
+  that load the spawn can take longer than 20 s. Not the suspected S4 kill timing: no S4 test failed in any
+  of the 10 runs. A second 10-run pass after that timeout fix showed two more load flakes: two other
+  process-spawning tests at their 20 s / 30 s timeouts (`cli.test.ts` "the built command runs";
+  `live-scripts.test.ts` "every script refuses another network"), and the race-receipt flake in F-49.
+  Fix: every process-spawning test now has a generous explicit timeout (60–180 s); no product code changed
+  for the timeouts. After all fixes, 10 more runs: 10 passed, 0 failed (517 tests each). Logs are in the gitignored `.test-runs/` folder.
+- **F-49 — The blocked duplicate's lookup raced the receipt (found by the flake hunt, fixed).** In
+  `race-receipt` server B can settle the payment from the receipt before its own blocked transaction is
+  visible to `getTransaction` (the fake ledger has the same lag as real RPC nodes; the live run happened not
+  to hit it). The script did one lookup, got NOT_FOUND and failed "the blocked duplicate reached the ledger
+  and FAILED". It now waits for the transaction to appear, up to 20 ledgers (its validity window is 15), so
+  a transaction that really never landed still fails. Script fix only; no library change.
+
 ## D10 — Add-ons: feasibility (nothing built; Samuel decides)
 
 Hours are Claude's build time with offline tests. Samuel's live runs and review come on top.
@@ -285,6 +303,24 @@ Hours are Claude's build time with offline tests. Samuel's live runs and review 
 
 Recommendation: none before M4 is done. If there is time then, agent-safe payments first; not the trustline fallback.
 
+## D11 — Evidence-first documentation
+
+- `evidence/` replaces `docs/proof/`. `docs/PLAN.md` and the other docs stay in `docs/`; every reference
+  outside PLAN was updated. PLAN itself still says `docs/proof/` (deviation, not edited).
+- Every script writes a header into its report (and prints it): date UTC, command, what it proves.
+  Scripts carry `// Command:` and `// Proves:` lines; `chaos/header.mjs` reads and writes them.
+- Pass rules are committed in `evidence/PROTOCOL-chaos.txt` and `evidence/PROTOCOL-demo.txt` before any
+  live run. PayOnce senders: 0 double payments, 0 missing, every key final after `resume()`. Naive and S5c:
+  no pass rule; report whatever happens, including zero double payments. Failed runs are reported; a rerun
+  is allowed only if it is also reported.
+- `npm run evidence:sums` regenerates `evidence/README.md` (file | what it shows | how to rerun, from the
+  headers; the M2 live files use their own `script`/`startedAt`/`result` fields and the script's header)
+  and `evidence/COSTS.md` (Horizon `fee_charged` of every transaction in the reports, plus the measured
+  deploy, upload and blocked-duplicate costs; no estimates), then writes `evidence/SHA256SUMS` for every
+  file under `evidence/` except itself. The chaos runner calls it at the end of a live run.
+- `npm run stats` fills `<!-- stats:start -->` … `<!-- stats:end -->` in the README from the latest
+  finished chaos report in `evidence/reports/`. It replaces the manual `scripts/readme-headline.mjs` step.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).
@@ -311,5 +347,8 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
 - The `payonce` package carries the chaos code, with the naive example in it, because `payonce chaos` needs it.
   It is loaded only by that command, and it is not exported.
 - The demo's RPC client gives up after 2.5 s instead of 4 s, to stay short. Its report says so.
-- `npm run demo` writes to `demo-reports/` (gitignored), not to `evidence/`.
+- `npm run demo` writes to `demo-reports/` (gitignored), not to `evidence/`. A demo run counts as evidence only if its files are copied to `evidence/reports/` with its command.
+- Proof files moved from `docs/proof/` (PLAN's path) to `evidence/` (D11). PLAN is not edited; every other reference is updated.
+- `scripts/readme-headline.mjs` is replaced by `npm run stats` (`scripts/stats.mjs`), which fills the README `stats` block from the latest chaos report.
+- The demo makes one Friendbot call (retried with backoff on failure, exit 1); all other demo accounts are funded from that account with `createAccount` operations in multi-operation transactions.
 - PLAN lists the mainnet proof script under `chaos/`. It belongs to M5 and is not built.

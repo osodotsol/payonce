@@ -65,8 +65,12 @@ decision (D10).
 - [x] Library fix from the S5a dry run: a busy store no longer ends `pay()` (F-47)
 - [x] Gate, 24 Dec: 514 TypeScript and 9 Rust tests, `npm test` three times in a row; both reviews, all findings fixed (F-46)
 - [x] D10 written up; Samuel decides (`docs/DECISIONS.md`)
+- [x] M3 close-out: `docs/proof/` moved to `evidence/`; pass rules fixed in `evidence/PROTOCOL-chaos.txt` and `PROTOCOL-demo.txt` (D11)
+- [x] Evidence-first docs (D11): report headers, `npm run evidence:sums` (generated `evidence/README.md`, `evidence/COSTS.md`, `evidence/SHA256SUMS`), `npm run stats` replaces the manual README headline
+- [x] Demo uses one Friendbot call; other accounts funded with createAccount multi-op transactions; Friendbot retries with backoff and exits 1 on failure
+- [x] Flake hunt: 10 × `npm test`; found and fixed test timeouts under load (F-48) and a race-receipt lookup race (F-49); 10 of 10 passed after the fixes (517 tests each)
 - [ ] Samuel runs the chaos set and the demo on testnet; first proof report in `evidence/reports/`
-- [ ] README headline copied from that report (`node scripts/readme-headline.mjs <report.json>`)
+- [ ] README stats filled from that report (`npm run stats`)
 
 ## [ ] M4 — Site and console (27 Dec)
 
