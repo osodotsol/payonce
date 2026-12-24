@@ -310,5 +310,6 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
   sequence number, and the loser must wait until its transaction has expired.
 - The `payonce` package carries the chaos code, with the naive example in it, because `payonce chaos` needs it.
   It is loaded only by that command, and it is not exported.
+- The demo's RPC client gives up after 2.5 s instead of 4 s, to stay short. Its report says so.
 - `npm run demo` writes to `demo-reports/` (gitignored), not to `docs/proof/`.
 - PLAN lists the mainnet proof script under `chaos/`. It belongs to M5 and is not built.

@@ -69,6 +69,12 @@ describe.concurrent("chaos run on the fake ledger", () => {
     }, 120_000);
   }
 
+  it("S4 makes every planned kill, even when all payments are in flight at once", async (test) => {
+    const { data } = await run(test, ["S4"], { payments: 8, payers: 8 });
+    expect(data.failures).toEqual([]);
+    expect(runs(data).map((r) => r.crashes)).toEqual([3, 3, 3]);
+  }, 120_000);
+
   it("payonce chaos and payonce audit run the same code, and agree", async (test) => {
     const wire = await startWireRpc(new FakeRpc(), 100);
     const cwd = mkdtempSync(join(tmpdir(), "payonce-chaos-test-"));

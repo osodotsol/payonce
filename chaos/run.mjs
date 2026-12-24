@@ -239,8 +239,10 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
 
     /** Sees every call after the network got it and before the worker hears back: the worst moment to die. */
     const onCall = (call) => {
-      if (call.method !== "sendTransaction" || !call.forwarded || sent.has(call.payload)) return;
-      sent.add(call.payload);
+      if (!call.forwarded) return;
+      if (call.method === "sendTransaction") sent.add(call.payload);
+      // Usually this very transaction reached the mark. If it was passed while no worker was running (what a
+      // killed one had sent still arrives), the kill is due at the next worker's first call.
       if (!victim || !kills.length || sent.size < kills[0]) return;
       kills.shift();
       victim.killed = true;

@@ -45,7 +45,8 @@ a proxy per payer and worker, seeded alike, so payer 3's fifth `sendTransaction`
 whoever sends it.
 
 In S4 the parent kills the worker process right after the network got a transaction and before the
-worker hears back, the worst moment. Two workers (S5) start their lists at the same time.
+worker hears back, the worst moment. (If a mark is passed while the worker is being restarted, the new
+worker is killed at its first call.) Two workers (S5) start their lists at the same time.
 
 A run PASSes only if the ledger shows every PayOnce payment exactly once, wherever PayOnce promises that,
 PayOnce says so too, and the faults and kills really happened. The naive sender and S5c are reported, not judged.

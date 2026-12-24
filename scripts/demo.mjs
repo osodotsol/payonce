@@ -20,6 +20,8 @@ Needs no account and no key. Testnet only. Options (after "--"):
   --dry-run   a fake ledger on this machine: no network, no proof
 Reports go to demo-reports/.
 `;
+/** Most of the demo is spent waiting for lost replies, so its client gives up sooner than the chaos run's. */
+const TIMING = { timeoutMs: 2500 };
 const CLI = fileURLToPath(new URL("../packages/payonce/dist/cli.js", import.meta.url));
 
 /** The project's contract if it answers, otherwise a new one of our own: testnet is reset now and then. */
@@ -59,7 +61,7 @@ async function main() {
       // The key goes to our own CLI through its environment, never on the command line.
       deploy: async () => (await promisify(execFile)(process.execPath, [CLI, "deploy-receipt", "--network", "testnet"], { env: { ...process.env, PAYER_SECRET: undefined, PAYONCE_SECRET: funder.secret() } })).stdout,
     });
-    const { passed } = await world.run({ name: "demo", funder, receiptContract, options: chaosOptions({ quick: true }), command: `npm run demo${dry ? " -- --dry-run" : ""}`, more: recipientLines });
+    const { passed } = await world.run({ name: "demo", funder, receiptContract, options: chaosOptions({ quick: true }), timing: TIMING, command: `npm run demo${dry ? " -- --dry-run" : ""}`, more: recipientLines });
     process.exitCode = passed ? 0 : 1;
   } finally {
     await world.close();

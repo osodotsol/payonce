@@ -34,12 +34,12 @@ export async function openWorld({ dry, outDir }) {
       server: new rpc.Server(local?.url ?? RPC_URL, { timeout: 30_000, allowHttp: dry }),
     }),
     /** Run the scenarios and print the verdict. Returns the result of runChaos(). */
-    async run({ name, say = console.log, more = () => [], ...o }) {
+    async run({ name, say = console.log, more = () => [], timing, ...o }) {
       const result = await runChaos({
         lib, libraryUrl: LIBRARY.href, workerPath: WORKER, rpcUrl: world.rpcUrl, horizonUrl: world.horizonUrl,
         // Never next to real proof.
         outDir: dry ? join(tmpdir(), "payonce-dry-run") : outDir,
-        ...(dry && { dryRun: DRY_RUN, timing: DRY_TIMING }), say, ...o,
+        timing: dry ? DRY_TIMING : timing, ...(dry && { dryRun: DRY_RUN }), say, ...o,
       });
       const { data, files, passed } = result;
       const lines = data.scenarios.length ? [...more(data), "", ...resultLines(data), ""] : [];
