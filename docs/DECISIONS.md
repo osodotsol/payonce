@@ -177,3 +177,16 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - **F-32 — The wasm upload fee is now measured (completes F-03).** 2,549,994 stroops, about 0.255 XLM,
   once per wasm. It is by far the largest part of a first deploy, so the mainnet budget (D3) must
   include it. Evidence: `docs/proof/receipt-contract-token.md`.
+- **F-33 — Live smoke scripts written, not yet run.** `scripts/live/smoke-{classic,receipt,failed}.mjs`
+  use the built library and `RpcClient` on testnet. They refuse any other network (checked against the
+  environment, the RPC server and Horizon), record every raw JSON-RPC response, count submissions on
+  the wire, and check balances and sequence numbers through Horizon. Reports go to `docs/proof/live/`.
+  Samuel runs them. Their logic is tested on the fake ledger (`test/live-scripts.test.ts`), which says
+  nothing about the network. While building them, read-only calls to testnet (no key, nothing signed)
+  gave `null` from `readReceipt` for an unknown key and an `accountSequence` equal to Horizon's.
+
+## M2a deviations from PLAN
+
+- The receipt has a `token` field that PLAN's data model lacks (F-31).
+- Four transition rows are proposed for PLAN (F-17).
+- `scripts/live/` is not in PLAN's folder list. It holds hand-run checks, kept apart from `chaos/` (M3).

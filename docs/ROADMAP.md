@@ -35,6 +35,19 @@ Everything in M1 ran against a fake network. Nothing here has run on testnet yet
 Done when: Classic and receipt modes pass against testnet; crash-recovery tests;
 fault-injecting proxy; CLI.
 
+### [x] M2a — Green gate, token in the receipt, live scripts (24 Dec)
+
+- [x] `npm test` passes from any Windows path (F-29); axios override, audit clean (F-30)
+- [x] Receipt records the token; new testnet contract (F-31, `docs/proof/receipt-contract-token.md`)
+- [x] F-17 transition rows written up as proposed for PLAN
+- [x] Live smoke scripts written and tested on the fake ledger (F-33)
+
+### [ ] Next
+
+- [ ] Samuel runs the three live scripts; reports land in `docs/proof/live/`
+- [ ] Fix whatever assumption breaks
+- [ ] Crash recovery with real process kills, fault proxy, CLI
+
 ## [ ] M3 — Chaos and audit (26 Dec)
 
 Done when: Chaos scenarios plus naive baseline; ledger audit; first proof report; add-on

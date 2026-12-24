@@ -13,6 +13,7 @@ Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [docs/proof/](docs/p
 | --- | --- | --- |
 | Receipt contract (`pay`, `receipt`) | **Built, tested, on testnet** | `contracts/receipt/` |
 | Library: `pay()`, `payBatch()`, `resume()`, `status()`, SQLite store, Stellar client, mainnet guard and spend cap | **Built, tested against a fake network only** (testnet in M2) | `packages/payonce/` |
+| Live testnet smoke scripts | **Written, not yet run** | `scripts/live/` |
 | Feasibility spikes (23 Dec: 5/5; 24 Dec: sqlite, ledger bounds) | **Done** | `docs/proof/` |
 | CLI, fault proxy, chaos scenarios, ledger audit | Not built (M2–M3) | `chaos/` |
 | Payout console, site (landing, docs, Lab, Explorer) | Not built (M4) | `apps/console/`, `apps/site/` |
