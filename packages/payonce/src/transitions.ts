@@ -1,5 +1,6 @@
 // The canonical transition table from PLAN.md → "Payment lifecycle", as data.
-// Every row of that table appears exactly once in TRANSITIONS.
+// Every row of that table appears exactly once in PLAN_TRANSITIONS. ADDED_TRANSITIONS holds the
+// rows PLAN's own rules need but its table lacks (docs/DECISIONS.md, F-17).
 
 import { State } from "./model.js";
 
@@ -21,6 +22,7 @@ export type TransitionEvent =
   | "LOOKUP_FAILED_RETRYABLE"
   | "LOOKUP_FAILED_PERMANENT"
   | "RECEIPT_FOUND"
+  | "BLOCKED_BEFORE_SEND"
   | "NEW_ATTEMPT"
   | "HISTORY_WINDOW_EXCEEDED";
 
@@ -35,6 +37,7 @@ export const EVENTS: readonly TransitionEvent[] = [
   "LOOKUP_FAILED_RETRYABLE",
   "LOOKUP_FAILED_PERMANENT",
   "RECEIPT_FOUND",
+  "BLOCKED_BEFORE_SEND",
   "NEW_ATTEMPT",
   "HISTORY_WINDOW_EXCEEDED",
 ];
@@ -50,7 +53,7 @@ export interface Transition {
   ref: string;
 }
 
-export const TRANSITIONS: readonly Transition[] = [
+export const PLAN_TRANSITIONS: readonly Transition[] = [
   { from: null, event: "PAY_CALLED", to: State.INTENT_SAVED, ref: "pay() called, intent saved" },
   { from: State.INTENT_SAVED, event: "TX_SIGNED", to: State.SIGNED, ref: "transaction built, signed, persisted (bytes, hash, maxLedger)" },
   { from: State.SIGNED, event: "TX_SUBMITTED", to: State.SENT, ref: "submitted to RPC (any reply)" },
@@ -64,6 +67,15 @@ export const TRANSITIONS: readonly Transition[] = [
   { from: State.PROVEN_DEAD, event: "NEW_ATTEMPT", to: State.SIGNED, ref: "new attempt built with fresh sequence" },
   { from: ANY_OPEN, event: "HISTORY_WINDOW_EXCEEDED", to: State.NEEDS_ATTENTION, ref: "lookup outside RPC history window (F13), no receipt" },
 ];
+
+export const ADDED_TRANSITIONS: readonly Transition[] = [
+  { from: State.INTENT_SAVED, event: "RECEIPT_FOUND", to: State.CONFIRMED, ref: "R6, F11: another server already paid this key" },
+  { from: State.SENT, event: "RECEIPT_FOUND", to: State.CONFIRMED, ref: "R6, F13: lookup outside history, but the receipt exists" },
+  { from: State.INTENT_SAVED, event: "BLOCKED_BEFORE_SEND", to: State.NEEDS_ATTENTION, ref: "R7, F12: cannot be paid, found before sending" },
+  { from: State.PROVEN_DEAD, event: "BLOCKED_BEFORE_SEND", to: State.NEEDS_ATTENTION, ref: "R7, F12: no new attempt can succeed" },
+];
+
+export const TRANSITIONS: readonly Transition[] = [...PLAN_TRANSITIONS, ...ADDED_TRANSITIONS];
 
 const OPEN: readonly State[] = [State.INTENT_SAVED, State.SIGNED, State.SENT, State.PROVEN_DEAD];
 

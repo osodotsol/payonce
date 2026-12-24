@@ -13,6 +13,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import {
+  AccountNotFound,
   RpcUnavailable,
   type SendReply,
   type SendStatus,
@@ -63,6 +64,12 @@ export class FakeRpc implements StellarClient, TxSource {
   lookupLag = 0;
   /** Ledgers to close after each getTx, so polling loops make progress. */
   ledgersPerLookup = 0;
+  /** Accounts that do not exist. */
+  readonly missingAccounts = new Set<string>();
+  /** Called when no scripted fault is queued. */
+  chaos?: (method: Method) => Fault | null;
+  /** False keeps a pending transaction waiting for a later ledger, as in a congested network. */
+  landsNow: () => boolean = () => true;
   /** Every submission that reached the network, in order. */
   readonly received: string[] = [];
 
@@ -75,6 +82,7 @@ export class FakeRpc implements StellarClient, TxSource {
   private readonly keys = new Map<string, string>();
   private readonly faults = new Map<Method, (Fault | null)[]>();
   private readonly landingFailures: string[] = [];
+  private readonly simulationFailures: string[] = [];
   private readonly kills = new Map<string, number>();
 
   constructor(opts: FakeRpcOptions = {}) {
@@ -94,6 +102,12 @@ export class FakeRpc implements StellarClient, TxSource {
   /** Make the next transactions to land fail on-chain with these codes. */
   failNextLanding(...codes: string[]): this {
     this.landingFailures.push(...codes);
+    return this;
+  }
+
+  /** Make the next simulations fail with these errors. */
+  failNextSimulation(...errors: string[]): this {
+    this.simulationFailures.push(...errors);
     return this;
   }
 
@@ -125,8 +139,12 @@ export class FakeRpc implements StellarClient, TxSource {
   advance(n = 1): this {
     for (let i = 0; i < n; i++) {
       this.ledger++;
-      for (const [hash, tx] of this.pending) this.close(hash, tx);
-      this.pending.clear();
+      for (const [hash, tx] of this.pending) {
+        const expired = this.ledger > (tx.ledgerBounds?.maxLedger || Infinity);
+        if (!expired && !this.landsNow()) continue;
+        this.pending.delete(hash);
+        if (!expired) this.close(hash, tx);
+      }
     }
     return this;
   }
@@ -179,12 +197,17 @@ export class FakeRpc implements StellarClient, TxSource {
   // ---------- TxSource ----------
 
   accountSequence(account: string): Promise<string> {
-    return this.run("accountSequence", () => this.sequenceOf(account).toString());
+    return this.run("accountSequence", () => {
+      if (this.missingAccounts.has(account)) throw new AccountNotFound(account);
+      return this.sequenceOf(account).toString();
+    });
   }
 
   simulate(tx: Transaction): Promise<rpc.Api.SimulateTransactionResponse> {
     return this.run("simulate", () => {
       const base = { id: "1", latestLedger: this.ledger, events: [], _parsed: true };
+      const failure = this.simulationFailures.shift();
+      if (failure) return { ...base, error: failure };
       const pay = receiptCall(tx);
       if (pay && this.receipts.has(`${pay.payer}:${pay.key}`)) {
         return { ...base, error: "HostError: Error(Contract, #1)" };
@@ -202,7 +225,8 @@ export class FakeRpc implements StellarClient, TxSource {
 
   private async run<T>(method: Method, real: () => T): Promise<T> {
     this.reach(`before:${method}`);
-    const fault = this.faults.get(method)?.shift() ?? null;
+    const queued = this.faults.get(method);
+    const fault = queued?.length ? (queued.shift() ?? null) : (this.chaos?.(method) ?? null);
     let result: T | undefined;
     if (!fault || fault.delivered) result = real();
     this.reach(`after:${method}`);
@@ -233,7 +257,6 @@ export class FakeRpc implements StellarClient, TxSource {
   }
 
   private close(hash: string, tx: Transaction): void {
-    if (this.ledger > (tx.ledgerBounds?.maxLedger || Infinity)) return;
     this.sequences.set(tx.source, BigInt(tx.sequence));
 
     const pay = receiptCall(tx);

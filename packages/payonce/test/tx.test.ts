@@ -7,6 +7,7 @@ import {
   buildClassicPayment,
   buildReceiptPayment,
   signTx,
+  toUnits,
   type BuildContext,
   type PaymentParams,
   type ReceiptPaymentParams,
@@ -148,6 +149,20 @@ describe("validation happens before simulation and signing", () => {
   it.each([0, -1, 1.5, NaN, 2 ** 32])("rejects ledgerWindow %s", (ledgerWindow) => {
     expect(() => buildClassicPayment(classic, { ...ctx, ledgerWindow })).toThrow(InvalidPayment);
   });
+});
+
+describe("toUnits", () => {
+  it.each([
+    ["25.00", "250000000"],
+    ["25", "250000000"],
+    ["0.0000001", "1"],
+    ["922337203685.4775807", "9223372036854775807"],
+  ])("%s is %s", (decimal, units) => expect(toUnits(decimal)).toBe(units));
+
+  it.each(["", "0", "0.0", "-1", "1.", ".5", "01", "1e3", "1,000", "1.00000001", " 1", "1\n", 5 as unknown as string])(
+    "rejects %j",
+    (bad) => expect(() => toUnits(bad)).toThrow(InvalidPayment),
+  );
 });
 
 describe("signTx", () => {

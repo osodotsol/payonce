@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADDED_TRANSITIONS,
   ANY_OPEN,
   EVENTS,
+  PLAN_TRANSITIONS,
   TRANSITIONS,
   canTransition,
   next,
@@ -19,7 +21,14 @@ function fromMatches(spec: From | typeof ANY_OPEN, from: From): boolean {
 
 describe("transition table", () => {
   it("covers every row of the PLAN table", () => {
-    expect(TRANSITIONS).toHaveLength(12);
+    expect(PLAN_TRANSITIONS).toHaveLength(12);
+  });
+
+  it("adds only the four rows logged in DECISIONS F-17, overriding none of PLAN's", () => {
+    expect(ADDED_TRANSITIONS).toHaveLength(4);
+    for (const added of ADDED_TRANSITIONS) {
+      expect(PLAN_TRANSITIONS.some((t) => t.event === added.event && fromMatches(t.from, added.from as From))).toBe(false);
+    }
   });
 
   it.each(TRANSITIONS.map((t) => [t.from, t.event, t.to, t.ref] as const))(

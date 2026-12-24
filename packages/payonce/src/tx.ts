@@ -15,6 +15,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import type { TxSource } from "./client.js";
+import type { Mode } from "./model.js";
 import { txHashHex } from "./stellar.js";
 
 export const DEFAULT_LEDGER_WINDOW = 60;
@@ -111,6 +112,25 @@ function parseAsset(asset: string): Asset {
   return new Asset(code, issuer);
 }
 
+/**
+ * Check a payment before anything is saved, simulated or signed. Contracts can only be paid
+ * in receipt mode; classic payments go to accounts.
+ */
+export function validatePayment(params: PaymentParams, mode: Mode): { asset: Asset; amount: bigint } {
+  checkAccount("payer", params.payer);
+  if (mode === "classic" || !StrKey.isValidContract(params.to)) checkAccount("to", params.to);
+  return { asset: parseAsset(params.asset), amount: parseAmount(params.amount, mode === "classic" ? INT64_MAX : INT128_MAX) };
+}
+
+/** "25.00" to "250000000". Classic assets, and so their token contracts, have 7 decimals. */
+export function toUnits(decimal: string): string {
+  const match = typeof decimal === "string" ? /^(0|[1-9][0-9]*)(?:\.([0-9]{1,7}))?$/.exec(decimal) : null;
+  if (!match || match[0] !== decimal) throw new InvalidPayment('amount must be a decimal string with at most 7 decimals, e.g. "25.00"');
+  const units = BigInt(`${match[1]}${(match[2] ?? "").padEnd(7, "0")}`);
+  if (units === 0n) throw new InvalidPayment("amount must be more than zero");
+  return units.toString();
+}
+
 function checkAccount(name: string, address: string): void {
   if (!StrKey.isValidEd25519PublicKey(address)) throw new InvalidPayment(`${name} must be a Stellar account address (G...)`);
 }
@@ -154,13 +174,10 @@ function assertExpiry(tx: Transaction, maxLedger: number): void {
 
 /** A native or issued-asset payment (classic mode). */
 export function buildClassicPayment(params: PaymentParams, ctx: BuildContext): BuiltTx {
-  checkAccount("payer", params.payer);
-  checkAccount("to", params.to);
-  const asset = parseAsset(params.asset);
-  const amount = toDecimal(parseAmount(params.amount, INT64_MAX));
+  const { asset, amount } = validatePayment(params, "classic");
   const maxLedger = maxLedgerFor(ctx);
 
-  const tx = buildTx(params.payer, Operation.payment({ destination: params.to, asset, amount }), ctx, maxLedger);
+  const tx = buildTx(params.payer, Operation.payment({ destination: params.to, asset, amount: toDecimal(amount) }), ctx, maxLedger);
   assertExpiry(tx, maxLedger);
   return { tx, builtAtLedger: ctx.latestLedger, maxLedger };
 }
@@ -174,12 +191,10 @@ export async function buildReceiptPayment(
   ctx: BuildContext,
   source: Pick<TxSource, "simulate">,
 ): Promise<BuiltTx> {
-  checkAccount("payer", params.payer);
-  if (!StrKey.isValidContract(params.to)) checkAccount("to", params.to);
+  const { asset, amount } = validatePayment(params, "receipt");
   if (!StrKey.isValidContract(params.receiptContract)) throw new InvalidPayment("receiptContract must be a contract address (C...)");
   if (!(params.key instanceof Uint8Array) || params.key.length !== 32) throw new InvalidPayment("key must be 32 bytes");
-  const token = parseAsset(params.asset).contractId(ctx.networkPassphrase);
-  const amount = parseAmount(params.amount, INT128_MAX);
+  const token = asset.contractId(ctx.networkPassphrase);
   const maxLedger = maxLedgerFor(ctx);
 
   const call = new Contract(params.receiptContract).call(
