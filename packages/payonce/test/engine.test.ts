@@ -127,6 +127,23 @@ describe.each(STORES)("failure states on %s", (kind) => {
     expect([w.paid(), w.sent()]).toEqual([1, 1]);
   });
 
+  it("F10: does nothing at all while another worker holds the lock", async () => {
+    const w = world();
+    await crash(w, "before:rpc.accountSequence");
+    w.now += 200_000; // the crashed worker's lock has expired
+    w.store.tryLock(w.keyOf(), "another worker", 20_000);
+    const sequence = vi.spyOn(w.rpc, "accountSequence");
+    const callsWhileLocked: number[] = [];
+    const lockedUntil = w.now + 20_000;
+    const sleep = async (ms: number) => {
+      if (w.now < lockedUntil) callsWhileLocked.push(sequence.mock.calls.length);
+      await w.sleep(ms);
+    };
+    expect(await w.start(undefined, { sleep }).resume()).toMatchObject([{ result: CONFIRMED }]);
+    expect(callsWhileLocked).toEqual(Array(20).fill(0));
+    expect(w.paid()).toBe(1);
+  });
+
   it("F10: a stalled worker that lost its lock cannot act on what it saw", async () => {
     const w = world();
     let stalled = false;
@@ -309,9 +326,11 @@ describe.each(STORES)("rules on %s", (kind) => {
     const w = world("receipt");
     await w.start(undefined, { store: w.newStore() }).pay(payment());
     const calls = w.rpc.received.length;
+    const [sequence, simulate] = [vi.spyOn(w.rpc, "accountSequence"), vi.spyOn(w.rpc, "simulate")];
     expect(await w.start().pay(payment())).toMatchObject({ ...CONFIRMED, evidence: { txHash: null, receipt: { to: PAYEE } } });
     expect(w.rpc.received).toHaveLength(calls);
     expect(w.store.attemptsOf(w.keyOf())).toEqual([]);
+    expect([sequence.mock.calls, simulate.mock.calls]).toEqual([[], []]);
   });
 
   it("R6: a failed receipt read is 'unknown', never 'no receipt'", async () => {
@@ -360,7 +379,6 @@ describe.each(STORES)("rules on %s", (kind) => {
       if (!raced) {
         raced = true;
         await other.pay(payment()); // another server gets in between our build and our send
-        paid.rpc.failNextLanding(); // no scripted failure: the contract itself refuses
       }
       return send(xdr);
     };
@@ -381,18 +399,25 @@ describe.each(STORES)("rules on %s", (kind) => {
     expect(direct.paid()).toBe(1);
   });
 
-  it("F-10: a trap because the key was paid resolves by receipt on the failed attempt", async () => {
-    const w = world("receipt");
-    // Both servers build and save before either sends.
-    const crashed = [w.store, w.newStore()];
-    for (const store of crashed) {
+  it("F-10: once our pay has failed on-chain, the receipt decides, whatever the result code", async () => {
+    for (const code of ["invokeHostFunctionTrapped", "somethingNew"]) {
+      const w = world("receipt");
+      const store = w.newStore();
+      // Build ours for the sequence number after the other server's, so that both land.
+      const sequence = w.rpc.accountSequence.bind(w.rpc);
+      w.rpc.accountSequence = async (account) => String(BigInt(await sequence(account)) + 1n);
       await expect(w.start(new Proc().killAt("before:rpc.send"), { store }).pay(payment())).rejects.toThrow(Killed);
+      w.rpc.accountSequence = sequence;
+      await w.start().pay(payment());
+
+      const states = vi.spyOn(store, "setState");
+      if (code !== "invokeHostFunctionTrapped") w.rpc.failNextLanding(code); // else the contract itself refuses
+      const [item] = await w.start(undefined, { store }).resume();
+      expect(item?.result).toMatchObject({ ...CONFIRMED, evidence: { resultCode: "receiptFound" } });
+      expect(store.attemptsOf(w.keyOf())).toMatchObject([{ result: { code } }]);
+      expect(states.mock.calls.map((c) => c[1])).toEqual([State.SENT, State.CONFIRMED]);
+      expect([w.paid(), w.sent()]).toEqual([1, 2]);
     }
-    // Give the second one the next sequence number by spending the first one's.
-    await w.start().resume();
-    const [item] = await w.start(undefined, { store: crashed[1] }).resume();
-    expect(item?.result).toMatchObject(CONFIRMED);
-    expect(w.paid()).toBe(1);
   });
 
   it("R7: permanent and unknown errors stop; there is never a second transaction", async () => {

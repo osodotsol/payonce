@@ -134,7 +134,7 @@ describe("invariant fuzz", () => {
       console.log(`fuzz ${mode}: ${seeds.length} runs`, JSON.stringify(stats));
       expect(failures, failures.join("\n")).toEqual([]);
       // Guard against a harness that quietly stops testing anything.
-      if (!replay) for (const count of Object.values(stats)) expect(count).toBeGreaterThan(10);
+      if (seeds.length >= 100) for (const count of Object.values(stats)) expect(count).toBeGreaterThan(10);
     }, 120_000);
   }
 });

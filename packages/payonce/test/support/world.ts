@@ -67,6 +67,7 @@ export class Proc {
 
 export class World {
   now = 0;
+  private sleeps = 0;
   readonly rpc: FakeRpc;
   readonly passphrase: string;
   readonly payer = PAYER.publicKey();
@@ -109,6 +110,8 @@ export class World {
 
   /** Time passes and ledgers close; nothing really waits. */
   async sleep(ms: number): Promise<void> {
+    // Without this, workers that block each other for ever would hang the test run.
+    if (++this.sleeps > 50_000) throw new Error("runaway: 50,000 sleeps without finishing");
     const before = Math.floor(this.now / LEDGER_MS);
     this.now += ms;
     this.rpc.advance(Math.floor(this.now / LEDGER_MS) - before);
