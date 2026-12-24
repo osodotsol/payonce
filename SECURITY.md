@@ -1,0 +1,39 @@
+# Security
+
+PayOnce never holds funds or secret keys. The app signs; PayOnce stores only public data
+about payments.
+
+## Keys
+
+- The signer is passed in by the app. No secret key is written to the store, logs, reports,
+  tests or the browser bundle.
+- Demo apps and spikes use throwaway testnet keys from `.env.local` (gitignored) or shell
+  env vars only, server-side only.
+- Never print a secret. To hand the payer key to a script, set `$env:PAYER_SECRET` from
+  `stellar keys show payer` in the same shell without echoing it.
+- `.claude/settings.json` denies reading `.env` and `.env.*`; `.gitignore` excludes them
+  except `.env.example` (variable names only).
+
+## Data
+
+- The store holds public payment data: addresses, amounts, transaction hashes and signed
+  transaction XDR. Signed XDR can be resubmitted by anyone holding it, but it can land at
+  most once, so the store is treated as sensitive, not secret.
+- Amounts are integer strings in the smallest unit. Keys, amounts and addresses are
+  validated before signing.
+- The ledger audit reads Horizon directly and never trusts the PayOnce store.
+
+## Contract
+
+- `pay(payer, token, to, amount, key)` requires the payer’s auth, refuses non-positive
+  amounts (`BadAmount`), refuses a second payment for the same (payer, key) (`AlreadyPaid`)
+  before transferring anything, then transfers via the token’s SAC and stores the receipt
+  with an extended TTL (about 31 days).
+- The receipt key is scoped per payer, so one payer cannot block another’s keys.
+- No admin, no upgrade function, no funds held by the contract.
+
+## Reporting
+
+Report a vulnerability privately to the maintainer (Samuel Oti) before opening a public
+issue. Include the affected file, a reproduction, and the impact. Do not test against
+mainnet or with real funds.

@@ -1,0 +1,84 @@
+---
+name: milestone-gate
+description: Close a PayOnce milestone. Runs every check, ticks docs/ROADMAP.md, runs the plan-reviewer agent, and writes the check-in report for Samuel. Invoke only by the user at the end of a milestone.
+disable-model-invocation: true
+---
+
+# Milestone gate
+
+Run this at the end of each milestone (M0–M5). It is the last task of the milestone and
+nothing in the milestone is “done” until it passes.
+
+## 1. Run every check
+
+From the repo root (PowerShell), run each and record pass/fail with the real counts:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:contract
+stellar contract build
+git status --short
+git log --oneline -n 20
+```
+
+If any check fails: stop, report the failure in the check-in report, and do not tick the
+milestone. Fix the code (never the test expectation to hide a bug) and rerun.
+
+## 2. Verify the milestone’s “Done when” (docs/PLAN.md → “Milestones and schedule”)
+
+Read the row for this milestone in PLAN and check each clause against evidence:
+
+- M0: monorepo, CLAUDE.md, skills and permissions; contract with Rust tests; library
+  foundations; SQLite and ledger-bounds spikes; CI file.
+- M1: state machine, R1–R8; unit tests for F01–F14 against a mocked RPC.
+- M2: classic and receipt modes on testnet; crash recovery; fault proxy; CLI.
+- M3: chaos scenarios + naive baseline; ledger audit; first proof report; D10 decision.
+- M4: site (landing, docs, Lab, Explorer) and payout console; one command.
+- M5: mainnet proof run (capped, with Samuel’s approval); npm publish and Vercel deploy
+  (approved); README, AGENTS.md, contract IDs and hashes; DoraHacks submission.
+
+Every proof claim must point to a file in `docs/proof/` with hashes. No invented numbers.
+
+## 3. Tick the roadmap
+
+Edit `docs/ROADMAP.md`: mark the milestone `[x]`, set the next milestone as current, and
+add the completion date and the evidence links (reports, commits, test counts).
+
+## 4. Run the plan-reviewer agent
+
+Launch the `plan-reviewer` subagent (`.claude/agents/plan-reviewer.md`) with:
+
+- the milestone name,
+- the list of commits made since the last gate (`git log`),
+- the changed files (`git diff --stat <last-gate>..HEAD`).
+
+Paste its findings into the check-in report. For each deviation it raises, either fix it
+or log it in `docs/DECISIONS.md` with the reason. If the work is security-sensitive
+(contract, signing, mainnet cap), also run the `security-reviewer` agent.
+
+## 5. Update DECISIONS if needed
+
+Any deviation from PLAN, new finding or open question goes in `docs/DECISIONS.md`. Never
+edit `docs/PLAN.md`.
+
+## 6. Commit locally
+
+Commit the ROADMAP, DECISIONS and report changes locally (`git commit`, never push).
+
+## 7. Write the check-in report
+
+Reply with exactly this structure:
+
+1. Tasks done / not done.
+2. Test counts (TS, Rust) and pass/fail.
+3. Spike results and measured testnet costs (only real numbers from `docs/proof/`).
+4. Deviations from PLAN and why (also logged in DECISIONS).
+5. New risks.
+6. Line counts: CLAUDE.md and each SKILL.md.
+7. Commands run that changed anything outside the repo.
+8. Open questions for Samuel.
+9. What the next milestone needs first.
+10. Commit list.
