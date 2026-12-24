@@ -39,6 +39,11 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - **F-06 — Contract test module wiring.** The spike `lib.rs` had no `#[cfg(test)] mod
   test;`; added so `cargo test` runs `contracts/receipt/src/test.rs` (8 tests). Setup
   change only; contract logic unchanged.
+- **F-07: SDK requires setTimeout(TimeoutInfinite) when only ledgerBounds are set; tx.ts
+  must do the same.** `TransactionBuilder.build()` throws “TimeBounds has to be set or you
+  must call setTimeout(TimeoutInfinite)” when only ledger bounds are set. The
+  ledger-bounds spike now calls `.setTimeout(TimeoutInfinite)` alongside
+  `.setLedgerbounds(0, maxLedger)`, so ledger bounds remain the only expiry (D4).
 
 ## M0 deviations from PLAN
 

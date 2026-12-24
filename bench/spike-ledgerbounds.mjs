@@ -5,7 +5,7 @@
 // Needs env vars: PAYER_SECRET, PAYEE (testnet only).
 // Run: node bench/spike-ledgerbounds.mjs
 import {
-  Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder, rpc,
+  Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TimeoutInfinite, TransactionBuilder, rpc,
 } from "@stellar/stellar-sdk";
 
 const RPC_URL = "https://soroban-testnet.stellar.org";
@@ -44,6 +44,9 @@ const acct = await server.getAccount(PAYER);
 const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: NET })
   .addOperation(Operation.payment({ destination: PAYEE, asset: Asset.native(), amount: "1" }))
   .setLedgerbounds(0, maxLedger)
+  // Ledger bounds are the only expiry (D4); time bounds are off on purpose.
+  // The SDK still requires a timeout to be set, so pass TimeoutInfinite.
+  .setTimeout(TimeoutInfinite)
   .build();
 tx.sign(payer);
 const hash = Buffer.from(tx.hash()).toString("hex");
