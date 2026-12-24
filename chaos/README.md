@@ -22,7 +22,8 @@ calls that method has had.
 | `dropRequest: 0-100` | Percent never forwarded; the client gets no answer and times out |
 | `dropReply: 0-100` | Percent forwarded, with the reply thrown away; the client times out |
 | `http5xx: 0-100` | Percent answered 503 and never forwarded |
-| `delayMs` | Every call waits this long first |
-| `rewriteSendStatus: { PENDING: "TRY_AGAIN_LATER" }` | `sendTransaction` only: the transaction is forwarded, but its reply is falsified |
+| `delayMs: 500` or `[0, 4500]` | Every call waits first: a fixed time, or one drawn per call. It is forwarded even if the client has given up |
+| `rewriteSendStatus: { PENDING: "TRY_AGAIN_LATER" }` | `sendTransaction` only: the transaction is forwarded, but its reply is falsified. A list of statuses means one of them |
+| `rewritePercent: 0-100` | How many of the matching replies are falsified; 100 if left out |
 
 Still to come in M3: the large chaos run, the naive baseline and the ledger audit script.

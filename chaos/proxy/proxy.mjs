@@ -12,24 +12,32 @@ import { createServer } from "node:http";
  * @property {number} [dropRequest] Percent of requests never forwarded. The client gets no answer.
  * @property {number} [dropReply] Percent forwarded, with the reply thrown away. The client gets no answer.
  * @property {number} [http5xx] Percent answered with HTTP 503 and never forwarded.
- * @property {number} [delayMs] Wait this long before handling every request.
- * @property {Record<string, string>} [rewriteSendStatus] sendTransaction only: replace the status in
- *   the reply, e.g. { PENDING: "TRY_AGAIN_LATER" }. The transaction itself is still forwarded.
+ * @property {number | [number, number]} [delayMs] Wait this long before handling every request; a pair
+ *   means a different time for each, between the two. A client that gives up meanwhile does not stop
+ *   the request: it is forwarded all the same.
+ * @property {Record<string, string | string[]>} [rewriteSendStatus] sendTransaction only: replace the
+ *   status in the reply, e.g. { PENDING: "TRY_AGAIN_LATER" }. A list means one of them, by the seed. The
+ *   transaction itself is still forwarded.
+ * @property {number} [rewritePercent] Percent of matching replies that are replaced. Default 100.
  */
 
-const PERCENTS = ["dropRequest", "dropReply", "http5xx"];
+const DRAWN = ["dropRequest", "dropReply", "http5xx"];
+const PERCENTS = [...DRAWN, "rewritePercent"];
 const SEND_STATUSES = ["PENDING", "DUPLICATE", "TRY_AGAIN_LATER", "ERROR"];
-const newCounts = () => ({ calls: 0, forwarded: 0, dropRequest: 0, dropReply: 0, http5xx: 0, delayed: 0, rewritten: 0, upstreamErrors: 0 });
+const newCounts = () => ({ calls: 0, forwarded: 0, dropRequest: 0, dropReply: 0, http5xx: 0, delayed: 0, rewritten: 0, upstreamErrors: 0, upstreamRefused: 0 });
 
 /**
- * @param {{ upstream: string, seed: number | string, rules?: Record<string, Rule>, log?: string }} options
- *   `log` is a file that gets one JSON line per call.
+ * @param {{ upstream: string, seed: number | string, rules?: Record<string, Rule>, log?: string,
+ *   throttle?: () => Promise<void>, onCall?: (entry: object) => void }} options
+ *   `log` is a file that gets one JSON line per call. `throttle` is waited for before anything is
+ *   forwarded. `onCall` gets every finished call, before the client gets its reply.
  */
-export async function startProxy({ upstream, seed, rules = {}, log }) {
+export async function startProxy({ upstream, seed, rules = {}, log, throttle, onCall }) {
   let current = checkRules(rules);
   const total = newCounts();
   const methods = {};
   const random = {};
+  const stream = (name) => (random[name] ??= generator(`${seed}:${name}`));
   let n = 0;
 
   const server = createServer(async (req, res) => {
@@ -48,18 +56,22 @@ export async function startProxy({ upstream, seed, rules = {}, log }) {
     const done = (outcome) => {
       Object.assign(entry, outcome, { ms: Date.now() - started });
       if (log) appendFileSync(log, `${JSON.stringify(entry)}\n`);
+      onCall?.(entry);
     };
     count("calls");
 
     // One stream per method, and always one draw per fault, so neither other methods nor a change
     // of rules shifts which calls the seed picks.
     const rule = current[method] ?? current["*"] ?? {};
-    const next = (random[method] ??= generator(`${seed}:${method}`));
-    const hit = Object.fromEntries(PERCENTS.map((p) => [p, next() * 100 < (rule[p] ?? 0)]));
+    const next = stream(method);
+    const hit = Object.fromEntries(DRAWN.map((p) => [p, next() * 100 < (rule[p] ?? 0)]));
 
     if (rule.delayMs) {
       apply("delay", "delayed");
-      await new Promise((r) => setTimeout(r, rule.delayMs));
+      const [min, max] = [rule.delayMs].flat();
+      // Drawn apart from the faults, so that adding a delay does not change which calls they hit.
+      const wait = max === undefined ? min : min + stream(`${method}:delay`)() * (max - min);
+      await new Promise((r) => setTimeout(r, wait));
     }
     // A lost message looks like silence, not an error: leave the socket open until the client gives up.
     if (hit.dropRequest) return apply("dropRequest"), done({ client: "no answer" });
@@ -67,6 +79,7 @@ export async function startProxy({ upstream, seed, rules = {}, log }) {
 
     let answer;
     let text;
+    await throttle?.();
     entry.forwarded = true;
     count("forwarded");
     try {
@@ -78,12 +91,18 @@ export async function startProxy({ upstream, seed, rules = {}, log }) {
       return reply(res, 502, '{"error":"the upstream RPC server did not answer"}');
     }
 
+    if (!answer.ok) count("upstreamRefused");
     const parsed = parse(text);
     const status = parsed?.result?.status;
     Object.assign(entry, { upstreamHttp: answer.status, ...(status && { status }), ...(parsed?.result?.hash && { txHash: parsed.result.hash }) });
     if (hit.dropReply) return apply("dropReply"), done({ client: "no answer" });
 
-    const rewritten = method === "sendTransaction" ? rule.rewriteSendStatus?.[status] : undefined;
+    let rewritten = method === "sendTransaction" ? rule.rewriteSendStatus?.[status] : undefined;
+    if (rewritten) {
+      const [chance, choice] = [stream("rewrite")(), stream("rewrite")()];
+      const options = [rewritten].flat();
+      rewritten = chance * 100 < (rule.rewritePercent ?? 100) ? options[Math.floor(choice * options.length)] : undefined;
+    }
     if (rewritten && rewritten !== status) {
       apply("rewriteSendStatus", "rewritten");
       entry.rewrittenTo = rewritten;
@@ -122,10 +141,11 @@ function checkRules(rules) {
       if (PERCENTS.includes(name)) {
         if (!(value >= 0 && value <= 100)) throw new Error(`${where} must be a percentage from 0 to 100`);
       } else if (name === "delayMs") {
-        if (!(value >= 0)) throw new Error(`${where} must be 0 or more`);
+        const [min, max = min, ...rest] = [value].flat();
+        if (!(min >= 0 && max >= min) || rest.length) throw new Error(`${where} must be 0 or more, or a pair from low to high`);
       } else if (name === "rewriteSendStatus") {
         if (method !== "sendTransaction") throw new Error(`${where} only applies to sendTransaction`);
-        const bad = Object.entries(value).flat().find((s) => !SEND_STATUSES.includes(s));
+        const bad = Object.entries(value).flat(2).find((s) => !SEND_STATUSES.includes(s));
         if (bad) throw new Error(`${where}: ${bad} is not a sendTransaction status`);
       } else {
         throw new Error(`unknown ${where}`);
@@ -156,8 +176,18 @@ function reply(res, status, text) {
   res.writeHead(status, { "content-type": "application/json" }).end(text);
 }
 
+/** At most `perSecond` calls a second, evenly spaced, for everything that shares it. */
+export function createThrottle(perSecond) {
+  let next = 0;
+  return async () => {
+    const at = Math.max(Date.now(), next);
+    next = at + 1000 / perSecond;
+    if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
+  };
+}
+
 /** mulberry32, seeded from any string. */
-function generator(seed) {
+export function generator(seed) {
   let a = createHash("sha256").update(seed).digest().readUInt32LE(0);
   return () => {
     a = (a + 0x6d2b79f5) | 0;

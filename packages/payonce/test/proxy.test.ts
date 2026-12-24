@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- plain JavaScript module
-const { startProxy }: any = await import(/* @vite-ignore */ new URL("../../../chaos/proxy/proxy.mjs", import.meta.url).href);
+const { startProxy, createThrottle }: any = await import(/* @vite-ignore */ new URL("../../../chaos/proxy/proxy.mjs", import.meta.url).href);
 
 let upstream: Server;
 let url: string;
@@ -101,6 +101,40 @@ describe("fault proxy", () => {
     expect(proxy.stats.rewritten).toBe(1);
   });
 
+  it("rewritePercent: falsifies some replies, from a list, the same ones for the same seed", async () => {
+    const rules = { sendTransaction: { rewriteSendStatus: { PENDING: ["TRY_AGAIN_LATER", "ERROR"] }, rewritePercent: 50 } };
+    const statuses = async () => {
+      const proxy = await start(rules, "s");
+      const out: string[] = [];
+      for (let i = 0; i < 30; i++) out.push(((await call(proxy.url, "sendTransaction")) as { body: { result: { status: string } } }).body.result.status);
+      return out;
+    };
+    const first = await statuses();
+    expect(new Set(first)).toEqual(new Set(["PENDING", "TRY_AGAIN_LATER", "ERROR"]));
+    expect(await statuses()).toEqual(first);
+  });
+
+  it("delayMs as a pair: a client that gives up does not stop its request", async () => {
+    const proxy = await start({ sendTransaction: { delayMs: [100, 200] } });
+    expect(await call(proxy.url, "sendTransaction", {}, 30)).toBe("timeout");
+    await expect.poll(() => received.length).toBe(1);
+  });
+
+  it("onCall sees each call before the client gets the reply", async () => {
+    const seen: string[] = [];
+    const proxy = await startProxy({ upstream: url, seed: 1, onCall: (e: { method: string; forwarded: boolean }) => seen.push(`${e.method} ${e.forwarded}`) });
+    proxies.push(proxy);
+    await call(proxy.url, "sendTransaction");
+    expect(seen).toEqual(["sendTransaction true"]);
+  });
+
+  it("a shared throttle spaces calls out", async () => {
+    const throttle = createThrottle(50);
+    const before = performance.now();
+    await Promise.all(Array.from({ length: 11 }, throttle));
+    expect(performance.now() - before).toBeGreaterThanOrEqual(180);
+  });
+
   it("a method's own rule replaces the * rule", async () => {
     const proxy = await start({ "*": { http5xx: 100 }, getLatestLedger: {} });
     expect(await call(proxy.url, "getLatestLedger")).toMatchObject({ status: 200 });
@@ -160,6 +194,8 @@ describe("fault proxy", () => {
     [{ sendTransaction: { dropReplies: 30 } }, /unknown rule sendTransaction.dropReplies/],
     [{ "*": { dropReply: 130 } }, /percentage/],
     [{ "*": { delayMs: -1 } }, /0 or more/],
+    [{ "*": { delayMs: [50, 10] } }, /low to high/],
+    [{ sendTransaction: { rewritePercent: 101 } }, /percentage/],
     [{ getTransaction: { rewriteSendStatus: {} } }, /only applies to sendTransaction/],
     [{ sendTransaction: { rewriteSendStatus: { PENDING: "LATER" } } }, /LATER is not/],
   ])("refuses a rule that would silently do nothing: %j", async (rules, message) => {
