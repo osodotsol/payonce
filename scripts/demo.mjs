@@ -1,0 +1,73 @@
+// npm run demo: the proof in one command, on testnet, with nothing to set up. Its accounts are made on the
+// spot and their keys exist only in memory.
+
+import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { parseArgs, promisify } from "node:util";
+import { friendbotAccount } from "../chaos/accounts.mjs";
+import { checkSetup, openWorld } from "../chaos/launch.mjs";
+import { recipientLines } from "../chaos/report.mjs";
+import { RECEIPT_CONTRACT, chaosOptions } from "../chaos/run.mjs";
+
+const HELP = `
+demo: pays people on Stellar testnet through a network that loses replies (S1), and from two servers
+that do not know of each other (S5b). First with a deliberately naive sender (not any named project's
+code), then with PayOnce. Then counts on the public ledger how often each person was paid.
+
+Run from the repo root:  npm run demo
+Needs no account and no key. Testnet only. Options (after "--"):
+  --dry-run   a fake ledger on this machine: no network, no proof
+Reports go to demo-reports/.
+`;
+const CLI = fileURLToPath(new URL("../packages/payonce/dist/cli.js", import.meta.url));
+
+/** The project's contract if it answers, otherwise a new one of our own: testnet is reset now and then. */
+export async function findContract({ client, payer, deploy, say, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      if ((await client(RECEIPT_CONTRACT).readReceipt(payer, randomBytes(32))) === null) {
+        say(`receipt contract ${RECEIPT_CONTRACT} is alive`);
+        return RECEIPT_CONTRACT;
+      }
+    } catch {
+      if (attempt < 3) await sleep(2000);
+    }
+  }
+  say("the project's receipt contract does not answer: deploying a new one");
+  const contract = /receipt contract: (C[A-Z2-7]{55})/.exec(await deploy())?.[1];
+  if (!contract) throw new Error("the deployment did not report a contract");
+  say(`receipt contract ${contract} deployed`);
+  return contract;
+}
+
+async function main() {
+  const { values } = parseArgs({ options: { "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  if (values.help) return console.log(HELP.trim());
+  checkSetup();
+  const dry = values["dry-run"] === true;
+  const world = await openWorld({ dry, outDir: fileURLToPath(new URL("../demo-reports/", import.meta.url)) });
+  try {
+    console.log(dry ? "dry run on this machine" : "Stellar testnet; this takes a few minutes");
+    const funder = await friendbotAccount(world.friendbotUrl);
+    console.log(`Friendbot funded ${funder.publicKey()}`);
+    const receiptContract = await findContract({
+      client: world.client, payer: funder.publicKey(), say: console.log,
+      // The key goes to our own CLI through its environment, never on the command line.
+      deploy: async () => (await promisify(execFile)(process.execPath, [CLI, "deploy-receipt", "--network", "testnet"], { env: { ...process.env, PAYONCE_SECRET: funder.secret() } })).stdout,
+    });
+    const { passed } = await world.run({ name: "demo", funder, receiptContract, options: chaosOptions({ quick: true }), command: `npm run demo${dry ? " -- --dry-run" : ""}`, more: recipientLines });
+    process.exitCode = passed ? 0 : 1;
+  } finally {
+    await world.close();
+  }
+}
+
+if (import.meta.main) {
+  try {
+    await main();
+  } catch (e) {
+    console.error(`demo: ${e.message}`);
+    process.exitCode = 2;
+  }
+}

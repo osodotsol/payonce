@@ -11,7 +11,8 @@
     "typecheck": "npm run typecheck -w payonce",
     "test": "npm run test -w payonce",
     "test:contract": "cargo test",
-    "build": "npm run build -w payonce"
+    "build": "npm run build -w payonce",
+    "demo": "npm run build --silent && node scripts/demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
