@@ -1,82 +1,159 @@
 # PayOnce
 
-**Retry anything. Pay once.** A TypeScript library plus a small Soroban receipt contract
-that makes every Stellar payment land exactly once through timeouts, crashes, restarts and
-two servers retrying at the same time. Every payment gets an on-chain receipt.
+[![CI: workflow in the repo](https://img.shields.io/badge/CI-workflow%20in%20the%20repo-blue)](.github/workflows/ci.yml)
+[![Tests: vitest and cargo](https://img.shields.io/badge/tests-vitest%20%2B%20cargo-blue)](JUDGES.md#2-run-the-tests)
+![Licence: to be chosen](https://img.shields.io/badge/licence-to%20be%20chosen-lightgrey)
 
-Spec: [docs/PLAN.md](docs/PLAN.md) · Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md) ·
-Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [evidence/](evidence/)
+<!-- TODO(M5): live CI badge once the repo has a remote; licence badge once a licence is chosen -->
 
-## Proof
+**Retry anything. Pay once.** PayOnce is a TypeScript library with a small Soroban contract. It makes each payment
+your Stellar app sends land once, through timeouts, crashes and restarts, and with two servers retrying at the same
+time.
+
+## The failure it fixes
+
+**23 Dec 2026, Stellar testnet.** We sent a payment and it landed. We then sent the same signed transaction again,
+as an app does when it never got an answer. The last two replies were `TRY_AGAIN_LATER`, which reads like "not sent
+yet". An app that believes that builds a new transaction and pays the person twice.
+[Record](evidence/spike-2026-12-23.md) ·
+[transaction `87869726…`](https://stellar.expert/explorer/testnet/tx/87869726bffa90553620814977e5701f36035bfdcf22c046df039ec3f38f6ae8)
+
+We are not the only ones to meet this. On the same day we searched public issues and found Stellar projects that
+describe double payments after a retry, and
+[an issue about the payment example in Stellar's own docs](https://github.com/stellar/stellar-docs/issues/2963).
+The list, with links and its limits: [docs/market-evidence.md](docs/market-evidence.md).
+
+## What it means for you
+
+- **You give each payment a name,** such as `payroll-2026-12:emp-23`. That name is paid once, however often your code asks.
+- **You can retry without thinking.** After a timeout or a crash, call `resume()`. PayOnce checks the ledger before it
+  does anything else.
+- **You get a clear end.** Each payment ends as `CONFIRMED`, with its transaction hash, or as `NEEDS_ATTENTION`, with
+  the reason in plain words.
+- **You can prove it.** In receipt mode, a receipt on the ledger shows who was paid, how much and when.
+
+**Video:** `TODO(M5)` · **Live site:** `TODO(M5)` · **Try it:** [`npm run demo`](#run-it-yourself) ·
+**Verify it:** [`npm run verify`](JUDGES.md#4-verify-the-recorded-evidence)
+
+## Judges: start here (3 minutes)
+
+The minutes are your reading time. The demo itself runs for a few minutes in its own window.
+
+1. **Minute 1: start the demo.** Run `npm install`, then `npm run demo`. No account or key is needed. It pays the same
+   people with a naive sender and with PayOnce, on testnet, while replies are being lost.
+2. **Minute 2: check the evidence.** In a second window, run `npm run verify`. It compares our recorded results with the
+   public ledger. The last line should be `VERIFY OK`.
+3. **Minute 3: read the receipts table** below and open any file in it. Then go back to the demo and look for `!!`:
+   those are people whom the naive sender paid more than once.
+
+The full walkthrough, with what you should see at each step: [JUDGES.md](JUDGES.md).
+
+## Receipts
+
+The latest chaos run. `npm run stats` copies this block from its report; nobody types it:
 
 <!-- stats:start -->
-No testnet chaos run has been recorded yet.
+**PayOnce: 60 payments, 0 double payments, 0 missing** (scenarios S1, S5b).
+
+Under the same seeded faults, a deliberately naive example (not any named project's code) made 40 payments and paid 9 of them more than once (11 extra payments; 0 missing).
+
+Counted from Horizon alone, seed 20261225, 2026-12-24, testnet.
+
+
+
+Result: PASS. Report: [chaos-2026-12-24T15-40-50-044Z.md](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md).
 <!-- stats:end -->
 
-This block is filled by `npm run stats` from the latest chaos report, never typed. What each script
-proves, with its results, is in [evidence/README.md](evidence/README.md); costs are in
-[evidence/COSTS.md](evidence/COSTS.md).
+Other results, each from one file:
 
-## See it yourself
+| Number | What it means | Receipt |
+| --- | --- | --- |
+| 2 of 6 | Sends of one signed payment that were answered `TRY_AGAIN_LATER`, although it was paid once | [spike, 23 Dec](evidence/spike-2026-12-23.md) |
+| 9 of 40 | Payments that the naive sender made more than once in the first, small chaos run | [chaos run, 24 Dec](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
+| 0 of 60 | Payments that PayOnce made more than once in that same run. None was missing | [chaos run, 24 Dec](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
+| 10 of 10 | Payments made exactly once although the process was killed in the middle | [crash recovery](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
+| 10 of 10 | Payments made exactly once through lost replies, 503 errors and false replies | [proxy faults](evidence/live/proxy-faults-2026-12-24T12-56-12-060Z.json) |
+| 9,296 stroops | What a duplicate cost when the contract blocked it. It moved no money | [race](evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) |
+| 45,269 and 100 stroops | Network fee of one payment in receipt mode and in classic mode | [costs](evidence/COSTS.md) |
+
+All files, with the command that made each: [evidence/README.md](evidence/README.md). The pass rules were written
+[before the live runs](evidence/PROTOCOL-chaos.txt).
+
+## What only PayOnce does
+
+As far as we found, no other tool below does all three: work as a library inside your own code, follow the
+*business payment* across several transactions, and let the ledger refuse a second payment when two servers race.
+
+| Alternative | What it is | The difference |
+| --- | --- | --- |
+| [SDF Disbursement Platform](https://developers.stellar.org/docs/platforms/stellar-disbursement-platform) | A full platform that you deploy. It retries payments marked as failed | PayOnce is a library for apps that send money from their own code, and it handles the unclear cases: timeout, `DUPLICATE`, `PENDING` |
+| [OpenZeppelin Relayer / Channels](https://www.openzeppelin.com/news/expanding-stellar-support-with-relayer-service) | A service that submits transactions and tracks them | It follows a transaction once it is submitted. PayOnce follows the payment behind it, across every transaction built for it |
+| Portal idempotency keys | Part of a commercial wallet API | They work inside that API only. PayOnce works with your own signer |
+| [RetryProof](https://github.com/RafalW3bCraft/RetryProof) | An app for bounty batches with a similar receipt. Related work, and worth a look | PayOnce is a reusable library, tested under injected faults next to a naive sender |
+| Fixes written by hand in each app | See [market evidence](docs/market-evidence.md) | Each project solves it again, for its own code. PayOnce puts the rules in one place, with tests |
+
+These descriptions come from our research of 23 Dec 2026 ([plan](docs/PLAN.md)). `TODO(M5)`: check them again.
+
+## Stellar features used
+
+| Feature | What PayOnce uses it for |
+| --- | --- |
+| Soroban contract | [`pay` and `receipt`](contracts/receipt/src/lib.rs): refuses a second payment with the same key and stores the receipt |
+| Stellar Asset Contract (SAC) transfer | The contract moves XLM or an issued asset in the same call that writes the receipt |
+| RPC `getTransaction` | The only way a payment's outcome is learned |
+| Ledger bounds | Each transaction has a last ledger. After it, a transaction that has not landed never can, and it may be replaced |
+| Simulation | Finds a payment that would be refused, before anything is sent |
+| Horizon | The audit counts payments from public history and never asks the library |
+
+## How it works
+
+1. **Save, then send.** The payment, the signed transaction and its last valid ledger are stored before anything leaves
+   the machine.
+2. **Replies never decide.** Whatever the network answers, PayOnce looks the transaction up by its hash.
+3. **Not there yet?** While it can still land, PayOnce sends the *same signed bytes* again. The network takes them at
+   most once.
+4. **Really gone?** Only when its last ledger has passed, and it is still not found one ledger later, is a new
+   transaction built.
+5. **Two servers?** In receipt mode the contract accepts one payment per key and refuses the other. Both servers then read
+   the receipt and agree.
+
+```ts
+import { RpcClient, SqliteStore, createPayOnce } from "payonce";
+
+const payonce = createPayOnce({
+  rpc: new RpcClient({ rpcUrl, networkPassphrase, receiptContract }),
+  networkPassphrase,
+  store: new SqliteStore("payments.sqlite"),
+  signer: { publicKey: keypair.publicKey(), sign: (tx) => (tx.sign(keypair), tx) }, // the key stays in your app
+  mode: "receipt", // or "classic"
+  receiptContract,
+});
+
+await payonce.resume(); // at startup: finish whatever a crash left open
+const result = await payonce.pay({ key: "payroll-2026-12:emp-23", to, asset: "native", amount: "25.00" });
+// result.state is "CONFIRMED" or "NEEDS_ATTENTION"
+```
+
+The exact rules (R1 to R8) and failure cases (F01 to F14) are in [docs/PLAN.md](docs/PLAN.md).
+
+## Run it yourself
+
+Needs Node 24. The contract also needs Rust with the `wasm32v1-none` target and Stellar CLI ≥ 30.0.1.
 
 ```powershell
 npm install
-npm run demo
+npm run demo                # testnet, no account or key needed
+npm run demo -- --dry-run   # a fake ledger on this machine: no network, no proof
+npm run verify              # check the recorded evidence against the public ledger
+npm test                    # library tests (vitest)
+npm run typecheck
+npm run lint
+npm run build
+npm run test:contract       # contract tests (cargo)
+stellar contract build
 ```
 
-No account or key needed. The demo makes its own testnet accounts, pays people through a network that
-loses replies and from two servers at once, first with a deliberately naive sender (an example, not
-any named project's code) and then with PayOnce, and counts on the public ledger how often each person
-was paid. Add `-- --dry-run` to see it on a fake ledger without a network.
-
-## Limits
-
-- Classic mode is safe with one store: one machine, or several workers on one SQLite file. Servers with
-  **separate stores** need receipt mode; in classic mode they can pay twice. The chaos run includes
-  that case (S5c) and reports what happened.
-- Everything here has run on testnet only.
-- A duplicate that the receipt contract blocks still costs its sender a network fee.
-- RPC servers remember transactions for about 7 days. An older unfinished payment ends in
-  NEEDS_ATTENTION instead of being sent again.
-
-## Status (M3 — Chaos and audit, in progress)
-
-| Part | State | Where |
-| --- | --- | --- |
-| Receipt contract (`pay`, `receipt`) | **Live on testnet** | `contracts/receipt/`, [record](evidence/receipt-contract-token.md) |
-| Library: `pay()`, `payBatch()`, `resume()`, `status()`, Stellar client | **Live on testnet** for single payments in classic and receipt mode, a payment that fails, batches through injected faults, and `resume()` after a real crash | `packages/payonce/`, [runs](evidence/README.md) |
-| SQLite store | **Live on testnet**, through real process kills | `packages/payonce/` |
-| Mainnet guard, spend cap | **Built**, tested offline only | `packages/payonce/` |
-| Crash recovery, two-process race, expiry and fault-proxy scripts | **Live on testnet**, all PASS | `scripts/live/`, `chaos/` |
-| Ledger audit | **Built**, tested on [recorded testnet operations](evidence/horizon-operations-m2b.json) | `chaos/audit/` |
-| Chaos run, naive baseline, `npm run demo` | **Built**, dry runs on a fake ledger only; not run on testnet yet | `chaos/`, `scripts/` |
-| CLI: `init`, `deploy-receipt` | **Live on testnet** ([record](evidence/cli-deploy-receipt.md)) | `packages/payonce/src/cli/` |
-| CLI: `status`, `resume` | **Built**, tested offline only | `packages/payonce/src/cli/` |
-| CLI: `chaos`, `audit` | **Built**, tested offline only | `packages/payonce/src/cli/` |
-| In-memory store, fake ledger, `--dry-run` | **Sample**: for tests and local use, nothing durable, proves nothing about testnet | `packages/payonce/` |
-| Payout console, site (landing, docs, Lab, Explorer) | Not built (M4) | `apps/console/`, `apps/site/` |
-| Mainnet proof run, npm publish, Vercel deploy | Not built (M5, needs approval) | — |
-
-"Live on testnet" means a run on the real network is recorded in
-[evidence/](evidence/README.md), which lists what each script proves.
-
-Testnet only. No invented numbers: every figure in this repo comes from a file in
-`evidence/`.
-
-## Known advisories
-
-None open in this repo: `npm audit` and `npm audit --omit=dev` report 0. That depends on an
-`overrides` entry in the root `package.json` that lifts `axios` to 1.23.0. `@stellar/stellar-sdk`
-17.4.0 pins 1.20.0, which has two high-severity advisories
-([GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc),
-[GHSA-26pv-57r2-4g6r](https://github.com/advisories/GHSA-26pv-57r2-4g6r)).
-
-npm ignores a dependency's overrides, so an app that installs `payonce` still gets axios 1.20.0 and
-the audit warning. The library does not load it: only the SDK's `/axios` entry points do, and
-PayOnce imports the default entry, which uses `feaxios` (F-08, F-30). To clear the warning, add the
-same override to your own `package.json`.
-
-## Command line
+### Command line
 
 Not on npm yet. After `npm run build`, run it as `node packages/payonce/dist/cli.js`:
 
@@ -93,20 +170,70 @@ payonce chaos --quick                      the chaos run, on throwaway testnet a
 `chaos` uses it too if it is set, and otherwise asks Friendbot for a new account.
 Mainnet is refused.
 
-## Develop
+## Limits and safety
 
-```powershell
-npm install
-npm test              # vitest (packages/payonce)
-npm run typecheck
-npm run lint
-npm run build
-npm run test:contract # cargo test
-npm run demo          # builds, then runs the demo on testnet
-stellar contract build
-```
+- **Classic mode protects one machine.** Several workers are safe if they share one SQLite file. Servers with
+  **separate stores** can pay twice in classic mode; they need receipt mode. The full chaos run includes this unsafe
+  setup (S5c) and reports what happened; see [evidence/README.md](evidence/README.md).
+- **Receipts do not live for ever.** The contract keeps a receipt for about 31 days of ledgers
+  ([source](contracts/receipt/src/lib.rs)). PayOnce does not extend it, and we have not tested what happens later. Do
+  not count on a receipt to stop a retry that comes after that.
+- **A blocked duplicate still costs a fee.** The measured one is in the table above.
+- **RPC servers forget.** They keep transactions for about 7 days. An older unfinished payment is settled from its
+  receipt, or ends as `NEEDS_ATTENTION` instead of being sent again.
+- **Testnet only.** Nothing here has run on mainnet. The library refuses mainnet unless you allow it and set a spending
+  cap, and that guard has been tested offline only.
+- **One payment in flight per payer.** Stellar takes the transactions of an account in order, so a batch from one account
+  goes one by one. More speed needs more sending accounts.
+- **Your keys stay with you.** PayOnce asks your signer to sign and stores no secret key. More: [SECURITY.md](SECURITY.md).
 
-`npm test` works from any shell; the vitest pool is set in `packages/payonce/vitest.config.ts`
-(F-29 in the decisions log).
+### Known advisories
 
-Requires Node 24, Rust with the `wasm32v1-none` target, and Stellar CLI ≥ 30.0.1.
+None open in this repo: `npm audit` and `npm audit --omit=dev` report 0. That depends on an
+`overrides` entry in the root `package.json` that lifts `axios` to 1.23.0. `@stellar/stellar-sdk`
+17.4.0 pins 1.20.0, which has two high-severity advisories
+([GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc),
+[GHSA-26pv-57r2-4g6r](https://github.com/advisories/GHSA-26pv-57r2-4g6r)).
+
+npm ignores a dependency's overrides, so an app that installs `payonce` still gets axios 1.20.0 and
+the audit warning. The library does not load it: only the SDK's `/axios` entry points do, and
+PayOnce imports the default entry, which uses `feaxios` (F-08, F-30). To clear the warning, add the
+same override to your own `package.json`.
+
+## What we reused and what we built
+
+| Reused | Built here |
+| --- | --- |
+| `@stellar/stellar-sdk` | The payment state machine, its rules and the public API |
+| `soroban-sdk` and Stellar's own asset contract | The receipt contract |
+| Node's built-in `node:sqlite` | The store, with locks for several workers |
+| Stellar RPC, Horizon and Friendbot (public services) | The fault proxy, the naive sender, the chaos run, the ledger audit and `verify` |
+| vitest, tsup, eslint, cargo | The command line tool, the demo and the tests |
+
+## Built during the hackathon
+
+From the git log. Everything in this repo was committed from 24 Dec 2026 on; the feasibility spike was run the day
+before. `TODO(M5)`: check these dates against the official hackathon window.
+
+| Date | What was built |
+| --- | --- |
+| 23 Dec | Feasibility spike on testnet, with the first version of the contract ([record](evidence/spike-2026-12-23.md)) |
+| 24 Dec, morning | The repo, the contract with tests, then the core library: stores, state machine, API, fuzz |
+| 24 Dec, midday | New contract that records the token; first live payments; fault proxy; crash, race and expiry scripts; command line tool |
+| 24 Dec, afternoon | Naive sender, chaos run, ledger audit, demo, evidence index, first chaos run on testnet |
+
+Not built yet: the payout console and the site (M4), the mainnet proof run, the npm package and the deploy (M5). See
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Engineering decisions and hard problems
+
+[docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md) tells what went wrong and which guard each mistake left behind. Every
+decision and finding is in [docs/DECISIONS.md](docs/DECISIONS.md). How AI was used: [AI_USAGE.md](AI_USAGE.md).
+
+## Costs
+
+The network fee of every transaction in our reports, as Horizon gives it, and the measured cost of deploying the contract: [evidence/COSTS.md](evidence/COSTS.md).
+
+## Licence
+
+`TODO(M5)`: no licence file yet; the owner has to choose one.

@@ -1,0 +1,38 @@
+# Market evidence: other projects with this problem
+
+Found by search on 23 Dec 2026. **Each link is still to be re-checked before submission.** The summaries
+say what the text of each issue or pull request describes, in our words. They do not say whether an issue
+is open, fixed or confirmed by its maintainers, and nobody listed here has endorsed PayOnce.
+
+| Project | What it describes | Link | Checked |
+| --- | --- | --- | --- |
+| stellar/stellar-docs | The JavaScript payment example says in a comment that `DUPLICATE` and `TRY_AGAIN_LATER` need handling, then throws on both | [issue #2963](https://github.com/stellar/stellar-docs/issues/2963) | checked: TODO(M5) |
+| stellar/stellar-docs | A change to that example: resend the same signed transaction on `TRY_AGAIN_LATER`, and look the hash up before giving up | [PR #2978](https://github.com/stellar/stellar-docs/pull/2978) | checked: TODO(M5) |
+| Neurowealth/Backend | After a confirmation timeout the transaction hash is cleared and the payment is submitted again, which risks a second payment | [issue #657](https://github.com/Neurowealth/Backend/issues/657) | checked: TODO(M5) |
+| Ethereal-Future/FuTuRe | A client that retries before it gets a response can submit the same payment twice, because no idempotency key or hash is checked | [issue #1682](https://github.com/Ethereal-Future/FuTuRe/issues/1682) | checked: TODO(M5) |
+| StellarState/SS-backend | A payout is sent inside a database transaction; if that rolls back after the payout landed, a retry pays again | [issue #616](https://github.com/StellarState/SS-backend/issues/616) | checked: TODO(M5) |
+| Parashield-Protocol/parashield-backend | `DUPLICATE` is returned as success, although the transaction may still be pending | [issue #1043](https://github.com/Parashield-Protocol/parashield-backend/issues/1043) | checked: TODO(M5) |
+| dupdab/dupdap-backend | The same transaction can be processed twice, so one payment may be confirmed twice in the app's own records | [issue #1228](https://github.com/dupdab/dupdap-backend/issues/1228) | checked: TODO(M5) |
+| ecotask-network/EcoTask-backend | Reward payments carry no idempotency key; if the process dies after sending and before saving, the reward is sent again | [issue #53](https://github.com/ecotask-network/EcoTask-backend/issues/53) | checked: TODO(M5) |
+| Neziahtech/streampay | A request for an SDK retry policy in which a retry cannot submit the same thing twice | [issue #497](https://github.com/Neziahtech/streampay/issues/497) | checked: TODO(M5) |
+| stellar-star | A hand-written fix: submissions are deduplicated by signed transaction, because a retry or a double tap could charge the payer twice | [PR #300](https://github.com/Soumen1080/stellar-star/pull/300) | checked: TODO(M5) |
+| stellar-goal-vault | A hand-written fix: a retry resumes the same signed transaction instead of signing a new one | [PR #1320](https://github.com/ritik4ever/stellar-goal-vault/pull/1320) | checked: TODO(M5) |
+| Fortexa | Not summarised: the pull request could not be found under the repository names we tried | PR #261, link: TODO(M5) | checked: TODO(M5) |
+
+The repository owners of `stellar-star` and `stellar-goal-vault` were matched by name and pull request
+number. Confirm them during the re-check.
+
+## What the list shows, and what it does not
+
+- Several projects, working separately, describe the same failure: a payment is sent, the answer is
+  unclear, and the retry builds a new payment.
+- Two entries differ. `dupdap-backend` is about counting one payment twice in an app's records, which
+  PayOnce does not address. `streampay` asks for a feature and does not report a loss.
+- The list does not show that anybody lost money, or how common the problem is.
+
+## The same trap, reproduced by us
+
+We resent one signed payment on testnet after it had landed. The replies ended in `TRY_AGAIN_LATER`, which
+reads like "not sent yet". An app that believes it builds a new transaction and pays twice. Record:
+[spike of 23 Dec 2026](../evidence/spike-2026-12-23.md), transaction
+[`87869726…`](https://stellar.expert/explorer/testnet/tx/87869726bffa90553620814977e5701f36035bfdcf22c046df039ec3f38f6ae8).
