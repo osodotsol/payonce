@@ -13,7 +13,7 @@ import { resultLines } from "./report.mjs";
 import { RPC_URL, runChaos } from "./run.mjs";
 
 /** The tests use a build of their own. */
-const LIBRARY = new URL(`../packages/payonce/${process.env.PAYONCE_BUILD ?? "dist"}/index.js`, import.meta.url);
+const LIBRARY = new URL(`../packages/payonce/${process.env.PAYONCE_BUILD === "test" ? ".test-build" : "dist"}/index.js`, import.meta.url);
 const WORKER = fileURLToPath(new URL("./batch-worker.mjs", import.meta.url));
 
 /** Throws before anything is read or signed. */

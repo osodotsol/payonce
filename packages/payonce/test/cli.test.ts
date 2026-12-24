@@ -63,7 +63,7 @@ describe("payonce init", () => {
   });
 
   it("never writes or repeats a secret key", async () => {
-    for (const args of [["--namespace", payer.secret()], ["--rpc-url", `https://rpc.example/${payer.secret()}`], [payer.secret()]]) {
+    for (const args of [["--namespace", payer.secret()], ["--namespace", `S${payer.secret()}`], ["--rpc-url", `https://rpc.example/${payer.secret()}`], [payer.secret()]]) {
       const r = await cli(["init", ...args], secret);
       expect(r.code).toBe(2);
       expect(r.out).not.toContain(payer.secret());

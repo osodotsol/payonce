@@ -94,7 +94,7 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
       if (tx.source !== account) return [];
       const ok = t.status === "SUCCESS";
       return tx.operations.map((o, n) => {
-        const op = o as unknown as { type: string; destination: string; amount: string; startingBalance: string; func: { value: { args: xdr.ScVal[] } } };
+        const op = o as unknown as { type: string; destination: string; amount: string; startingBalance: string; func: { value: { args: xdr.ScVal[]; contractAddress: xdr.ScAddress; functionName: string | Uint8Array } } };
         const base = {
           paging_token: String((i + 1) * 1000 + n), transaction_hash: t.hash, transaction_successful: ok, source_account: account,
           transaction: { ledger: t.ledger, fee_charged: String(FEE) },
@@ -104,14 +104,15 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
         const { args } = op.func.value;
         const digits = String(scValToNative(args[3] as xdr.ScVal)).padStart(8, "0");
         const change = { type: "transfer", asset_type: "native", from: account, to: scValToNative(args[2] as xdr.ScVal), amount: `${digits.slice(0, -7)}.${digits.slice(-7)}` };
-        return { ...base, type: "invoke_host_function", asset_balance_changes: ok ? [change] : null, parameters: args.map((a) => ({ value: a.toXdr("base64") })) };
+        const call = [xdr.ScVal.scvAddress(op.func.value.contractAddress), xdr.ScVal.scvSymbol(op.func.value.functionName as string)];
+        return { ...base, type: "invoke_host_function", asset_balance_changes: ok ? [change] : null, parameters: [...call, ...args].map((a) => ({ value: a.toXdr("base64") })) };
       });
     });
 
   function get(url: URL): unknown {
     if (url.searchParams.has("addr")) return { successful: true }; // Friendbot: here every account has money
     const [, , account, list] = url.pathname.split("/");
-    if (!account) return { network_passphrase: Networks.TESTNET, history_latest_ledger: fake.ledger };
+    if (!account) return { network_passphrase: Networks.TESTNET, history_latest_ledger: fake.ledger, history_latest_ledger_closed_at: new Date().toISOString() };
     if (list !== "operations") return { id: account, balances: [{ asset_type: "native", balance: "10000.0000000" }] };
     const [cursor, limit] = ["cursor", "limit"].map((n) => Number(url.searchParams.get(n)));
     return { _embedded: { records: horizonOperations(account).filter((o) => Number(o.paging_token) > (cursor as number)).slice(0, limit) } };

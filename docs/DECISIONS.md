@@ -234,13 +234,19 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   make the comparison worth less. Tests show that each of the four replies makes it pay twice.
 - **F-43 — Chaos run design.** One set of payers per sender, so that a naive sender's leftover transactions
   cannot disturb PayOnce's sequence numbers. The naive sender's transactions stay valid for 60 s, so the
-  count waits until they have expired: a late second payment is still found. Kills come right after the
+  count waits until they have expired by the ledger's own clock: a late second payment is still found. Kills come right after the
   network took a transaction and before the worker hears back. Results are written after every scenario.
 - **F-44 — The S5c result depends on timing.** With separate stores, two servers
   can build the same transaction (F-40), so the number of double payments there depends on timing, for the
   naive sender too. In classic mode it can be as high as every payment. The report shows whatever happened.
 - **F-45 — The dry run also has to survive a lowercase drive letter.** esbuild finds no files from `c:\...`
   (compare F-29), so the fake ledger is built in a process with its own folder.
+- **F-46 — M3 gate reviews.** The plan review found nine points, all fixed. The main ones: a run of S5c alone,
+  or one in which no fault happened, would have ended in PASS; a stalled server could have made a run
+  wait for ever; the demo would have deployed a new contract after a mere outage; the audit did not check
+  which contract had been called. The security review found no key that leaks in normal use, and one gap: the
+  CLI's check for a secret key missed one that follows another "S". Fixed, with tests. Also fixed: text from
+  servers and manifests is stripped of terminal control characters, and manifest addresses are checked.
 
 ## D10 — Add-ons: feasibility (nothing built; Samuel decides)
 

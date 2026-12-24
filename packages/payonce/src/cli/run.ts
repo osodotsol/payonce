@@ -12,7 +12,7 @@ import { bundledWasm } from "../receipt-wasm.js";
 import { SqliteStore } from "../sqlite-store.js";
 import type { Signer } from "../tx.js";
 import type { ChaosParts } from "./chaos.js";
-import { DEFAULT_RPC_URL, UsageError, assertNoSecret, assertServerIsTestnet, assertTestnet, connect, parseConfig, readConfig, writeConfig, type Config } from "./config.js";
+import { DEFAULT_RPC_URL, UsageError, assertNoSecret, assertServerIsTestnet, assertTestnet, connect, parseConfig, plain, readConfig, writeConfig, type Config } from "./config.js";
 import { deployReceipt } from "./deploy.js";
 
 export interface Io {
@@ -70,7 +70,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
         throw new UsageError(`unknown command "${command}" (see payonce --help)`);
     }
   } catch (e) {
-    io.err(`payonce: ${e instanceof Error ? e.message : String(e)}`);
+    io.err(plain(`payonce: ${e instanceof Error ? e.message : String(e)}`));
     return e instanceof UsageError ? 2 : 1;
   }
 }

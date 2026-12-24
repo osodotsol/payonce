@@ -12,7 +12,7 @@ const ROOT = new URL("../../../", import.meta.url);
 const load = (path: string): Promise<any> => import(/* @vite-ignore */ new URL(path, ROOT).href);
 
 function script(path: string, args: string[], env: Record<string, string> = {}): Promise<{ code: number; out: string; err: string }> {
-  const clean: Record<string, string | undefined> = { ...process.env, PAYONCE_BUILD: ".test-build", ...env };
+  const clean: Record<string, string | undefined> = { ...process.env, PAYONCE_BUILD: "test", ...env };
   for (const name of ["PAYER_SECRET", "PAYEE", "RECEIPT_CONTRACT", "PAYONCE_SECRET"]) if (!(name in env)) delete clean[name];
   return new Promise((resolve) => {
     execFile(process.execPath, [fileURLToPath(new URL(path, ROOT)), ...args], { env: clean }, (e, out, err) => resolve({ code: e ? Number(e.code) : 0, out, err }));
@@ -78,6 +78,8 @@ describe("the demo's receipt contract", () => {
     const id = findContract({ client: () => ({ readReceipt }), payer: "G", say: () => {}, sleep: async () => {}, deploy: async () => (deployed++, output) });
     return { id, deployed: () => deployed };
   };
+  /** Testnet's own words for a contract that is not there, read on 24 Dec. */
+  const MISSING = "RPC receipt simulation failed: HostError: Error(Storage, MissingValue)";
   const NEW = StrKey.encodeContract(Buffer.alloc(32, 9));
 
   it("is the project's own when it answers, even after an outage", async () => {
@@ -88,12 +90,17 @@ describe("the demo's receipt contract", () => {
     expect(deployed()).toBe(0);
   });
   it("is a new one when the project's is gone", async () => {
-    const { id, deployed } = await setup(() => Promise.reject(new Error("missing")), `wasm hash: ab\nreceipt contract: ${NEW}\n`);
+    const { id, deployed } = await setup(() => Promise.reject(new Error(MISSING)), `wasm hash: ab\nreceipt contract: ${NEW}\n`);
     expect(await id).toBe(NEW);
     expect(deployed()).toBe(1);
   });
+  it("is not replaced because of an outage", async () => {
+    const { id, deployed } = await setup(() => Promise.reject(new Error("503")), `receipt contract: ${NEW}`);
+    await expect(id).rejects.toThrow(/does not answer: 503/);
+    expect(deployed()).toBe(0);
+  });
   it("is an error when the deployment says nothing", async () => {
-    await expect((await setup(() => Promise.reject(new Error("missing")))).id).rejects.toThrow(/did not report/);
+    await expect((await setup(() => Promise.reject(new Error(MISSING)))).id).rejects.toThrow(/did not report/);
   });
 });
 
@@ -102,7 +109,7 @@ describe("README headline", () => {
   const audit = { expected: 2, paidOnce: 2, paidMoreThanOnce: 0, extraPayments: 0, missing: 0 };
   const data = {
     result: "PASS", error: null, startedAt: "2026-12-25T00:00:00Z", finishedAt: "x", options: { seed: "1" }, unexpected: [],
-    scenarios: [{ id: "S1", crashes: 0, runs: [{ sender: "classic", group: "S1 classic", protected: true, crashes: 0, states: { CONFIRMED: 2 }, audit }] }],
+    scenarios: [{ id: "S1", crashes: 0, rules: { "*": { dropReply: 30 } }, runs: [{ sender: "classic", group: "S1 classic", protected: true, crashes: 0, killsPlanned: 0, faults: { dropReply: 1, http5xx: 0, delayed: 0, rewritten: 0 }, states: { CONFIRMED: 2 }, audit }] }],
   };
 
   it("replaces only the marked block", async () => {

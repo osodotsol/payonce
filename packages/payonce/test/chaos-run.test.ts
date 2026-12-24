@@ -2,10 +2,12 @@
 // creation, the ledger audit over HTTP, and the report. Says nothing about testnet.
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import { describe, expect, it, type TestContext } from "vitest";
 import * as lib from "../src/index.js";
 import { FAKE_CONTRACT, FakeRpc } from "./support/fake-rpc.js";
@@ -17,6 +19,7 @@ const ROOT = new URL("../../../", import.meta.url);
 const load = (path: string): Promise<any> => import(/* @vite-ignore */ new URL(path, ROOT).href);
 const { chaosOptions, rerunFlags, runChaos } = await load("chaos/run.mjs");
 const { headline, judge, toMarkdown } = await load("chaos/report.mjs");
+const { createAccounts } = await load("chaos/accounts.mjs");
 const { SCENARIOS, killPoints } = await load("chaos/scenarios/scenarios.mjs");
 
 const FAST = { timeoutMs: 400, pollMs: 25, lockTtlMs: 600, retryWaitMs: 60, txSeconds: 1, callsPerSecond: 1000, maxRunMs: 60_000 };
@@ -45,8 +48,8 @@ describe.concurrent("chaos run on the fake ledger", () => {
     it(`${id}: PayOnce pays every payment once wherever it is protected`, async (test) => {
       const { data, passed, files, outDir, said } = await run(test, [id]);
       expect(data.error).toBeNull();
-      expect(data.failures).toEqual([]);
-      expect(passed).toBe(true);
+      expect(data.failures).toEqual(id === "S5c" ? ["nothing here tests what PayOnce promises"] : []);
+      expect(passed).toBe(id !== "S5c");
       expect(runs(data).map((r) => r.sender)).toEqual(SCENARIOS[id].senders);
       for (const r of runs(data).filter((x) => x.protected)) {
         expect(r.audit).toMatchObject({ expected: 6, paidOnce: 6, extraPayments: 0, missing: 0, unexpected: 0 });
@@ -129,6 +132,61 @@ describe.concurrent("chaos run on the fake ledger", () => {
   }, 60_000);
 });
 
+describe("before the run", () => {
+  const start = (balance: string, network = Networks.TESTNET) => async (test: TestContext) => {
+    const wire = await startWireRpc(new FakeRpc(), 50);
+    const horizon = createServer((req, res) => void res.end(JSON.stringify(req.url === "/" ? { network_passphrase: network } : { balances: [{ asset_type: "native", balance }] })));
+    await new Promise<void>((r) => horizon.listen(0, "127.0.0.1", r));
+    const outDir = mkdtempSync(join(tmpdir(), "payonce-chaos-test-"));
+    test.onTestFinished(async () => { horizon.close(); await wire.stop(); rmSync(outDir, { recursive: true, force: true }); });
+    const fake = { sent: 0 };
+    class Client extends lib.RpcClient { override send(x: string) { fake.sent++; return super.send(x); } }
+    const { data } = await runChaos({
+      lib: { ...lib, RpcClient: Client }, libraryUrl: "", workerPath: "", rpcUrl: wire.url, horizonUrl: `http://127.0.0.1:${(horizon.address() as AddressInfo).port}`, funder: Keypair.random(),
+      receiptContract: FAKE_CONTRACT, options: { payments: 100, payers: 10, scenarios: ["S1"], seed: "1" }, timing: FAST, outDir, command: "t", dryRun: "TEST", say: () => {},
+    });
+    expect(fake.sent).toBe(0);
+    return data.error as string;
+  };
+  it("refuses a funding account with too little, and says how much it needs", async (test) => {
+    expect(await start("50.0")(test)).toMatch(/needs about \d+ testnet XLM/);
+  });
+  it("refuses a Horizon on another network", async (test) => {
+    expect(await start("10000.0", Networks.PUBLIC)(test)).toMatch(/not on testnet/);
+  });
+});
+
+describe("throwaway accounts", () => {
+  const accounts = (n: number) => Array.from({ length: n }, () => ({ address: Keypair.random().publicKey(), amount: "1" }));
+  const ledgers = (fake: FakeRpc) => { const t = setInterval(() => fake.advance(1), 5); return () => clearInterval(t); };
+
+  it("are created 100 at a time, through lost replies", async () => {
+    const fake = new FakeRpc();
+    const stop = ledgers(fake);
+    fake.script("send", { kind: "timeout", delivered: true }).script("getTx", { kind: "http5xx", delivered: false });
+    expect(await createAccounts({ client: fake, funder: Keypair.random(), pollMs: 10 }, accounts(150))).toHaveLength(2);
+    stop();
+    expect(fake.history().map((t) => t.status)).toEqual(["SUCCESS", "SUCCESS"]);
+  });
+  it("are tried again when the transaction expired unseen", async () => {
+    const fake = new FakeRpc();
+    const stop = ledgers(fake);
+    let blocked = true;
+    let looks = 0;
+    const client = { ...bind(fake), send: (x: string) => (blocked ? Promise.reject(new Error("lost")) : fake.send(x)), accountSequence: async (a: string) => { blocked = ++looks < 2; return fake.accountSequence(a); } };
+    await createAccounts({ client, funder: Keypair.random(), pollMs: 10, ledgerWindow: 3 }, accounts(1));
+    stop();
+    expect(looks).toBe(2);
+    expect(fake.history()).toHaveLength(1);
+  });
+  it("give an error, not an endless wait, when the server goes silent", async () => {
+    const fake = new FakeRpc();
+    const client = { ...bind(fake), getTx: () => Promise.reject(new Error("down")) };
+    await expect(createAccounts({ client, funder: Keypair.random(), pollMs: 1 }, accounts(1))).rejects.toThrow(/stopped answering/);
+  });
+  const bind = (f: FakeRpc) => ({ send: f.send.bind(f), getTx: f.getTx.bind(f), latestLedger: f.latestLedger.bind(f), accountSequence: f.accountSequence.bind(f) });
+});
+
 describe("options", () => {
   it("has the full set by default and a small one for --quick, which explicit flags beat", () => {
     expect(chaosOptions({})).toEqual({ payments: 100, payers: 10, scenarios: ["S1", "S2", "S3", "S4", "S5a", "S5b", "S5c"], seed: "20261225" });
@@ -149,13 +207,13 @@ describe("options", () => {
 describe("report", () => {
   const faults = { calls: 9, dropReply: 3, http5xx: 0, delayed: 0, rewritten: 0, upstreamErrors: 0, upstreamRefused: 0 };
   const make = (sender: string, group: string, audit: object, more: object = {}) => ({
-    sender, group, protected: sender !== "naive", payments: 2, seconds: 1, faults, crashes: 0, restarts: 0, states: { CONFIRMED: 2 }, attention: [], error: null, transactions: [],
+    sender, group, protected: sender !== "naive", payments: 2, seconds: 1, faults, crashes: 0, killsPlanned: 0, restarts: 0, states: { CONFIRMED: 2 }, attention: [], error: null, transactions: [],
     audit: { expected: 2, paidOnce: 2, paidMoreThanOnce: 0, extraPayments: 0, missing: 0, unexpected: 0, failedTransactions: 0, ...audit }, ...more,
   });
   const report = (...rs: ReturnType<typeof make>[]) => ({
     runId: "chaos-x", result: "PASS", failures: [], error: null, command: "c", receiptContract: "C", startedAt: "2026-12-25T00:00:00Z", finishedAt: "2026-12-25T00:01:00Z",
     options: { payments: 2, payers: 1, seed: "1" }, timing: { timeoutMs: 1 }, amount: "0.01", setup: ["ab"], unexpected: [] as object[],
-    scenarios: [{ id: "S1", title: "t", rules: {}, workers: "one", seed: "1:S1", crashes: 0, runs: rs }],
+    scenarios: [{ id: "S1", title: "t", rules: { "*": { dropReply: 30 } }, workers: "one", seed: "1:S1", crashes: 0, runs: rs }],
   });
 
   it("passes when only the naive sender double-paid", () => {
@@ -169,6 +227,8 @@ describe("report", () => {
     ["a missing payment", { paidOnce: 1, missing: 1 }, {}, /1 missing/],
     ["a payment it did not report", {}, { states: { CONFIRMED: 1, NEEDS_ATTENTION: 1 } }, /only 1 of 2/],
     ["a worker error", {}, { error: "boom" }, /boom/],
+    ["faults that never happened", {}, { faults: { ...faults, dropReply: 0 } }, /no fault was injected/],
+    ["a kill that never happened", {}, { crashes: 2, killsPlanned: 3 }, /2 of 3 planned kills happened/],
   ])("fails on %s", (_name, audit, more, why) => {
     const { result, failures } = judge(report(make("receipt", "S1 receipt", audit, more)));
     expect(result).toBe("FAIL");
@@ -181,10 +241,13 @@ describe("report", () => {
     expect(judge(data, ["P"]).result).toBe("PASS");
   });
   it("reports the documented limit without judging it, and never hides it from the headline", () => {
-    const data = report(make("classic", "S5c classic", { paidOnce: 0, paidMoreThanOnce: 2, extraPayments: 2 }, { protected: false }));
+    const unsafe = make("classic", "S5c classic", { paidOnce: 0, paidMoreThanOnce: 2, extraPayments: 2 }, { protected: false });
+    const data = report(make("classic", "S1 classic", {}), unsafe);
     expect(judge(data).result).toBe("PASS");
     expect(headline(data)).toMatch(/Documented limit.*2 of 2 payments landed more than once/);
-    expect(headline(data)).toContain("**PayOnce: 0 payments");
+    expect(headline(data)).toContain("**PayOnce: 2 payments, 0 double payments");
+    // On its own it tests nothing that PayOnce promises, so it must not end in PASS.
+    expect(judge(report(unsafe))).toEqual({ result: "FAIL", failures: ["nothing here tests what PayOnce promises"] });
   });
   it("marks unfinished and dry runs", () => {
     const data = { ...report(make("classic", "S1 classic", {})), result: "INCOMPLETE", dryRun: "LOCAL DRY RUN." };

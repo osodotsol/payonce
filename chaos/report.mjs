@@ -2,6 +2,7 @@
 // from anywhere else.
 
 import { LABEL } from "./naive/naive-sender.mjs";
+import { plain } from "./secrets.mjs";
 
 const NAMES = { naive: "naive", classic: "PayOnce classic", receipt: "PayOnce receipt" };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -9,14 +10,18 @@ const runsOf = (data) => data.scenarios.flatMap((s) => s.runs.map((r) => ({ ...r
 
 /**
  * PASS means: wherever PayOnce promises to protect, every payment landed exactly once, nothing else was
- * paid, and it said so itself. Naive runs and the documented unsafe setup are reported, not judged.
+ * paid, it said so itself, and the faults really happened. Naive runs and the documented unsafe setup are
+ * reported, not judged.
  */
 export function judge(data, naivePayers = []) {
   const failures = [];
   for (const r of runsOf(data)) {
     if (r.error) failures.push(`${r.group}: ${r.error}`);
-    if (r.sender !== "naive" && !r.error && r.crashes === 0 && data.scenarios.find((s) => s.id === r.scenario).crashes) failures.push(`${r.group}: no worker was killed`);
     if (!r.protected) continue;
+    if (r.crashes !== r.killsPlanned) failures.push(`${r.group}: ${r.crashes} of ${plural(r.killsPlanned, "planned kill")} happened`);
+    const { dropReply, http5xx, delayed, rewritten } = r.faults;
+    const hasRules = Object.keys(data.scenarios.find((s) => s.id === r.scenario).rules).length > 0;
+    if (hasRules && dropReply + http5xx + delayed + rewritten === 0) failures.push(`${r.group}: no fault was injected, so nothing was tested`);
     const { expected, paidOnce, paidMoreThanOnce, missing } = r.audit;
     if (paidMoreThanOnce) failures.push(`${r.group}: ${paidMoreThanOnce} paid more than once`);
     if (missing) failures.push(`${r.group}: ${missing} missing`);
@@ -24,7 +29,7 @@ export function judge(data, naivePayers = []) {
   }
   const stray = data.unexpected.filter((u) => !naivePayers.includes(u.payer));
   if (stray.length) failures.push(`${plural(stray.length, "payment")} by PayOnce that nobody asked for`);
-  if (data.scenarios.length === 0) failures.push("no scenario ran");
+  if (!runsOf(data).some((r) => r.protected && r.audit.expected > 0)) failures.push("nothing here tests what PayOnce promises");
   return { failures, result: failures.length ? "FAIL" : "PASS" };
 }
 
@@ -66,7 +71,7 @@ export function toMarkdown(data) {
   if (data.dryRun) out.push(`> **${data.dryRun}** Nothing here says anything about testnet.`, "");
   out.push(
     `**Result: ${data.result}**${done ? "" : " (the run has not finished, or was interrupted; what is below was counted)"}`, "",
-    ...data.failures.map((f) => `- ${f}`), ...(data.error ? [`- ${data.error}`] : []), ...(data.failures.length || data.error ? [""] : []),
+    ...[...data.failures, ...(data.error ? [data.error] : [])].map((f) => `- ${f.replaceAll("\n", " ")}`), ...(data.failures.length || data.error ? [""] : []),
     "Written by `chaos/report.mjs` from the JSON file next to it. No figure was typed by hand.", "",
   );
   if (runs.length) out.push("## In short", "", headline(data), "");
@@ -74,7 +79,7 @@ export function toMarkdown(data) {
     "## Setup", "",
     ...table(["", ""], [
       ["Started", data.startedAt], ["Finished", data.finishedAt ?? "not finished"], ["Seed", data.options.seed],
-      ["Payments", `${data.options.payments} per scenario and sender, ${data.amount} XLM each, one new recipient per payment`],
+      ["Payments", `${data.options.payments} per scenario and sender, ${data.amount} XLM each, a new recipient for each payment, paid once by each sender`],
       ["Payers", `${data.options.payers} per sender, each working through its own list, all at the same time`],
       ["Receipt contract", data.receiptContract],
       ["Client timeout", `${data.timing.timeoutMs} ms`], ["Run it again", `\`${data.command}\``],
@@ -108,7 +113,7 @@ export function toMarkdown(data) {
   for (const r of runs) {
     out.push(`### ${r.group}`, "", ...table(["Payment", "Outcome", "Ledger", "Transaction"], r.transactions.map((t) => [t.payment.split(":").at(-1), t.outcome, t.ledger, tx(t.hash)])), "");
   }
-  return `${out.join("\n").trimEnd()}\n`;
+  return `${plain(out.join("\n")).trimEnd()}\n`;
 }
 
 /** How often each recipient was paid, sender by sender, and every payment's hash. For a terminal. */

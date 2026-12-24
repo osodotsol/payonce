@@ -182,7 +182,8 @@ export function createThrottle(perSecond) {
   return async () => {
     const at = Math.max(Date.now(), next);
     next = at + 1000 / perSecond;
-    if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
+    const wait = at - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   };
 }
 

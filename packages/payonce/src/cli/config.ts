@@ -34,7 +34,8 @@ export function assertTestnet(network: unknown): asserts network is "testnet" {
 
 /** Throws if any text is, or contains, a Stellar secret key. Never repeats it. */
 export function assertNoSecret(texts: string[]): void {
-  const seeds = texts.flatMap((t) => t.match(/S[A-Z2-7]{55}/g) ?? []);
+  // Looks from every S, so that a key right after another S is found too.
+  const seeds = texts.flatMap((t) => [...t.matchAll(/(?=(S[A-Z2-7]{55}))/g)].map((m) => m[1] as string));
   if (seeds.some((s) => StrKey.isValidEd25519SecretSeed(s))) {
     throw new UsageError("a secret key was given as an argument or in the config. Remove it: the key belongs only in PAYONCE_SECRET");
   }
@@ -73,6 +74,12 @@ const isLocalHttp = (url: URL) => url.protocol === "http:" && ["127.0.0.1", "loc
 export function checkUrl(url: string, flag: string): string {
   if (!isAllowedUrl(url)) throw new UsageError(`${flag} must be an https:// address without a user name or password (http:// only for this machine)`);
   return url.replace(/\/+$/, "");
+}
+
+/** Text from a server or a file, without the control characters that could rewrite a terminal. */
+export function plain(text: string): string {
+  // eslint-disable-next-line no-control-regex -- they are what this removes
+  return text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, "?");
 }
 
 export function readConfig(cwd: string): Config {

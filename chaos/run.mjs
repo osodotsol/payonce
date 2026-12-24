@@ -9,12 +9,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Keypair, Networks, rpc } from "@stellar/stellar-sdk";
-import { createAccounts } from "./accounts.mjs";
+import { createAccounts, patiently } from "./accounts.mjs";
 import { HORIZON_URL, audit, checkManifest, getJson } from "./audit/audit.mjs";
 import { createThrottle, startProxy } from "./proxy/proxy.mjs";
 import { judge, toMarkdown } from "./report.mjs";
 import { SCENARIOS, killPoints } from "./scenarios/scenarios.mjs";
-import { assertNoSecret } from "./secrets.mjs";
+import { assertNoSecret, plain } from "./secrets.mjs";
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 /** The project's receipt contract on testnet (docs/proof/receipt-contract-token.md). */
@@ -77,7 +77,7 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
   const timing = { ...TIMING, ...changed };
   const started = new Date();
   const runId = `chaos-${started.toISOString().replace(/[:.]/g, "-")}`;
-  const say = (line) => (assertNoSecret(line, funder.secret()), print(line));
+  const say = (line) => (assertNoSecret(line, funder.secret()), print(plain(line)));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const workDir = mkdtempSync(join(tmpdir(), "payonce-chaos-"));
   const local = (url) => url.startsWith("http://127.0.0.1:");
@@ -91,20 +91,18 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
     startedAt: started.toISOString(), finishedAt: null, options, timing, amount: AMOUNT,
     setup: [], scenarios: [], unexpected: [],
   };
-  const manifest = { runId, network: "testnet", payers: [], keyNamespace: `${Networks.TESTNET}|payonce`, complete: false, expected: [] };
+  const manifest = { runId, network: "testnet", payers: [], keyNamespace: `${Networks.TESTNET}|payonce`, receiptContract, complete: false, expected: [] };
   mkdirSync(outDir, { recursive: true });
   const files = { json: join(outDir, `${runId}.json`), markdown: join(outDir, `${runId}.md`), manifest: join(outDir, `${runId}.manifest.json`) };
   const save = () => {
     const texts = { json: `${JSON.stringify(data, null, 2)}\n`, markdown: toMarkdown(data), manifest: `${JSON.stringify(manifest, null, 2)}\n` };
-    for (const [name, text] of Object.entries(texts)) {
-      assertNoSecret(text, funder.secret());
-      writeFileSync(files[name], text);
-    }
+    for (const text of Object.values(texts)) assertNoSecret(text, funder.secret());
+    for (const [name, text] of Object.entries(texts)) writeFileSync(files[name], text);
   };
 
   try {
-    await preflight();
     const senders = SENDERS.filter((s) => options.scenarios.some((id) => SCENARIOS[id].senders.includes(s)));
+    await preflight(senders.length);
     const payers = Object.fromEntries(senders.map((s) => [s, Array.from({ length: options.payers }, () => Keypair.random())]));
     const all = Object.values(payers).flat();
     say(`creating ${all.length} payer accounts (${options.payers} for each sender)`);
@@ -125,20 +123,28 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
     say(`error: ${data.error}`);
   }
   data.finishedAt = new Date().toISOString();
-  save();
-  rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  try {
+    save();
+  } finally {
+    rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
   return { data, files, passed: data.result === "PASS" };
 
   /** Refuse anything that is not testnet, before a key is used. Then check what the run needs. */
-  async function preflight() {
+  async function preflight(senderCount) {
     const { passphrase } = await server.getNetwork();
     if (passphrase !== Networks.TESTNET) throw new Error("the RPC server is not on testnet: refusing to run");
     if ((await getJson(horizonUrl))?.network_passphrase !== Networks.TESTNET) throw new Error("Horizon is not on testnet: refusing to run");
-    if ((await client.readReceipt(funder.publicKey(), new Uint8Array(32))) !== null) throw new Error("the receipt contract has a receipt for a key nobody used");
+    if ((await patiently(() => client.readReceipt(funder.publicKey(), new Uint8Array(32)), timing.pollMs)) !== null) throw new Error("the receipt contract has a receipt for a key nobody used");
 
-    const accounts = options.payers * 3 * Number(payerBalance()) + options.payments * options.scenarios.length * Number(RECIPIENT_BALANCE);
-    const balance = (await getJson(`${horizonUrl}/accounts/${funder.publicKey()}`))?.balances.find((b) => b.asset_type === "native")?.balance;
-    if (balance === undefined) throw new Error("the funding account does not exist on testnet");
+    const accounts = options.payers * senderCount * Number(payerBalance()) + options.payments * options.scenarios.length * Number(RECIPIENT_BALANCE);
+    // Friendbot may have made it a second ago, and Horizon is a moment behind.
+    const account = await patiently(async () => {
+      const found = await getJson(`${horizonUrl}/accounts/${funder.publicKey()}`);
+      if (!found) throw new Error("the funding account does not exist on testnet");
+      return found;
+    }, timing.pollMs);
+    const { balance } = account.balances.find((b) => b.asset_type === "native");
     say(`this run gives at most ${accounts} testnet XLM to throwaway accounts; the funding account has ${balance}`);
     if (Number(balance) < accounts + 5) throw new Error(`the funding account needs about ${accounts + 5} testnet XLM: fund it with Friendbot, or use fewer --payments or --scenarios`);
   }
@@ -192,20 +198,16 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
 
   /** Wait until nothing that was sent can still land, and Horizon has all of it. */
   async function settle(naiveEnd, open) {
-    if (naiveEnd) await sleep(Math.max(0, naiveEnd + (timing.txSeconds + 5) * 1000 - Date.now()));
-    const latest = async () => {
-      for (let left = 20; ; left--) {
-        try {
-          return await client.latestLedger();
-        } catch (e) {
-          if (left === 0) throw e;
-          await sleep(timing.pollMs);
-        }
-      }
-    };
     // A payment that PayOnce left open has a transaction that is valid for up to 60 ledgers.
-    const target = (await latest()) + (open ? 62 : 2);
-    while ((await getJson(horizonUrl)).history_latest_ledger < target) await sleep(timing.pollMs);
+    const ledger = (await patiently(() => client.latestLedger(), timing.pollMs)) + (open ? 62 : 2);
+    // The network compares a transaction's expiry with the ledger's own clock, not with ours.
+    const closedAfter = naiveEnd ? naiveEnd + timing.txSeconds * 1000 : 0;
+    const patience = 15 * 60_000;
+    for (const giveUp = Date.now() + patience; ; await sleep(timing.pollMs)) {
+      const seen = await getJson(horizonUrl);
+      if (seen.history_latest_ledger >= ledger && Date.parse(seen.history_latest_ledger_closed_at) > closedAfter) return;
+      if (Date.now() > giveUp) throw new Error(`Horizon did not get to ledger ${ledger} within ${patience / 60_000} minutes; count again later with: payonce audit --manifest`);
+    }
   }
 
   /** Put what the ledger says next to what the senders said. */
@@ -228,6 +230,7 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
     const children = new Set();
     const said = Array.from({ length: count }, () => new Map());
     const kills = scenario.crashes ? killPoints(`${options.seed}:${id}`, scenario.crashes, options.payments) : [];
+    const killsPlanned = kills.length;
     const sent = new Set();
     let crashes = 0;
     let error = null;
@@ -252,7 +255,7 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
       const worker = { child, killed: false, finished: false, error: null };
       children.add(child);
       let stderr = "";
-      child.stderr.on("data", (d) => (stderr += d));
+      child.stderr.on("data", (d) => (stderr = (stderr + d).slice(-4000)));
       const timer = setTimeout(() => {
         worker.error = `stopped: not finished after ${timing.maxRunMs / 60_000} minutes`;
         child.kill("SIGKILL");
@@ -327,6 +330,6 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
       const { methods: _methods, ...totals } = p.stats;
       for (const [name, n] of Object.entries(totals)) faults[name] = (faults[name] ?? 0) + n;
     }
-    return { payments: options.payments, seconds: Math.round((Date.now() - begun) / 1000), faults, crashes, restarts: crashes, states, attention, stillOpen, error };
+    return { payments: options.payments, seconds: Math.round((Date.now() - begun) / 1000), faults, crashes, restarts: crashes, killsPlanned, states, attention, stillOpen, error };
   }
 }

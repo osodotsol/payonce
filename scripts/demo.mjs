@@ -24,17 +24,20 @@ const CLI = fileURLToPath(new URL("../packages/payonce/dist/cli.js", import.meta
 
 /** The project's contract if it answers, otherwise a new one of our own: testnet is reset now and then. */
 export async function findContract({ client, payer, deploy, say, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     try {
-      if ((await client(RECEIPT_CONTRACT).readReceipt(payer, randomBytes(32))) === null) {
-        say(`receipt contract ${RECEIPT_CONTRACT} is alive`);
-        return RECEIPT_CONTRACT;
-      }
-    } catch {
-      if (attempt < 3) await sleep(2000);
+      const receipt = await client(RECEIPT_CONTRACT).readReceipt(payer, randomBytes(32));
+      if (receipt !== null) throw new Error("the receipt contract has a receipt for a key nobody used");
+      say(`receipt contract ${RECEIPT_CONTRACT} is alive`);
+      return RECEIPT_CONTRACT;
+    } catch (e) {
+      // Only this says that it is not there. Anything else is an outage, and a new contract would not help.
+      if (/Error\(Storage, MissingValue\)/.test(e.message)) break;
+      if (attempt === 10) throw new Error(`the receipt contract does not answer: ${e.message}`, { cause: e });
+      await sleep(2000);
     }
   }
-  say("the project's receipt contract does not answer: deploying a new one");
+  say("the project's receipt contract is gone: deploying a new one");
   const contract = /receipt contract: (C[A-Z2-7]{55})/.exec(await deploy())?.[1];
   if (!contract) throw new Error("the deployment did not report a contract");
   say(`receipt contract ${contract} deployed`);
@@ -54,7 +57,7 @@ async function main() {
     const receiptContract = await findContract({
       client: world.client, payer: funder.publicKey(), say: console.log,
       // The key goes to our own CLI through its environment, never on the command line.
-      deploy: async () => (await promisify(execFile)(process.execPath, [CLI, "deploy-receipt", "--network", "testnet"], { env: { ...process.env, PAYONCE_SECRET: funder.secret() } })).stdout,
+      deploy: async () => (await promisify(execFile)(process.execPath, [CLI, "deploy-receipt", "--network", "testnet"], { env: { ...process.env, PAYER_SECRET: undefined, PAYONCE_SECRET: funder.secret() } })).stdout,
     });
     const { passed } = await world.run({ name: "demo", funder, receiptContract, options: chaosOptions({ quick: true }), command: `npm run demo${dry ? " -- --dry-run" : ""}`, more: recipientLines });
     process.exitCode = passed ? 0 : 1;

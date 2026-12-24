@@ -38,8 +38,9 @@ calls that method has had.
 
 ## The chaos run
 
-`scripts/live/chaos.mjs` runs the scenarios (`--help` lists them). In each, three senders pay the same
-recipients: the naive one, PayOnce classic and PayOnce receipt. Every sender has payers of its own, and
+`scripts/live/chaos.mjs` runs the scenarios (`--help` lists them). In each, the naive sender and
+PayOnce pay the same recipients under the same faults: PayOnce in both modes in S1 to S4, in the mode the
+scenario is about in S5a to S5c. Every sender has payers of its own, and
 a proxy per payer and worker, seeded alike, so payer 3's fifth `sendTransaction` meets the same fault
 whoever sends it.
 
@@ -47,11 +48,12 @@ In S4 the parent kills the worker process right after the network got a transact
 worker hears back, the worst moment. Two workers (S5) start their lists at the same time.
 
 A run PASSes only if the ledger shows every PayOnce payment exactly once, wherever PayOnce promises that,
-and PayOnce says so too. The naive sender and S5c are reported, not judged.
+PayOnce says so too, and the faults and kills really happened. The naive sender and S5c are reported, not judged.
 
 ## The ledger audit
 
-`payonce audit --manifest <file>` needs a manifest: the payers and the payments that should have happened.
-The chaos run writes one next to its report. Receipt-mode payments are found by the payment key, which is
-on the ledger. **Classic payments carry no key on the ledger**, so they are matched by payer, recipient,
+`payonce audit --manifest <file>` needs a manifest: the payers, the receipt contract and the payments that should have
+happened.
+The chaos run writes one next to its report. Receipt-mode payments are found by the contract called and
+the payment key, both on the ledger. **Classic payments carry no key on the ledger**, so they are matched by payer, recipient,
 amount and asset, and a manifest in which two keys share all four is refused.

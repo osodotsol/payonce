@@ -3,13 +3,15 @@
 // there cannot hide itself here.
 //
 // How a payment on the ledger is tied to a business key:
-// - Receipt mode: exactly. The contract call carries the 32-byte key, sha256(namespace, business key),
-//   and Horizon shows it.
+// - Receipt mode: exactly. The call to pay() of the manifest's receipt contract carries the 32-byte key,
+//   sha256(namespace, business key), and Horizon shows it.
 // - Classic mode and naive senders: the ledger holds no business key. The payment is tied by payer,
 //   recipient, amount and asset, so a manifest must not use the same four for two keys. The chaos runs
 //   give every key a recipient of its own.
 
 import { createHash } from "node:crypto";
+import { StrKey } from "@stellar/stellar-sdk";
+import { plain } from "../secrets.mjs";
 
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK = "testnet";
@@ -30,6 +32,7 @@ const MODES = ["classic", "receipt", "naive"];
  * @property {"testnet"} network
  * @property {string[]} payers Every account the payments came from.
  * @property {string} [keyNamespace] What the library hashed the business keys with (receipt mode).
+ * @property {string} [receiptContract] The contract that has to have made them (receipt mode).
  * @property {boolean} [complete] True when the payers made no payments outside this manifest, so that any
  *   other payment is reported as unexpected.
  * @property {Expected[]} expected
@@ -64,6 +67,7 @@ export async function readOperations(horizonUrl, account, options) {
     if (!page) throw new Error(`Horizon does not know the payer ${account}`);
     found.push(...page._embedded.records);
     if (page._embedded.records.length < 200) return found;
+    if (found.at(-1).paging_token === cursor) throw new Error("Horizon keeps giving the same page");
   }
 }
 
@@ -78,9 +82,15 @@ export function units(decimal) {
   return BigInt(match[1] + (match[2] ?? "").padEnd(7, "0"));
 }
 
-/** The payment key of a receipt-contract call in hex, or null. It is the last argument of pay(). */
-export function paymentKey(o) {
-  if (o.type !== "invoke_host_function") return null;
+const PAY = "AAAADwAAAANwYXkA"; // the symbol "pay" as an XDR ScVal
+
+/** The payment key in hex if the operation calls pay() of this contract, or null. It is the last argument. */
+export function paymentKey(o, contract) {
+  if (o.type !== "invoke_host_function" || !contract) return null;
+  // An XDR ScVal of type address: type 18, then 1 for a contract, then its ID.
+  const called = Buffer.from(o.parameters?.[0]?.value ?? "", "base64");
+  if (called.length !== 40 || called.readUInt32BE(0) !== 18 || called.readUInt32BE(4) !== 1) return null;
+  if (!called.subarray(8).equals(Buffer.from(StrKey.decodeContract(contract))) || o.parameters[1]?.value !== PAY) return null;
   // An XDR ScVal of type bytes: type 13, length 32, then the key.
   const last = Buffer.from(o.parameters?.at(-1)?.value ?? "", "base64");
   return last.length === 40 && last.readUInt32BE(0) === 13 ? last.subarray(8).toString("hex") : null;
@@ -100,6 +110,7 @@ export function transfersOf(o, payer) {
 
 // ---------- The manifest ----------
 
+const ACCOUNT = /^G[A-Z2-7]{55}$/;
 const keyOf = (namespace, businessKey) => createHash("sha256").update(`${namespace}\0${businessKey}`, "utf8").digest("hex");
 const identity = (payer, recipient, amount, asset) => [payer, recipient, amount, asset].join("|");
 
@@ -112,6 +123,7 @@ export function checkManifest(m) {
   if (m.network !== NETWORK) fail(`network must be "${NETWORK}"`);
   if (typeof m.runId !== "string") fail("runId is missing");
   if (!Array.isArray(m.payers) || m.payers.length === 0) fail("payers is empty");
+  if (m.payers.some((p) => !ACCOUNT.test(p))) fail("every payer must be an account address (G...)");
   if (!Array.isArray(m.expected) || m.expected.length === 0) fail("expected is empty");
   const seen = new Map();
   for (const e of m.expected) {
@@ -123,6 +135,7 @@ export function checkManifest(m) {
     const payer = e.payer ?? (m.payers.length === 1 ? m.payers[0] : fail(`${where} does not say which payer`));
     if (!m.payers.includes(payer)) fail(`the payer of ${where} is not in payers`);
     if (e.mode === "receipt" && !m.keyNamespace) fail("keyNamespace is needed to find receipt-mode keys");
+    if (e.mode === "receipt" && !StrKey.isValidContract(m.receiptContract)) fail("receiptContract is needed to find receipt-mode payments");
     const id = e.mode === "receipt" ? `${payer}|${keyOf(m.keyNamespace, e.businessKey)}` : identity(payer, e.recipient, units(e.amount), e.asset);
     if (seen.has(id)) fail(`${where} and "${seen.get(id)}" cannot be told apart on the ledger: give each key its own recipient`);
     seen.set(id, e.businessKey);
@@ -141,7 +154,7 @@ const link = (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
  */
 export function auditOperations(manifest, operations) {
   checkManifest(manifest);
-  const { payers, expected, keyNamespace, complete = false } = manifest;
+  const { payers, expected, keyNamespace, receiptContract, complete = false } = manifest;
   const rows = expected.map((e) => ({
     businessKey: e.businessKey,
     group: e.group ?? "all",
@@ -167,8 +180,9 @@ export function auditOperations(manifest, operations) {
     if (!records) throw new Error(`no records were read for the payer ${payer}`);
     for (const o of records) {
       const hash = o.transaction_hash;
+      if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("Horizon gave an operation without a transaction hash");
       const at = { hash, ledger: o.transaction?.ledger ?? null, link: link(hash) };
-      const key = paymentKey(o);
+      const key = paymentKey(o, receiptContract);
       if (!o.transaction_successful) {
         const row = (key && byKey.get(`${payer}|${key}`)) || (o.to && o.amount && byDetails.get(identity(payer, o.to, units(o.amount), assetName(o))));
         if (row || complete) failed.push({ ...at, payer, businessKey: row?.businessKey ?? null, group: row?.group ?? null, feeCharged: o.transaction?.fee_charged ?? null });
@@ -196,8 +210,8 @@ export function auditOperations(manifest, operations) {
     const seen = received.get(id) ?? { group: r.group, recipient: r.recipient, expected: 0, received: 0 };
     received.set(id, { ...seen, expected: seen.expected + 1, received: seen.received + r.timesPaid });
   }
-  const groups = {};
-  for (const name of new Set(rows.map((r) => r.group))) groups[name] = summarise(rows.filter((r) => r.group === name), unexpected.filter((u) => u.group === name), failed.filter((f) => f.group === name));
+  // Not by assignment: a group may have any name, even "__proto__".
+  const groups = Object.fromEntries([...new Set(rows.map((r) => r.group))].map((name) => [name, summarise(rows.filter((r) => r.group === name), unexpected.filter((u) => u.group === name), failed.filter((f) => f.group === name))]));
   return {
     runId: manifest.runId,
     summary: summarise(rows, unexpected, failed),
@@ -252,5 +266,5 @@ export function auditLines(result) {
   if (result.rows.some((r) => !r.onChainKey)) {
     lines.push("Note: classic payments carry no business key on the ledger. They are tied by payer, recipient, amount and asset.");
   }
-  return lines;
+  return lines.map(plain);
 }

@@ -24,7 +24,7 @@ const decimal = (stroops: string) => `0.${stroops.padStart(7, "0")}`;
 
 /** The ten payments of the crash run, as a runner would have listed them. */
 const manifest = () => ({
-  runId: "crash-recovery", network: "testnet", payers: [payer], keyNamespace: NAMESPACE,
+  runId: "crash-recovery", network: "testnet", payers: [payer], keyNamespace: NAMESPACE, receiptContract: crash.receiptContract,
   expected: (crash.observations["payments counted on Horizon"] as { payment: string; stroops: string }[]).map((p) => ({
     businessKey: `crash:${p.payment}:${crash.startedAt}`, recipient: payee, amount: decimal(p.stroops), asset: "native",
     mode: p.payment.split(" ")[0] as string, group: p.payment.split(" ")[0] as string,
@@ -169,9 +169,38 @@ describe("reading Horizon", () => {
     unknown.stop();
   });
 
+  it("stops when Horizon repeats a page, instead of reading for ever", async () => {
+    const same = Array.from({ length: 200 }, () => ({ paging_token: "0" }));
+    const h = await horizon(() => page(same));
+    await expect(readOperations(h.url, "G", { pauseMs: 1 })).rejects.toThrow(/same page/);
+    h.stop();
+  });
+
   it("refuses a Horizon that is not on testnet", async () => {
     const h = await horizon(() => ({ body: { network_passphrase: Networks.PUBLIC } }));
     await expect(audit(manifest(), { horizonUrl: h.url })).rejects.toThrow(/not on testnet/);
     h.stop();
+  });
+});
+
+describe("hostile input", () => {
+  it("prints no control characters, and loses no group, whatever its name", () => {
+    const [first] = manifest().expected;
+    const lines = auditLines(run({ ...manifest(), expected: [{ ...first, businessKey: "never\u001b[2J paid", amount: "0.5", group: "__proto__" }, { ...first, group: "b" }] }, duringCrashRun));
+    expect(lines.join("\n")).toContain("MISSING  never?[2J paid");
+    // eslint-disable-next-line no-control-regex -- looks for exactly these
+    expect(lines.join("")).not.toMatch(/[\u0000-\u001f]/);
+    expect(lines.some((l: string) => l.startsWith("__proto__"))).toBe(true);
+  });
+  it("does not take a call to another contract, or to another function, for a payment", () => {
+    const elsewhere = run({ ...manifest(), receiptContract: "CAQFTSBPK3NMPCA3YLL2TVM6OKFSDQ6TJWAHMYVZVT5LELXRMTAQ4OKB" }, duringCrashRun);
+    expect(elsewhere.groups).toMatchObject({ classic: { paidOnce: 5 }, receipt: { paidOnce: 0, missing: 5 } });
+    expect(elsewhere.unexpected).toHaveLength(5);
+    const renamed = duringCrashRun.map((o) => ({ ...o, parameters: (o.parameters as { value: string }[] | undefined)?.map((p, i) => (i === 1 ? { value: "AAAADwAAAANwYXgA" } : p)) }));
+    expect(run(manifest(), renamed).groups.receipt).toMatchObject({ missing: 5 });
+  });
+  it("refuses a payer that is not an address, and a transaction without a hash", () => {
+    expect(() => run({ ...manifest(), payers: ["../accounts/x?"] }, [])).toThrow(/every payer must be an account address/);
+    expect(() => run(manifest(), [{ ...duringCrashRun[0], transaction_hash: ")[x](http://evil" }])).toThrow(/without a transaction hash/);
   });
 });
