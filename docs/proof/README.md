@@ -23,6 +23,17 @@ counts come from Horizon, not from PayOnce's store.
 report, one file per mode. The same seven scripts are tested offline on a fake ledger (`test/live-scripts.test.ts`,
 `test/chaos-scripts.test.ts`). That proves their logic and says nothing about testnet.
 
+## Chaos runs (`docs/proof/reports/`)
+
+| Script | What it proves | Result |
+| --- | --- | --- |
+| `scripts/live/chaos.mjs` | Under the same seeded faults, how often a deliberately naive sender and PayOnce pay each person, counted from Horizon | Not run on testnet yet |
+
+Each run writes a report (`.md`), its data (`.json`) and a manifest. Anyone can count again:
+`node packages/payonce/dist/cli.js audit --manifest docs/proof/reports/<run>.manifest.json`. It exits 1
+when the naive sender paid somebody twice, as it should: the manifest covers all three senders.
+`npm run demo` writes the same files to `demo-reports/`, which is not committed.
+
 ## Spikes, contracts and costs
 
 | File | What it shows | Made by |

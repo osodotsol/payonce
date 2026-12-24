@@ -17,6 +17,10 @@ about payments.
 - The CLI reads the key from `PAYONCE_SECRET` only. It refuses arguments and config files that contain
   a secret key, refuses mainnet, and asks the RPC server for its network before it signs.
 - `chaos/crash-worker.mjs` gets the key through its environment, like the live scripts that start it.
+- The chaos run and the demo pay from throwaway testnet accounts. Their keys exist only in memory and
+  reach the worker processes as a message, never by command line, environment or file. If the demo has
+  to deploy a contract, it hands its own throwaway key to our CLI in that process's environment. All
+  printed lines and reports are checked for secret keys first.
 
 ## Data
 

@@ -222,6 +222,57 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
     the network itself kept it to one payment. This confirms F-36. It also means that two servers with
     separate stores in classic mode can look safe by luck.
 
+## M3 findings
+
+- **F-41 — What the ledger audit can and cannot tie to a key.** In receipt mode Horizon shows the payment key
+  in the contract call, so the match is exact. A classic payment has no key on the ledger: it is matched by
+  payer, recipient, amount and asset, and the audit refuses a manifest where two keys share all four. The
+  chaos run gives every key its own recipient. The audit imports nothing from the library.
+- **F-42 — The naive baseline's one mistake.** It takes a lost reply, a 5xx, TRY_AGAIN_LATER or ERROR to
+  mean "not sent", and sends a new transaction, up to 3 tries. Everything else is done with care: reads
+  are repeated, transactions expire, a payment it saw land is never sent again. A clumsier baseline would
+  make the comparison worth less. Tests show that each of the four replies makes it pay twice.
+- **F-43 — Chaos run design.** One set of payers per sender, so that a naive sender's leftover transactions
+  cannot disturb PayOnce's sequence numbers. The naive sender's transactions stay valid for 60 s, so the
+  count waits until they have expired: a late second payment is still found. Kills come right after the
+  network took a transaction and before the worker hears back. Results are written after every scenario.
+- **F-44 — The S5c result depends on timing.** With separate stores, two servers
+  can build the same transaction (F-40), so the number of double payments there depends on timing, for the
+  naive sender too. In classic mode it can be as high as every payment. The report shows whatever happened.
+- **F-45 — The dry run also has to survive a lowercase drive letter.** esbuild finds no files from `c:\...`
+  (compare F-29), so the fake ledger is built in a process with its own folder.
+
+## D10 — Add-ons: feasibility (nothing built; Samuel decides)
+
+Hours are Claude's build time with offline tests. Samuel's live runs and review come on top.
+
+**Wallet signer** (pay with Freighter or another browser wallet instead of a key)
+1. For judges: they pay from their own wallet in the Lab, which looks like a product rather than a script.
+2. Needs: a small adapter, since `Signer.sign` may already be async and the engine already refuses a signer that
+   changes the transaction; and the M4 site, because wallets live in the browser.
+3. Risk: a person may take longer than the ledger window (then PayOnce rebuilds and asks again), and a wallet
+   that changes the fee is refused.
+4. Risk: it can only be tested by hand, with a real wallet, close to the deadline.
+5. Estimate: 1 hour, after the site exists.
+
+**No-trustline fallback** (pay a claimable balance when the recipient has no trustline)
+1. For judges: a payment that now ends in NEEDS_ATTENTION (F12) would reach the recipient anyway.
+2. Needs: a new operation, a new kind of evidence, changes to the state machine, and support in the audit.
+3. Risk: it bends R7 ("permanent errors stop") in the one part that is proven, days before the freeze.
+4. Risk: "claimable" is not "paid", so the core claim gets a footnote; and it does not fit the receipt contract,
+   so it would be classic mode only.
+5. Estimate: 3 hours, plus repeating the live and chaos runs.
+
+**Agent-safe payments** (a tool that an AI agent can call twice without paying twice)
+1. For judges: a timely use. Agents repeat tool calls, which is exactly the problem PayOnce solves.
+2. Needs: a thin tool server over `pay` and `status`, using the spend cap that exists, plus a recipient allowlist.
+3. Risk: the promise holds only if the repeat has the same key, so the key must come from the task, not from
+   the agent's imagination.
+4. Risk: it invites security questions (prompt injection); the cap and the allowlist are the answer.
+5. Estimate: 2 hours. The library itself does not change.
+
+Recommendation: none before M4 is done. If there is time then, agent-safe payments first; not the trustline fallback.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).
@@ -235,3 +286,16 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - PLAN's CLI list has `init`, `deploy-receipt`, `chaos` and `audit`. `status` and `resume` are added.
   `chaos` and `audit` are stubs until M3.
 - Crash recovery covers one more point than the brief: before the intent is saved, which is F07 itself.
+
+## M3 deviations from PLAN and from the brief
+
+- Each sender has payers of its own, so a run with `--payers 10` creates 30 payer accounts, still in one
+  transaction (F-43). `--payers` is therefore at most 33.
+- `chaos.mjs` does not use `PAYEE`: every payment goes to a new recipient.
+- `--quick` means 20 payments per sender in each of S1 and S5b, so that each comparison has enough payments.
+- In S5b and S5c a PayOnce transaction is valid for 8 ledgers instead of 60. Two servers often take the same
+  sequence number, and the loser must wait until its transaction has expired.
+- The `payonce` package carries the chaos code, with the naive example in it, because `payonce chaos` needs it.
+  It is loaded only by that command, and it is not exported.
+- `npm run demo` writes to `demo-reports/` (gitignored), not to `docs/proof/`.
+- PLAN lists the mainnet proof script under `chaos/`. It belongs to M5 and is not built.

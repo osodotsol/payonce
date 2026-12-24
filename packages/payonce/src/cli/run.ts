@@ -37,7 +37,7 @@ const HELP = `payonce: exactly-once payments on Stellar (testnet)
       Put the receipt contract on testnet and print its ID. Needs PAYONCE_SECRET.
   payonce audit --manifest <file> [--horizon-url URL] [--json]
       Count on Horizon how often each payment in the manifest landed. Uses no store and no secret key.
-  payonce chaos [--quick] [--payments N] [--payers N] [--scenarios S1,S5b] [--seed TEXT]
+  payonce chaos [--quick] [--network testnet] [--payments N] [--payers N] [--scenarios S1,S5b] [--seed TEXT]
                 [--receipt-contract C...] [--rpc-url URL] [--horizon-url URL] [--out FOLDER]
       Pay throwaway testnet accounts under injected faults, with PayOnce and with a deliberately naive
       example (not any named project's code), and count on Horizon. --quick takes a few minutes. Paid
@@ -167,6 +167,7 @@ async function auditCommand(args: string[], io: Io): Promise<number> {
 
 async function chaosCommand(args: string[], io: Io): Promise<number> {
   const { values: v } = parse(args, {
+    network: { type: "string", default: "testnet" },
     quick: { type: "boolean" },
     payments: { type: "string" },
     payers: { type: "string" },
@@ -177,6 +178,7 @@ async function chaosCommand(args: string[], io: Io): Promise<number> {
     "horizon-url": { type: "string" },
     out: { type: "string" },
   });
+  assertTestnet(v.network);
   const funder = io.env.PAYONCE_SECRET?.trim() ? secretKey(io) : null;
   const { runChaosCommand } = await import("./chaos.js");
   return runChaosCommand(

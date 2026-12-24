@@ -7,19 +7,52 @@ two servers retrying at the same time. Every payment gets an on-chain receipt.
 Spec: [docs/PLAN.md](docs/PLAN.md) · Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md) ·
 Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [docs/proof/](docs/proof/)
 
-## Status (M2 — Live on testnet, in progress)
+## Proof
+
+<!-- chaos-headline:start -->
+No testnet chaos run has been recorded yet.
+<!-- chaos-headline:end -->
+
+This block is copied from a report by `scripts/readme-headline.mjs`, never typed. What each script
+proves, with its results, is in [docs/proof/README.md](docs/proof/README.md).
+
+## See it yourself
+
+```powershell
+npm install
+npm run demo
+```
+
+No account or key needed. The demo makes its own testnet accounts, pays people through a network that
+loses replies and from two servers at once, first with a deliberately naive sender (an example, not
+any named project's code) and then with PayOnce, and counts on the public ledger how often each person
+was paid. Add `-- --dry-run` to see it on a fake ledger without a network.
+
+## Limits
+
+- Classic mode is safe with one store: one machine, or several workers on one SQLite file. Servers with
+  **separate stores** need receipt mode; in classic mode they can pay twice. The chaos run includes
+  that case (S5c) and reports what happened.
+- Everything here has run on testnet only.
+- A duplicate that the receipt contract blocks still costs its sender a network fee.
+- RPC servers remember transactions for about 7 days. An older unfinished payment ends in
+  NEEDS_ATTENTION instead of being sent again.
+
+## Status (M3 — Chaos and audit, in progress)
 
 | Part | State | Where |
 | --- | --- | --- |
 | Receipt contract (`pay`, `receipt`) | **Live on testnet** | `contracts/receipt/`, [record](docs/proof/receipt-contract-token.md) |
-| Library: `pay()`, `payBatch()`, `resume()`, `status()`, Stellar client | **Live on testnet** for single payments in classic and receipt mode and for a payment that fails; `payBatch()` and `resume()` tested offline only | `packages/payonce/`, [runs](docs/proof/README.md) |
-| SQLite store, mainnet guard, spend cap | **Built**, tested offline only | `packages/payonce/` |
-| Crash recovery, two-process race, expiry and fault-proxy scripts | **Written**, tested offline; not run on testnet yet | `scripts/live/`, `chaos/` |
+| Library: `pay()`, `payBatch()`, `resume()`, `status()`, Stellar client | **Live on testnet** for single payments in classic and receipt mode, a payment that fails, batches through injected faults, and `resume()` after a real crash | `packages/payonce/`, [runs](docs/proof/README.md) |
+| SQLite store | **Live on testnet**, through real process kills | `packages/payonce/` |
+| Mainnet guard, spend cap | **Built**, tested offline only | `packages/payonce/` |
+| Crash recovery, two-process race, expiry and fault-proxy scripts | **Live on testnet**, all PASS | `scripts/live/`, `chaos/` |
+| Ledger audit | **Built**, tested on [recorded testnet operations](docs/proof/horizon-operations-m2b.json) | `chaos/audit/` |
+| Chaos run, naive baseline, `npm run demo` | **Built**, dry runs on a fake ledger only; not run on testnet yet | `chaos/`, `scripts/` |
 | CLI: `init`, `deploy-receipt` | **Live on testnet** ([record](docs/proof/cli-deploy-receipt.md)) | `packages/payonce/src/cli/` |
 | CLI: `status`, `resume` | **Built**, tested offline only | `packages/payonce/src/cli/` |
-| CLI: `chaos`, `audit` | Not built (M3); they print so and exit 2 | — |
-| In-memory store, fake ledger | **Sample**: for tests and local use, nothing durable | `packages/payonce/` |
-| Chaos run, naive baseline, ledger audit | Not built (M3) | `chaos/` |
+| CLI: `chaos`, `audit` | **Built**, tested offline only | `packages/payonce/src/cli/` |
+| In-memory store, fake ledger, `--dry-run` | **Sample**: for tests and local use, nothing durable, proves nothing about testnet | `packages/payonce/` |
 | Payout console, site (landing, docs, Lab, Explorer) | Not built (M4) | `apps/console/`, `apps/site/` |
 | Mainnet proof run, npm publish, Vercel deploy | Not built (M5, needs approval) | — |
 
@@ -51,9 +84,12 @@ payonce init                               check the RPC server, write payonce.c
 payonce status <key>                       show one payment; needs no secret key
 payonce resume                             finish every open payment
 payonce deploy-receipt --network testnet   put the receipt contract on testnet
+payonce audit --manifest <file>            count on Horizon how often each payment landed
+payonce chaos --quick                      the chaos run, on throwaway testnet accounts
 ```
 
 `resume` and `deploy-receipt` read the secret key from `PAYONCE_SECRET` only. It is never written.
+`chaos` uses it too if it is set, and otherwise asks Friendbot for a new account.
 Mainnet is refused.
 
 ## Develop
@@ -65,6 +101,7 @@ npm run typecheck
 npm run lint
 npm run build
 npm run test:contract # cargo test
+npm run demo          # builds, then runs the demo on testnet
 stellar contract build
 ```
 

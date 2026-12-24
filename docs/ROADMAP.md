@@ -57,6 +57,15 @@ fault-injecting proxy; CLI.
 Done when: Chaos scenarios plus naive baseline; ledger audit; first proof report; add-on
 decision (D10).
 
+- [x] M2 closed with its four live results (F-40)
+- [x] Ledger audit from Horizon alone, tested on real testnet records; `payonce audit` (F-41)
+- [x] Naive baseline, shown by test to double-pay (F-42)
+- [x] Chaos run: seven scenarios, three senders, generated report; `payonce chaos` (F-43)
+- [x] `npm run demo`
+- [x] D10 written up; Samuel decides (`docs/DECISIONS.md`)
+- [ ] Samuel runs the chaos set and the demo on testnet; first proof report in `docs/proof/reports/`
+- [ ] README headline copied from that report (`node scripts/readme-headline.mjs <report.json>`)
+
 ## [ ] M4 — Site and console (27 Dec)
 
 Done when: Landing, docs, Lab with chaos controls and audit, Explorer; payout console

@@ -194,6 +194,7 @@ describe("arguments", () => {
     [["audit"], /usage: payonce audit --manifest/],
     [["audit", "--manifest", "nowhere.json"], /cannot read the manifest/],
     [["audit", "--manifest", "x", "--horizon-url", "http://example.com"], /--horizon-url must be an https/],
+    [["chaos", "--network", "mainnet"], /mainnet is refused/],
     [["chaos", "--payments", "many"], /--payments must be a whole number/],
     [["chaos", "--scenarios", "S9"], /unknown scenario "S9"/],
     [["chaos", "--rpc-url", "ftp://x"], /--rpc-url must be an https/],

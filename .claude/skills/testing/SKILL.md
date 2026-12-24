@@ -19,7 +19,7 @@ non-goals".
 | Ledger audit | An independent script that reads Horizon and counts payments per recipient and key; it doesn’t trust PayOnce’s own store | Testnet |
 | Naive baseline | The same faults with naive retry code, showing that double payments really happen | Testnet |
 
-## What exists today (M2)
+## What exists today (M3)
 
 - `packages/payonce/test/`: `transitions.test.ts` (table-driven: every row allowed, every
   other pair rejected, final states never leave), `key.test.ts`, `store.test.ts`
@@ -29,6 +29,9 @@ non-goals".
 - M2 added `live-scripts` and `chaos-scripts` (the live scripts, offline; the second one uses real
   processes on a local RPC server that speaks the real wire format), `proxy` and `cli`. Tests that
   start processes use `.test-build/`, built fresh by `test/support/build.ts`, never `dist/`.
+- M3 added `audit` (on real Horizon records), `naive`, `chaos-run` (all scenarios on the fake ledger,
+  with real processes) and `demo` (the scripts people run). Try a change by hand with
+  `node scripts/live/chaos.mjs --dry-run --payments 6 --scenarios S4`. A dry run is never proof.
 - `contracts/receipt/src/test.rs`: pays once per key; second pay returns `AlreadyPaid` and
   moves no money; `BadAmount` for 0 and negative; pay without the payer’s auth fails; the
   same key under a different payer is independent; different keys under the same payer are
@@ -57,7 +60,7 @@ stellar contract build
 - Contract tests use `env.mock_all_auths()` for positive paths and drop the mocked auth to
   prove `pay` fails without the payer’s authorisation.
 
-## Ledger audit (M3, never cut)
+## Ledger audit (`chaos/audit/`, never cut)
 
 - Reads Horizon payment history directly, never the PayOnce store.
 - Counts payments per recipient and key; outputs a table with transaction hashes.
