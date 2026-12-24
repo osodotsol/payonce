@@ -37,7 +37,8 @@ export const FLAGS = {
   quick: { type: "boolean" },
 };
 const FULL = { payments: 100, payers: 10, scenarios: Object.keys(SCENARIOS), seed: "20261225" };
-const QUICK = { ...FULL, payments: 20, scenarios: ["S1", "S5b"] };
+/** One payment per payer, because it has to be quick. */
+const QUICK = { ...FULL, payments: 20, payers: 20, scenarios: ["S1", "S5b"] };
 
 /** Flags to settings. An explicit flag beats --quick. */
 export function chaosOptions(flags) {

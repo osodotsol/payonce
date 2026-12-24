@@ -247,6 +247,12 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   which contract had been called. The security review found no key that leaks in normal use, and one gap: the
   CLI's check for a secret key missed one that follows another "S". Fixed, with tests. Also fixed: text from
   servers and manifests is stripped of terminal control characters, and manifest addresses are checked.
+- **F-47 — A busy SQLite file could end `pay()` (library bug, found by the S5a dry run, fixed).** Two processes
+  on one store, on a loaded machine: one waited SQLite's full 5 s for its turn to write and got "database is
+  locked", and `pay()` threw. No payment was lost or doubled, since nothing had been written and
+  `resume()` would have finished it, but one server alone should not stop another. The store now throws
+  `StoreBusy`, and the engine waits and tries again, as in an RPC outage. A lock that cannot be given back is
+  left to run out. The M1 tests had two connections and four racing processes, but never a long wait.
 
 ## D10 — Add-ons: feasibility (nothing built; Samuel decides)
 
@@ -298,7 +304,8 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
 - Each sender has payers of its own, so a run with `--payers 10` creates 30 payer accounts, still in one
   transaction (F-43). `--payers` is therefore at most 33.
 - `chaos.mjs` does not use `PAYEE`: every payment goes to a new recipient.
-- `--quick` means 20 payments per sender in each of S1 and S5b, so that each comparison has enough payments.
+- `--quick` means 20 payments per sender in each of S1 and S5b, so that each comparison has enough payments,
+  from 20 payers instead of 10, so that it stays short.
 - In S5b and S5c a PayOnce transaction is valid for 8 ledgers instead of 60. Two servers often take the same
   sequence number, and the loser must wait until its transaction has expired.
 - The `payonce` package carries the chaos code, with the naive example in it, because `payonce chaos` needs it.

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { KeyConflict, MemoryStore, type Store } from "../src/store.js";
+import { KeyConflict, MemoryStore, StoreBusy, type Store } from "../src/store.js";
 import { SqliteStore } from "../src/sqlite-store.js";
 import { intentKey, keyToHex } from "../src/key.js";
 import { State, type Attempt, type Evidence, type Intent } from "../src/model.js";
@@ -283,6 +283,24 @@ describe("SqliteStore on disk", () => {
     expect(second.attemptsOf(intent.key)).toEqual([makeAttempt(intent)]);
     expect(second.evidenceOf(intent.key)).toEqual([evidence]);
     second.close();
+  });
+
+  it("says StoreBusy while another process is writing, has written nothing, and works again afterwards", () => {
+    const dir = mkdtempSync(join(tmpdir(), "payonce-busy-"));
+    const path = join(dir, "s.sqlite");
+    const [a, b] = [new SqliteStore(path), new SqliteStore(path, Date.now, 20)];
+    const key = new Uint8Array(32).fill(1);
+    a.transaction(() => {
+      a.tryLock(key, "a", 1000);
+      expect(() => b.tryLock(key, "b", 1000)).toThrow(StoreBusy);
+      expect(() => b.unlock(key, "b")).toThrow(StoreBusy);
+      expect(() => b.transaction(() => { throw new Error("must not run"); })).toThrow(StoreBusy);
+      a.unlock(key, "a");
+    });
+    expect(b.tryLock(key, "b", 1000)).toBe(true);
+    a.close();
+    b.close();
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it("two connections share locks and the unique key", () => {

@@ -9,7 +9,7 @@ import {
   type Intent,
   type Mode,
 } from "./model.js";
-import { KeyConflict, type Store } from "./store.js";
+import { KeyConflict, StoreBusy, type Store } from "./store.js";
 
 const SCHEMA_VERSION = 1;
 
@@ -82,11 +82,12 @@ export class SqliteStore implements Store {
   private readonly db: DatabaseSync;
   private inTransaction = false;
 
-  constructor(path: string, private readonly now: () => number = Date.now) {
+  /** `busyMs` is how long one call waits, and blocks, while another process writes. */
+  constructor(path: string, private readonly now: () => number = Date.now, busyMs = 5000) {
     // Not a plain import: bundlers and test runners that strip "node:" then look for a package
     // called "sqlite", which exists only under the prefixed name.
     const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-    this.db = new DatabaseSync(path, { timeout: 5000 });
+    this.db = new DatabaseSync(path, { timeout: busyMs });
     try {
       this.pragma("journal_mode = WAL");
       // WAL alone can lose the last commits on power loss, and R2 depends on them.
@@ -196,12 +197,14 @@ export class SqliteStore implements Store {
   }
 
   tryLock(key: Uint8Array, workerId: string, ttl: number): boolean {
-    const now = this.now();
-    return this.db.prepare(SqliteStore.LOCK_SQL).run(keyToHex(key), workerId, now + ttl, now).changes === 1;
+    return this.transaction(() => {
+      const now = this.now();
+      return this.db.prepare(SqliteStore.LOCK_SQL).run(keyToHex(key), workerId, now + ttl, now).changes === 1;
+    });
   }
 
   unlock(key: Uint8Array, workerId: string): void {
-    this.db.prepare("DELETE FROM locks WHERE key = ? AND worker_id = ?").run(keyToHex(key), workerId);
+    this.transaction(() => this.db.prepare("DELETE FROM locks WHERE key = ? AND worker_id = ?").run(keyToHex(key), workerId));
   }
 
   addSpend(scope: string, amount: bigint, cap: bigint): boolean {
@@ -218,15 +221,16 @@ export class SqliteStore implements Store {
   transaction<T>(fn: () => T): T {
     if (this.inTransaction) return fn();
     // IMMEDIATE takes the write lock now, so nothing read inside can go stale before the write.
-    this.db.exec("BEGIN IMMEDIATE");
-    this.inTransaction = true;
     try {
+      this.db.exec("BEGIN IMMEDIATE");
+      this.inTransaction = true;
       const result = fn();
       this.db.exec("COMMIT");
       return result;
     } catch (e) {
       if (this.db.isTransaction) this.db.exec("ROLLBACK");
-      throw e;
+      // The low byte is the kind of error: 5 is SQLITE_BUSY.
+      throw ((e as { errcode?: number }).errcode ?? 0) % 256 === 5 ? new StoreBusy(e) : e;
     } finally {
       this.inTransaction = false;
     }

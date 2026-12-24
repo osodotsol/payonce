@@ -21,7 +21,7 @@ Environment:
 
 Options:
   --payments N      payments per scenario and sender (100; 20 with --quick)
-  --payers N        accounts paying at the same time, per sender (10)
+  --payers N        accounts paying at the same time, per sender (10; 20 with --quick)
   --scenarios A,B   which ones to run (all; S1,S5b with --quick)
   --seed TEXT       picks which calls are hit (20261225)
   --quick           the small set

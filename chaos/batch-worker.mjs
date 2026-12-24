@@ -71,7 +71,7 @@ async function runPayOnce(queue) {
       try {
         result = await engine.pay(payment);
       } catch (e) {
-        if (!(e instanceof lib.RpcUnavailable)) throw e;
+        if (!(e instanceof lib.RpcUnavailable || e instanceof lib.StoreBusy)) throw e;
         error = e.message;
       }
       if (!error && lib.isFinal(result.state)) break;

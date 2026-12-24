@@ -22,7 +22,7 @@ import {
   type ReceiptData,
 } from "./model.js";
 import { explain, isRetryable } from "./reasons.js";
-import { KeyConflict, type Store } from "./store.js";
+import { KeyConflict, StoreBusy, type Store } from "./store.js";
 import { next, type TransitionEvent } from "./transitions.js";
 import {
   SimulationFailed,
@@ -64,7 +64,7 @@ export interface PayOnceOptions {
   lockTtlMs?: number;
   /** Attempts before giving up. Default 10. */
   maxAttempts?: number;
-  /** RPC failures in a row before pay() throws and leaves the payment open. Default 30. */
+  /** Failures in a row, of the RPC server or a busy store, before pay() throws and leaves the payment open. Default 30. */
   maxRpcFailures?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -180,22 +180,22 @@ class Engine implements PayOnce {
     const owner = this.newOwner();
     const intent = this.toIntent(payment);
     // Saved and locked together, so another worker never sees it saved but unattended.
-    return this.save(intent, owner) ? this.drive(intent.key, owner) : this.waitForStored(intent.key);
+    return (await this.untilFree(() => this.save(intent, owner))) ? this.drive(intent.key, owner) : this.waitForStored(intent.key);
   }
 
   async payBatch(payments: Payment[], opts: { concurrency?: number } = {}): Promise<BatchItem[]> {
     const items: BatchItem[] = payments.map((p) => ({ key: p.key }));
     const mine: [BatchItem, Uint8Array][] = [];
     const stored: [BatchItem, Uint8Array][] = [];
-    payments.forEach((p, i) => {
+    for (const [i, p] of payments.entries()) {
       const item = items[i] as BatchItem;
       try {
         const intent = this.toIntent(p);
-        (this.save(intent, null) ? mine : stored).push([item, intent.key]);
+        ((await this.untilFree(() => this.save(intent, null))) ? mine : stored).push([item, intent.key]);
       } catch (e) {
         item.error = e;
       }
-    });
+    }
     await this.each(mine, opts.concurrency ?? 4, (key) => this.drive(key, this.newOwner()));
     await this.each(stored, 1, (key) => this.waitForStored(key));
     return items;
@@ -321,15 +321,36 @@ class Engine implements PayOnce {
     await Promise.all(Array.from({ length: limit }, worker));
   }
 
+  /** Repeat work on the store while other processes keep it busy. Nothing was written when it says so. */
+  private async untilFree<T>(work: () => T, tries = this.o.maxRpcFailures ?? 30): Promise<T> {
+    for (;;) {
+      try {
+        return work();
+      } catch (e) {
+        if (!(e instanceof StoreBusy) || --tries <= 0) throw e;
+        await this.sleep();
+      }
+    }
+  }
+
+  /** Give a lock back. If the store stays busy the lock runs out by itself: no reason to lose the result. */
+  private async release(key: Uint8Array, owner: string): Promise<void> {
+    try {
+      await this.untilFree(() => this.store.unlock(key, owner), 5);
+    } catch (e) {
+      if (!(e instanceof StoreBusy)) throw e;
+    }
+  }
+
   /** Wait while a live worker is on it. Never sends (F10). */
   private async waitForStored(key: Uint8Array): Promise<PayResult> {
     const owner = this.newOwner();
     for (;;) {
       const intent = this.store.get(key) as Intent;
       if (isFinal(intent.state)) return this.toResult(intent);
-      if (this.store.tryLock(key, owner, this.lockTtlMs)) {
+      if (await this.untilFree(() => this.store.tryLock(key, owner, this.lockTtlMs))) {
         // Nobody is working on it, so waiting longer will not help.
-        this.store.unlock(key, owner);
+        await this.release(key, owner);
         return this.toResult(this.store.get(key) as Intent);
       }
       await this.sleep();
@@ -342,31 +363,32 @@ class Engine implements PayOnce {
     let failures = 0;
     try {
       for (;;) {
-        const locked = this.store.tryLock(key, owner, this.lockTtlMs);
-        const intent = this.store.get(key) as Intent;
-        if (isFinal(intent.state)) return this.toResult(intent);
-        // One payment at a time per payer: the network takes one transaction per account per
-        // ledger, and two built together would use the same sequence number.
-        if (!locked || !this.store.tryLock(this.payerLock, owner, this.lockTtlMs)) {
-          await this.sleep();
-          continue;
-        }
         try {
+          const locked = this.store.tryLock(key, owner, this.lockTtlMs);
+          const intent = this.store.get(key) as Intent;
+          if (isFinal(intent.state)) return this.toResult(intent);
+          // One payment at a time per payer: the network takes one transaction per account per
+          // ledger, and two built together would use the same sequence number.
+          if (!locked || !this.store.tryLock(this.payerLock, owner, this.lockTtlMs)) {
+            failures = 0; // the store answered: only failures in a row count
+            await this.sleep();
+            continue;
+          }
           const moved = await this.step({ intent, attempts: this.store.attemptsOf(key), owner }, memory);
           failures = 0;
           if (!moved) await this.sleep();
         } catch (e) {
           if (e instanceof LockLost) {
             Object.assign(memory, newMemory());
-          } else if (!(e instanceof RpcUnavailable) || ++failures >= (this.o.maxRpcFailures ?? 30)) {
+          } else if (!(e instanceof RpcUnavailable || e instanceof StoreBusy) || ++failures >= (this.o.maxRpcFailures ?? 30)) {
             throw e; // still open in the store, for resume()
           }
           await this.sleep();
         }
       }
     } finally {
-      this.store.unlock(key, owner);
-      this.store.unlock(this.payerLock, owner);
+      await this.release(key, owner);
+      await this.release(this.payerLock, owner);
     }
   }
 

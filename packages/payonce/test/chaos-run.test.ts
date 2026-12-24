@@ -190,9 +190,9 @@ describe("throwaway accounts", () => {
 describe("options", () => {
   it("has the full set by default and a small one for --quick, which explicit flags beat", () => {
     expect(chaosOptions({})).toEqual({ payments: 100, payers: 10, scenarios: ["S1", "S2", "S3", "S4", "S5a", "S5b", "S5c"], seed: "20261225" });
-    expect(chaosOptions({ quick: true })).toEqual({ payments: 20, payers: 10, scenarios: ["S1", "S5b"], seed: "20261225" });
+    expect(chaosOptions({ quick: true })).toEqual({ payments: 20, payers: 20, scenarios: ["S1", "S5b"], seed: "20261225" });
     expect(chaosOptions({ quick: true, payments: "4", scenarios: "S4, S5a" })).toMatchObject({ payments: 4, payers: 4, scenarios: ["S4", "S5a"] });
-    expect(rerunFlags(chaosOptions({ quick: true }))).toBe("--payments 20 --payers 10 --scenarios S1,S5b --seed 20261225");
+    expect(rerunFlags(chaosOptions({ quick: true }))).toBe("--payments 20 --payers 20 --scenarios S1,S5b --seed 20261225");
   });
   it.each([[{ payments: "0" }], [{ payments: "1e2" }], [{ payers: "34" }], [{ scenarios: "S9" }], [{ scenarios: "toString" }], [{ seed: "a b" }]])("refuses %o", (flags) => {
     expect(() => chaosOptions(flags)).toThrow();

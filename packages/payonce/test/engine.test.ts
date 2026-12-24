@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MainnetRefused, SpendCapExceeded, createPayOnce } from "../src/engine.js";
 import { State } from "../src/model.js";
 import { SqliteStore } from "../src/sqlite-store.js";
-import { KeyConflict } from "../src/store.js";
+import { KeyConflict, StoreBusy, type Store } from "../src/store.js";
 import { InvalidPayment } from "../src/tx.js";
 import { FAKE_CONTRACT, FakeRpc, Killed, NATIVE_SAC } from "./support/fake-rpc.js";
 import { PAYEE, Proc, STORES, World, payment } from "./support/world.js";
@@ -591,6 +591,62 @@ describe.each(STORES)("mainnet guard and spend cap on %s (fake network)", (kind)
     await expect(engine.pay(payment({ asset: `USDC:${PAYEE}` }))).rejects.toThrow(SpendCapExceeded);
     const items = await engine.payBatch(["a", "b", "c"].map((key) => payment({ key })));
     expect(items.map((i) => i.result?.state ?? (i.error as Error).name)).toEqual([State.CONFIRMED, State.CONFIRMED, "SpendCapExceeded"]);
+  });
+});
+
+describe.each(STORES)("a store that other processes keep busy, on %s", (kind) => {
+  const WRITES = ["tryLock", "unlock", "transaction"];
+  /** Throws StoreBusy instead of writing, on the calls that `busy` picks. Counts only outermost calls. */
+  const contended = (store: Store, busy: (call: number, method: string) => boolean): Store => {
+    let calls = 0;
+    let inside = false;
+    return new Proxy(store, {
+      get: (target, prop) => {
+        const value: unknown = Reflect.get(target, prop);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          if (inside || !WRITES.includes(String(prop))) return Reflect.apply(value, target, args) as unknown;
+          if (busy(++calls, String(prop))) throw new StoreBusy();
+          inside = true;
+          try { return Reflect.apply(value, target, args) as unknown; } finally { inside = false; }
+        };
+      },
+    });
+  };
+
+  it.each(MODES)("pays once whichever write finds it busy (%s)", async (mode) => {
+    let last = Infinity;
+    for (let n = 1; n <= last; n++) {
+      const w = new World(mode, kind);
+      let calls = 0;
+      const store = contended(w.store, (call) => { calls = call; return call === n; });
+      expect(await w.start(undefined, { store }).pay(payment()), `write ${n}`).toMatchObject(CONFIRMED);
+      expect([w.paid(), w.sent()], `write ${n}`).toEqual([1, 1]);
+      last = Math.min(last, calls);
+      if (n === 1) expect(calls).toBeGreaterThan(8);
+    }
+  });
+
+  it("pays a batch once while 3 of 10 writes find it busy", async () => {
+    const w = new World("classic", kind);
+    let seed = 7;
+    const store = contended(w.store, () => (seed = (seed * 48271) % 2147483647) % 100 < 30);
+    const items = await w.start(undefined, { store }).payBatch([payment(), payment({ key: "p2" })]);
+    expect(items.map((i) => i.result?.state ?? i.error)).toEqual([State.CONFIRMED, State.CONFIRMED]);
+    expect([w.paid("p1"), w.paid("p2"), w.sent()]).toEqual([1, 1, 2]);
+  });
+
+  it("gives the result even if the locks cannot be given back", async () => {
+    const w = new World("classic", kind);
+    const store = contended(w.store, (_call, method) => method === "unlock");
+    expect(await w.start(undefined, { store }).pay(payment())).toMatchObject(CONFIRMED);
+  });
+
+  it("gives up in the end, with nothing sent, if it never gets in", async () => {
+    const w = new World("classic", kind);
+    const store = contended(w.store, () => true);
+    await expect(w.start(undefined, { store, maxRpcFailures: 3 }).pay(payment())).rejects.toThrow(StoreBusy);
+    expect(w.sent()).toBe(0);
   });
 });
 

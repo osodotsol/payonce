@@ -24,6 +24,17 @@ export class KeyConflict extends Error {
   }
 }
 
+/**
+ * Other processes kept the store busy for too long. Nothing was written, so it is safe to try again; the
+ * engine does so by itself.
+ */
+export class StoreBusy extends Error {
+  constructor(cause?: unknown) {
+    super("the store is busy: other processes are writing to it", { cause });
+    this.name = "StoreBusy";
+  }
+}
+
 export interface Store {
   /**
    * Atomically create an intent. The key is unique: if it already exists, throws KeyConflict
