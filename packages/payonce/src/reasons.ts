@@ -23,21 +23,6 @@ export function isRetryable(code: string): boolean {
   return RETRYABLE.has(code);
 }
 
-/** Submission errors that rebuilding cannot fix. Used only after the attempt is proven dead (R3). */
-const HOPELESS_SUBMISSION = new Set([
-  "txInsufficientBalance",
-  "txNoAccount",
-  "txBadAuth",
-  "txBadAuthExtra",
-  "txMalformed",
-  "txNotSupported",
-  "txMissingOperation",
-]);
-
-export function isHopelessSubmission(code: string): boolean {
-  return HOPELESS_SUBMISSION.has(code);
-}
-
 const REASONS: Record<string, string> = {
   paymentNoTrust: "The recipient has no trustline for this asset. Ask them to add one.",
   paymentNoDestination: "The recipient account does not exist. It must be created and funded first.",
@@ -54,6 +39,8 @@ const REASONS: Record<string, string> = {
   txBadAuth: "The network rejected the signature. Check the signer and the network passphrase.",
   opBadAuth: "The network rejected the signature. Check the signer and the network passphrase.",
   txBadAuthExtra: "The transaction has signatures the payer account does not need.",
+  "Error(Contract, #1)":
+    "The receipt contract says this key is already paid, but its receipt could not be found.",
   // Error numbers of the token contract behind every Stellar asset.
   "Error(Contract, #6)": "The recipient or payer account does not exist.",
   "Error(Contract, #10)": "The payer does not have enough of this asset. Top up the payer account.",

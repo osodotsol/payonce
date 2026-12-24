@@ -21,7 +21,7 @@ import {
   type Mode,
   type ReceiptData,
 } from "./model.js";
-import { explain, isHopelessSubmission, isRetryable } from "./reasons.js";
+import { explain, isRetryable } from "./reasons.js";
 import { KeyConflict, type Store } from "./store.js";
 import { next, type TransitionEvent } from "./transitions.js";
 import {
@@ -129,13 +129,11 @@ class LockLost extends Error {}
 interface Memory {
   /** When an expired attempt was first seen missing (R4 needs two looks). */
   firstSeenAt: number | null;
-  /** Error code of the last submission, if it was refused. A hint only (R3). */
-  submitCode: string | null;
-  /** Times the node's answers contradicted each other, e.g. paid but no receipt yet. */
+  /** Times simulation said AlreadyPaid while the receipt could not be found. */
   contradictions: number;
 }
 
-const newMemory = (): Memory => ({ firstSeenAt: null, submitCode: null, contradictions: 0 });
+const newMemory = (): Memory => ({ firstSeenAt: null, contradictions: 0 });
 const MAX_CONTRADICTIONS = 5;
 
 /** The intent and its attempts, read together while holding the lock. */
@@ -209,9 +207,9 @@ class Engine implements PayOnce {
       open.map((intent, i) => [items[i] as BatchItem, intent.key]),
       1,
       (key, i) => {
-        // Never carry a payment over to another network, payer or mode.
+        // Never carry a payment over to another network, payer, mode or contract.
         if (!this.isOurs(open[i] as Intent)) {
-          throw new Error("this payment was saved by a different configuration (network, payer, mode or namespace)");
+          throw new Error("this payment was saved by a different configuration (network, payer, mode, receipt contract or namespace)");
         }
         return this.drive(key, this.newOwner());
       },
@@ -232,7 +230,12 @@ class Engine implements PayOnce {
   }
 
   private isOurs(i: Intent): boolean {
-    return i.payer === this.payer && i.mode === this.o.mode && keyToHex(i.key) === keyToHex(this.keyFor(i.businessKey));
+    return (
+      i.payer === this.payer &&
+      i.mode === this.o.mode &&
+      (i.mode === "classic" || i.receiptContract === this.o.receiptContract) &&
+      keyToHex(i.key) === keyToHex(this.keyFor(i.businessKey))
+    );
   }
 
   private toIntent(p: Payment): Intent {
@@ -241,6 +244,7 @@ class Engine implements PayOnce {
       key: this.keyFor(p.key),
       businessKey: p.key,
       mode: this.o.mode,
+      ...(this.o.mode === "receipt" && { receiptContract: this.o.receiptContract as string }),
       payer: this.payer,
       to: p.to,
       asset: p.asset,
@@ -373,7 +377,7 @@ class Engine implements PayOnce {
       case State.PROVEN_DEAD:
         return this.startAttempt(view, memory);
       case State.SIGNED:
-        await this.submit(attempt as Attempt, memory);
+        await this.submit(attempt as Attempt);
         // Even with no reply it may have got through, so from here only lookups count (F01).
         return this.move(view, "TX_SUBMITTED", () =>
           this.store.updateAttempt(view.intent.key, (attempt as Attempt).n, { submittedAt: this.now() }),
@@ -428,7 +432,6 @@ class Engine implements PayOnce {
       const receipt = await this.o.rpc.readReceipt(intent.payer, intent.key);
       if (receipt) return this.settle(view, receipt, "RECEIPT_FOUND", "BLOCKED_BEFORE_SEND");
     }
-    if (memory.submitCode && isHopelessSubmission(memory.submitCode)) return this.block(view, memory.submitCode);
     if (attempts.length >= (this.o.maxAttempts ?? 10)) return this.block(view, "tooManyAttempts");
 
     let signed: SignedTx;
@@ -483,11 +486,10 @@ class Engine implements PayOnce {
 
   // ---------- After sending ----------
 
-  /** Send the saved bytes, always the same ones (R5). The reply is only a hint (R3). */
-  private async submit(attempt: Attempt, memory: Memory): Promise<void> {
+  /** Send the saved bytes, always the same ones (R5). The reply is ignored: it proves nothing (R3). */
+  private async submit(attempt: Attempt): Promise<void> {
     try {
-      const reply = await this.o.rpc.send(attempt.signedXdr);
-      memory.submitCode = reply.status === "ERROR" ? (reply.resultCode ?? null) : null;
+      await this.o.rpc.send(attempt.signedXdr);
     } catch (e) {
       if (!(e instanceof RpcUnavailable)) throw e;
     }
@@ -502,8 +504,10 @@ class Engine implements PayOnce {
     if (seen.status === "SUCCESS") {
       const { ledger, resultCode } = seen;
       const receipt = isReceiptMode ? await this.o.rpc.readReceipt(intent.payer, intent.key) : null;
-      // The node that answered may be a ledger behind. The payment is confirmed either way.
-      if (isReceiptMode && !receipt && ++memory.contradictions < MAX_CONTRADICTIONS) return false;
+      // It landed, so the receipt exists: that node is behind. Never final without evidence (R8).
+      if (isReceiptMode && !receipt) {
+        throw new RpcUnavailable("readReceipt", new Error("the payment landed but its receipt is not visible yet"));
+      }
       const evidence = { txHash, ledger, resultCode, ...(receipt && { receipt }) };
       return this.finish(view, "LOOKUP_SUCCESS", evidence, { code: resultCode, ledger });
     }
@@ -525,7 +529,7 @@ class Engine implements PayOnce {
     const verdict = judgeNotFound(attempt, seen, memory.firstSeenAt);
     switch (verdict.kind) {
       case "alive":
-        await this.submit(attempt, memory);
+        await this.submit(attempt);
         return false;
       case "expiredOnce":
         memory.firstSeenAt = verdict.firstSeenAt;

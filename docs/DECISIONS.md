@@ -131,3 +131,14 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   Fixing it means changing the contract (open for Samuel).
 - **F-25 — `node:sqlite` is loaded with `process.getBuiltinModule`.** vitest 2 strips the `node:`
   prefix and then cannot find the module.
+- **F-26 — The receipt contract is stored on the intent.** Found by the M1 security review.
+  `resume()` with a different `receiptContract` could have paid an open key again, because the
+  new contract has no receipt from the old one. It now refuses. The contract is not part of the
+  payment key: if it were, every old key would look unpaid after a contract change. Servers with
+  separate stores must all use the same contract; nothing on-chain links two contracts.
+- **F-27 — Fixes from the M1 plan review.** (1) The engine used the last submission error to
+  stop after an attempt was proven dead. That broke R3 and was removed: replies are now ignored
+  completely. The cost is time: a payer without XLM for fees is retried until `maxAttempts`
+  (10 attempts of 60 ledgers by default), and holds up other payments from that payer meanwhile.
+  (2) A landed receipt-mode payment is no longer confirmed without its receipt (R8); it stays
+  open until the receipt can be read.

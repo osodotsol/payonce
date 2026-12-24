@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Keypair, Networks } from "@stellar/stellar-sdk";
+import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { MainnetRefused, SpendCapExceeded, createPayOnce } from "../src/engine.js";
 import { State } from "../src/model.js";
@@ -432,13 +432,23 @@ describe.each(STORES)("rules on %s", (kind) => {
     }
   });
 
-  it("R7: a hopeless submission error stops, but only once the attempt is proven dead", async () => {
+  it("R3, R7: a submission error alone never stops a payment; running out of attempts does", async () => {
     const w = world();
     w.rpc.chaos = (m) => (m === "send" ? { kind: "reply", status: "ERROR", resultCode: "txInsufficientBalance", delivered: false } : null);
-    const result = await w.start(undefined, { ledgerWindow: 3 }).pay(payment());
-    expect(result).toMatchObject({ state: State.NEEDS_ATTENTION, evidence: { resultCode: "txInsufficientBalance" } });
-    expect(w.store.attemptsOf(w.keyOf()).map((a) => a.result?.code)).toEqual(["expired"]);
-    expect(w.rpc.ledger).toBeGreaterThan(1004);
+    const result = await w.start(undefined, { ledgerWindow: 3, maxAttempts: 2 }).pay(payment());
+    expect(result).toMatchObject({ state: State.NEEDS_ATTENTION, evidence: { resultCode: "tooManyAttempts" } });
+    expect(w.store.attemptsOf(w.keyOf()).map((a) => a.result?.code)).toEqual(["expired", "expired"]);
+  });
+
+  it("R8: a landed payment whose receipt is not visible yet stays open, then confirms with it", async () => {
+    const w = world("receipt");
+    const readReceipt = w.rpc.readReceipt.bind(w.rpc);
+    w.rpc.readReceipt = async () => null;
+    await expect(w.start(undefined, { maxRpcFailures: 8 }).pay(payment())).rejects.toThrow(/not visible yet/);
+    expect(w.start().status("p1")?.state).toBe(State.SENT);
+    w.rpc.readReceipt = readReceipt;
+    expect(await w.start().resume()).toMatchObject([{ result: { ...CONFIRMED, evidence: { resultCode: "txSuccess", receipt: { to: PAYEE } } } }]);
+    expect([w.paid(), w.sent()]).toEqual([1, 1]);
   });
 
   it("R7: gives up after maxAttempts", async () => {
@@ -521,6 +531,22 @@ describe.each(STORES)("payBatch and resume on %s", (kind) => {
       expect(String(item?.error)).toMatch(/different configuration/);
     }
     expect(w.sent()).toBe(0);
+  });
+});
+
+describe.each(STORES)("changing the receipt contract on %s", (kind) => {
+  it("never continues or repeats a payment on another contract, which cannot see the first receipt", async () => {
+    const w = new World("receipt", kind);
+    const contractB = StrKey.encodeContract(Buffer.alloc(32, 9));
+    await crash(w, "before:rpc.accountSequence");
+    const [item] = await w.start(undefined, { receiptContract: contractB }).resume();
+    expect(String(item?.error)).toMatch(/different configuration/);
+    expect(w.sent()).toBe(0);
+
+    // Back on the first contract it finishes. After switching again, the stored result stands.
+    expect(await w.start().resume()).toMatchObject([{ result: CONFIRMED }]);
+    expect(await w.start(undefined, { receiptContract: contractB }).pay(payment())).toMatchObject(CONFIRMED);
+    expect([w.paid(), w.sent()]).toEqual([1, 1]);
   });
 });
 

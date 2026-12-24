@@ -268,11 +268,11 @@ describe("SqliteStore on disk", () => {
 
   it("keeps everything across a restart, in WAL mode with full sync (R2)", () => {
     const path = join(dir, "restart.sqlite");
-    const intent = makeIntent();
+    const intent = makeIntent({ receiptContract: "CRECEIPT" });
     const evidence: Evidence = { intentKey: intent.key, txHash: null, ledger: 7, resultCode: "x" };
     const first = new SqliteStore(path);
-    expect(first.pragma("journal_mode")).toBe("wal");
-    expect(first.pragma("synchronous")).toBe(2);
+    expect(first["pragma"]("journal_mode")).toBe("wal");
+    expect(first["pragma"]("synchronous")).toBe(2);
     first.createIntent(intent);
     first.addAttempt(makeAttempt(intent));
     first.addEvidence(evidence);
@@ -299,7 +299,7 @@ describe("SqliteStore on disk", () => {
   it("refuses a database from another schema version", () => {
     const path = join(dir, "future.sqlite");
     const store = new SqliteStore(path);
-    store.pragma("user_version = 99");
+    store["pragma"]("user_version = 99");
     store.close();
     expect(() => new SqliteStore(path)).toThrow(/schema version 99/);
   });

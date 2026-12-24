@@ -38,6 +38,11 @@ export interface Intent {
   key: Uint8Array;
   businessKey: string;
   mode: Mode;
+  /**
+   * The contract holding this payment's receipt (receipt mode). Another contract knows nothing
+   * about it, so the payment must never be continued there.
+   */
+  receiptContract?: string;
   payer: string;
   to: string;
   asset: string;

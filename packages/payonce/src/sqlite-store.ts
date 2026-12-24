@@ -18,6 +18,7 @@ const SCHEMA = `
     key TEXT PRIMARY KEY,
     business_key TEXT NOT NULL,
     mode TEXT NOT NULL,
+    receipt_contract TEXT,
     payer TEXT NOT NULL,
     recipient TEXT NOT NULL,
     asset TEXT NOT NULL,
@@ -54,7 +55,7 @@ const SCHEMA = `
 type Row = Record<string, string | number | null>;
 
 function toIntent(r: Row): Intent {
-  return {
+  const intent: Intent = {
     key: fromHex(r.key as string),
     businessKey: r.business_key as string,
     mode: r.mode as Mode,
@@ -66,6 +67,8 @@ function toIntent(r: Row): Intent {
     createdAt: r.created_at as number,
     updatedAt: r.updated_at as number,
   };
+  if (r.receipt_contract !== null) intent.receiptContract = r.receipt_contract as string;
+  return intent;
 }
 
 const fromHex = (hex: string) => new Uint8Array(Buffer.from(hex, "hex"));
@@ -107,15 +110,15 @@ export class SqliteStore implements Store {
   }
 
   /** Run a PRAGMA and return its value, if it has one. */
-  pragma(text: string): string | number | null {
+  private pragma(text: string): string | number | null {
     const row = this.db.prepare(`PRAGMA ${text}`).get() as Row | undefined;
     return row ? (Object.values(row)[0] ?? null) : null;
   }
 
   createIntent(i: Intent): void {
     const added = this.db
-      .prepare("INSERT INTO intents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO NOTHING")
-      .run(keyToHex(i.key), i.businessKey, i.mode, i.payer, i.to, i.asset, i.amount, i.state, i.createdAt, i.updatedAt);
+      .prepare("INSERT INTO intents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO NOTHING")
+      .run(keyToHex(i.key), i.businessKey, i.mode, i.receiptContract ?? null, i.payer, i.to, i.asset, i.amount, i.state, i.createdAt, i.updatedAt);
     if (added.changes === 0) throw new KeyConflict(this.get(i.key) as Intent, i);
   }
 
