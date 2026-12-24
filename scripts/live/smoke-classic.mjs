@@ -1,4 +1,6 @@
 // Live smoke test, classic mode: 1 XLM lands once, and paying the same key again sends nothing.
+// Command: node scripts/live/smoke-classic.mjs
+// Proves: A classic payment lands once; the same key again sends nothing.
 
 import { checkSequence, horizonReaches, main, sends, stroops } from "./lib.mjs";
 

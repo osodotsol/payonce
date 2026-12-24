@@ -1,4 +1,6 @@
 // Live smoke test, receipt mode: one key pays once, across a repeat and a second server.
+// Command: node scripts/live/smoke-receipt.mjs
+// Proves: A receipt-mode payment lands once; a second server and a direct repeat are refused.
 
 import { randomBytes } from "node:crypto";
 import { BASE_FEE, TransactionBuilder } from "@stellar/stellar-sdk";

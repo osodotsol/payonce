@@ -20,7 +20,7 @@ export interface ChaosData {
 export const HORIZON_URL: string;
 export const RECEIPT_CONTRACT: string;
 
-export function friendbotAccount(friendbotUrl?: string): Promise<Keypair>;
+export function friendbotAccount(friendbotUrl?: string, options?: { tries?: number; pauseMs?: number }): Promise<Keypair>;
 export function audit(manifest: unknown, options?: { horizonUrl?: string }): Promise<{ summary: Summary }>;
 export function auditLines(result: { summary: Summary }): string[];
 export function isClean(summary: Summary): boolean;

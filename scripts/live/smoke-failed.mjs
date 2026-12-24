@@ -1,4 +1,6 @@
 // Live smoke test of a real on-chain failure: a classic payment to an account that does not exist.
+// Command: node scripts/live/smoke-failed.mjs
+// Proves: A payment that fails on the ledger stops with a plain reason and is never rebuilt.
 
 import { Keypair } from "@stellar/stellar-sdk";
 import { checkSequence, horizonReaches, main, sends } from "./lib.mjs";

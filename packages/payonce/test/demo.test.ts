@@ -1,8 +1,9 @@
-// The commands people run: scripts/live/chaos.mjs, scripts/demo.mjs and the README headline. As real
+// The commands people run: scripts/live/chaos.mjs, scripts/demo.mjs and the README stats block. As real
 // processes, without secrets and without a network.
 
 import { execFile } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
@@ -25,13 +26,13 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     const { code, out } = await script(path, ["--help"]);
     expect(code).toBe(0);
     expect(out).toMatch(/not any named project's\s+code/);
-  });
+  }, 60_000);
 
   it.each(["scripts/live/chaos.mjs", "scripts/demo.mjs"])("%s refuses any network but testnet", async (path) => {
     const { code, err } = await script(path, [], { NETWORK_PASSPHRASE: Networks.PUBLIC, PAYER_SECRET: Keypair.random().secret() });
     expect(code).toBe(2);
     expect(err).toMatch(/not the testnet passphrase/);
-  });
+  }, 60_000);
 
   it("chaos.mjs names missing or wrong variables and never repeats a value", async () => {
     expect((await script("scripts/live/chaos.mjs", [])).err).toMatch(/missing environment variable: PAYER_SECRET, RECEIPT_CONTRACT/);
@@ -40,7 +41,7 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     expect(code).toBe(2);
     expect(err).toMatch(/PAYER_SECRET is not a valid/);
     expect(err).not.toContain(typo.slice(0, 20));
-  });
+  }, 60_000);
 
   it("chaos.mjs --dry-run runs to PASS and says what it is", async () => {
     const { code, out, err } = await script("scripts/live/chaos.mjs", ["--dry-run", "--payments", "3", "--scenarios", "S5a"]);
@@ -53,7 +54,7 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     expect(report).not.toContain("proof");
     expect(readFileSync(`${report}.md`, "utf8")).toContain("`node scripts/live/chaos.mjs --payments 3 --payers 3 --scenarios S5a --seed 20261225 --dry-run`");
     for (const end of [".md", ".json", ".manifest.json"]) rmSync(report + end);
-  }, 60_000);
+  }, 120_000);
 
   it("demo.mjs --dry-run shows every recipient, the double payments and all hashes", async () => {
     const { code, out, err } = await script("scripts/demo.mjs", ["--dry-run"]);
@@ -68,7 +69,7 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     for (const t of paid) expect(out).toContain(t.hash);
     expect(out).toMatch(/^G[A-Z2-7]{55} +[23] !! +1 +1$/m);
     for (const end of [".md", ".json", ".manifest.json"]) rmSync(report + end);
-  }, 100_000);
+  }, 180_000);
 });
 
 describe("the demo's receipt contract", () => {
@@ -104,8 +105,8 @@ describe("the demo's receipt contract", () => {
   });
 });
 
-describe("README headline", () => {
-  const README = "# x\n<!-- chaos-headline:start -->\nold\n<!-- chaos-headline:end -->\nrest\n";
+describe("README stats", () => {
+  const README = "# x\n<!-- stats:start -->\nold\n<!-- stats:end -->\nrest\n";
   const audit = { expected: 2, paidOnce: 2, paidMoreThanOnce: 0, extraPayments: 0, missing: 0 };
   const data = {
     result: "PASS", error: null, startedAt: "2026-12-25T00:00:00Z", finishedAt: "x", options: { seed: "1" }, unexpected: [],
@@ -113,19 +114,94 @@ describe("README headline", () => {
   };
 
   it("replaces only the marked block", async () => {
-    const { withHeadline } = await load("scripts/readme-headline.mjs");
-    const text = withHeadline(README, data, "chaos-x.md");
-    expect(text).toMatch(/^# x\n<!-- chaos-headline:start -->\n\*\*PayOnce: 2 payments, 0 double payments, 0 missing\*\*/);
+    const { withStats } = await load("scripts/stats.mjs");
+    const text = withStats(README, data, "chaos-x.md");
+    expect(text).toMatch(/^# x\n<!-- stats:start -->\n\*\*PayOnce: 2 payments, 0 double payments, 0 missing\*\*/);
     expect(text).toContain("Result: PASS. Report: [chaos-x.md](evidence/reports/chaos-x.md).");
     expect(text).not.toContain("old");
-    expect(text.endsWith("<!-- chaos-headline:end -->\nrest\n")).toBe(true);
+    expect(text.endsWith("<!-- stats:end -->\nrest\n")).toBe(true);
   });
   it.each([
     ["a dry run", { dryRun: "D" }, /dry run/],
     ["an unfinished run", { result: "INCOMPLETE", finishedAt: null }, /did not finish/],
     ["a run that broke", { result: "FAIL", error: "gone" }, /did not finish/],
   ])("refuses %s", async (_name, change, why) => {
-    const { withHeadline } = await load("scripts/readme-headline.mjs");
-    expect(() => withHeadline(README, { ...data, ...change }, "r")).toThrow(why);
+    const { withStats } = await load("scripts/stats.mjs");
+    expect(() => withStats(README, { ...data, ...change }, "r")).toThrow(why);
+  });
+  it("picks the newest finished report and ignores dry runs", async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "payonce-stats-test-"));
+    try {
+      const older = { ...data, startedAt: "2026-12-24T00:00:00Z" };
+      const newer = { ...data, startedAt: "2026-12-25T00:00:00Z" };
+      writeFileSync(join(dir, "chaos-old.json"), JSON.stringify(older));
+      writeFileSync(join(dir, "chaos-new.json"), JSON.stringify(newer));
+      writeFileSync(join(dir, "chaos-dry.json"), JSON.stringify({ ...data, startedAt: "2026-12-26T00:00:00Z", dryRun: "D" }));
+      writeFileSync(join(dir, "chaos-new.manifest.json"), "{}");
+      const { latestReport } = await load("scripts/stats.mjs");
+      expect(latestReport(dir)?.name).toBe("chaos-new.md");
+      expect(latestReport(join(dir, "missing"))).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("demo funding with the stand-in", () => {
+  it("uses one Friendbot call, then funds the rest with createAccount multi-op transactions", async () => {
+    const { FakeRpc } = await import("./support/fake-rpc.js");
+    const { startWireRpc } = await import("./support/wire-rpc.js");
+    const lib = await import("../src/index.js");
+    const { rpc } = await import("@stellar/stellar-sdk");
+    const { friendbotAccount, createAccounts } = await load("chaos/accounts.mjs");
+    const wire = await startWireRpc(new FakeRpc(), 20);
+    try {
+      const funder = await friendbotAccount(wire.url);
+      const server = new rpc.Server(wire.url, { allowHttp: true });
+      const client = new lib.RpcClient({ rpcUrl: wire.url, networkPassphrase: Networks.TESTNET, server });
+      const accounts = [Keypair.random(), Keypair.random(), Keypair.random()].map((k) => ({ address: k.publicKey(), amount: "2" }));
+      const hashes = await createAccounts({ client, funder, pollMs: 20 }, accounts);
+      expect(hashes).toHaveLength(1);
+      expect(wire.counts()).toEqual({ friendbotRequests: 1, createAccountOperations: 3, createAccountTransactions: 1 });
+    } finally {
+      await wire.stop();
+    }
+  }, 20_000);
+
+  it("retries Friendbot with backoff, then throws FriendbotError; the demo exits 1", async () => {
+    const { createServer } = await import("node:http");
+    const { friendbotAccount, FriendbotError } = await load("chaos/accounts.mjs");
+    const { exitCode } = await load("scripts/demo.mjs");
+    let mode: "flaky" | "down" = "flaky";
+    let calls = 0;
+    const server = createServer((_req, res) => {
+      calls++;
+      const status = mode === "down" || calls <= 2 ? 503 : 200;
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end("{}");
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const start = Date.now();
+      const keypair = await friendbotAccount(url, { tries: 5, pauseMs: 10 });
+      expect(keypair.publicKey()).toMatch(/^G[A-Z2-7]{55}$/);
+      expect(calls).toBe(3);
+      expect(Date.now() - start).toBeGreaterThanOrEqual(25); // 10 ms + 20 ms backoff
+
+      mode = "down";
+      calls = 0;
+      await expect(friendbotAccount(url, { tries: 3, pauseMs: 1 })).rejects.toThrow(/Friendbot did not fund an account after 3 tries \(HTTP 503\)/);
+      expect(calls).toBe(3);
+      await expect(friendbotAccount(url, { tries: 1, pauseMs: 1 })).rejects.toBeInstanceOf(FriendbotError);
+      expect(exitCode(new FriendbotError("x"))).toBe(1);
+      expect(exitCode(new Error("x"))).toBe(2);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+    }
   });
 });

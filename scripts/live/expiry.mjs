@@ -1,5 +1,7 @@
 // Live expiry test: the network never receives the first transaction. PayOnce must prove it dead
 // before it builds another one, and then pay once. Classic and receipt mode.
+// Command: node scripts/live/expiry.mjs
+// Proves: A transaction that never reached the network is proven dead before it is replaced (F06), in both modes.
 
 import { startProxy } from "../../chaos/proxy/proxy.mjs";
 import { instrument } from "../../chaos/points.mjs";

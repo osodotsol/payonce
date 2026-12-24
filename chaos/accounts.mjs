@@ -18,15 +18,26 @@ export async function patiently(read, pauseMs) {
   }
 }
 
-/** A new account with testnet money from Friendbot. */
-export async function friendbotAccount(friendbotUrl = FRIENDBOT_URL, tries = 5) {
+/** Friendbot could not fund the account, after retrying with backoff. */
+export class FriendbotError extends Error {
+  name = "FriendbotError";
+}
+
+/**
+ * ONE account with testnet money from Friendbot. Every other account is funded from it with
+ * createAccounts() (createAccount operations in multi-operation transactions). On failure it retries
+ * the same address with backoff (pauseMs, 2x, 4x, ...) and then throws FriendbotError.
+ */
+export async function friendbotAccount(friendbotUrl = FRIENDBOT_URL, { tries = 5, pauseMs = 3000 } = {}) {
   const keypair = Keypair.random();
-  for (let attempt = 1; ; attempt++) {
+  let why = "no answer";
+  for (let attempt = 1; attempt <= tries; attempt++) {
     const res = await fetch(`${friendbotUrl}/?addr=${keypair.publicKey()}`, { signal: AbortSignal.timeout(60_000) }).catch((e) => e);
     if (res.ok) return keypair;
-    if (attempt === tries) throw new Error(`Friendbot did not fund an account (${res.status ?? res.message})`);
-    await new Promise((r) => setTimeout(r, 3000 * attempt));
+    why = res.status ? `HTTP ${res.status}` : res.message;
+    if (attempt < tries) await new Promise((r) => setTimeout(r, pauseMs * 2 ** (attempt - 1)));
   }
+  throw new FriendbotError(`Friendbot did not fund an account after ${tries} tries (${why})`);
 }
 
 /**

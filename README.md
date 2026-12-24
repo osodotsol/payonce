@@ -9,12 +9,13 @@ Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [evidence/](evidence
 
 ## Proof
 
-<!-- chaos-headline:start -->
+<!-- stats:start -->
 No testnet chaos run has been recorded yet.
-<!-- chaos-headline:end -->
+<!-- stats:end -->
 
-This block is copied from a report by `scripts/readme-headline.mjs`, never typed. What each script
-proves, with its results, is in [evidence/README.md](evidence/README.md).
+This block is filled by `npm run stats` from the latest chaos report, never typed. What each script
+proves, with its results, is in [evidence/README.md](evidence/README.md); costs are in
+[evidence/COSTS.md](evidence/COSTS.md).
 
 ## See it yourself
 

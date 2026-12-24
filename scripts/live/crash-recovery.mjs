@@ -1,5 +1,7 @@
 // Live crash test: a process paying through a SQLite file is killed at five points, in both modes. A
 // new process on the same file must finish each payment, and the ledger must show it once.
+// Command: node scripts/live/crash-recovery.mjs
+// Proves: A process killed at five points (F07, F08, F09), in both modes: a new process finishes the payment, and it is made once.
 
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";

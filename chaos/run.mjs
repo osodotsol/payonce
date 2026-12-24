@@ -14,7 +14,9 @@ import { HORIZON_URL, audit, checkManifest, getJson } from "./audit/audit.mjs";
 import { createThrottle, startProxy } from "./proxy/proxy.mjs";
 import { judge, toMarkdown } from "./report.mjs";
 import { SCENARIOS, killPoints } from "./scenarios/scenarios.mjs";
+import { headerLines, makeHeader } from "./header.mjs";
 import { assertNoSecret, plain } from "./secrets.mjs";
+import { writeSums } from "../scripts/evidence-sums.mjs";
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 /** The project's receipt contract on testnet (evidence/receipt-contract-token.md). */
@@ -73,8 +75,10 @@ export const rerunFlags = (o) => `--payments ${o.payments} --payers ${o.payers} 
  * @param {string} o.outDir Where the reports go.
  * @param {string} o.command How to run this again.
  * @param {string} [o.dryRun] Says what stood in for the network. Every report then carries it.
+ * @param {string} [o.proves] What this run proves; written into the report header.
+ * @param {string} [o.evidenceRoot] When set (and not a dry run), evidence/README.md, COSTS.md and SHA256SUMS are written there at the end.
  */
-export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, horizonUrl = HORIZON_URL, funder, receiptContract, options, timing: changed, outDir, command, dryRun, say: print = console.log }) {
+export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, horizonUrl = HORIZON_URL, funder, receiptContract, options, timing: changed, outDir, command, dryRun, proves, evidenceRoot, say: print = console.log }) {
   const timing = { ...TIMING, ...changed };
   const started = new Date();
   const runId = `chaos-${started.toISOString().replace(/[:.]/g, "-")}`;
@@ -88,10 +92,12 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
 
   const data = {
     runId, ...(dryRun && { dryRun }), result: "INCOMPLETE", failures: [], error: null,
+    header: makeHeader({ date: started.toISOString(), command, proves: proves ?? "Counts from Horizon alone how often each sender paid each recipient under seeded faults." }),
     command, network: "testnet", receiptContract, funder: funder.publicKey(),
     startedAt: started.toISOString(), finishedAt: null, options, timing, amount: AMOUNT,
     setup: [], scenarios: [], unexpected: [],
   };
+  headerLines(data.header).forEach(say);
   const manifest = { runId, network: "testnet", payers: [], keyNamespace: `${Networks.TESTNET}|payonce`, receiptContract, complete: false, expected: [] };
   mkdirSync(outDir, { recursive: true });
   const files = { json: join(outDir, `${runId}.json`), markdown: join(outDir, `${runId}.md`), manifest: join(outDir, `${runId}.manifest.json`) };
@@ -128,6 +134,17 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
     save();
   } finally {
     rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+  if (!dryRun && evidenceRoot) {
+    try {
+      writeSums(evidenceRoot);
+      say("evidence/SHA256SUMS written");
+    } catch (e) {
+      data.failures.push(`evidence:sums failed: ${e.message}`);
+      data.result = "FAIL";
+      save();
+      return { data, files, passed: false };
+    }
   }
   return { data, files, passed: data.result === "PASS" };
 
@@ -217,8 +234,8 @@ export async function runChaos({ lib, libraryUrl, workerPath, rpcUrl = RPC_URL, 
       run.audit = counted.groups[run.group];
       run.recipients = counted.recipients.filter((r) => r.group === run.group).map((r) => ({ recipient: r.recipient, received: r.received }));
       run.transactions = [
-        ...counted.rows.filter((r) => r.group === run.group).flatMap((r) => r.payments.map((p) => ({ outcome: r.timesPaid > 1 ? `paid, 1 of ${r.timesPaid}` : "paid", payment: r.businessKey, recipient: r.recipient, ledger: p.ledger, hash: p.hash }))),
-        ...counted.failed.filter((f) => f.group === run.group).map((f) => ({ outcome: "failed, nothing paid", payment: f.businessKey, recipient: null, ledger: f.ledger, hash: f.hash })),
+        ...counted.rows.filter((r) => r.group === run.group).flatMap((r) => r.payments.map((p) => ({ outcome: r.timesPaid > 1 ? `paid, 1 of ${r.timesPaid}` : "paid", payment: r.businessKey, recipient: r.recipient, ledger: p.ledger, hash: p.hash, feeCharged: p.feeCharged }))),
+        ...counted.failed.filter((f) => f.group === run.group).map((f) => ({ outcome: "failed, nothing paid", payment: f.businessKey, recipient: null, ledger: f.ledger, hash: f.hash, feeCharged: f.feeCharged })),
       ];
     }
   }

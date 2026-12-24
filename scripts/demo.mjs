@@ -1,11 +1,13 @@
 // npm run demo: the proof in one command, on testnet, with nothing to set up. Its accounts are made on the
 // spot and their keys exist only in memory.
+// Command: npm run demo
+// Proves: Pays on testnet through lost replies (S1) and from two servers with separate stores in receipt mode (S5b), naive sender then PayOnce; counted from Horizon; pass rules in evidence/PROTOCOL-demo.txt.
 
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
-import { friendbotAccount } from "../chaos/accounts.mjs";
+import { FriendbotError, friendbotAccount } from "../chaos/accounts.mjs";
 import { checkSetup, openWorld } from "../chaos/launch.mjs";
 import { recipientLines } from "../chaos/report.mjs";
 import { RECEIPT_CONTRACT, chaosOptions } from "../chaos/run.mjs";
@@ -46,6 +48,9 @@ export async function findContract({ client, payer, deploy, say, sleep = (ms) =>
   return contract;
 }
 
+/** Exit code for a failure: 1 when Friendbot could not fund the demo, 2 for anything else. */
+export const exitCode = (e) => (e instanceof FriendbotError ? 1 : 2);
+
 async function main() {
   const { values } = parseArgs({ options: { "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
   if (values.help) return console.log(HELP.trim());
@@ -54,6 +59,8 @@ async function main() {
   const world = await openWorld({ dry, outDir: fileURLToPath(new URL("../demo-reports/", import.meta.url)) });
   try {
     console.log(dry ? "dry run on this machine" : "Stellar testnet; this takes a few minutes");
+    // Exactly one Friendbot call (retried on failure, same address). Every other account is funded from
+    // this one by createAccount operations in multi-operation transactions (chaos/accounts.mjs).
     const funder = await friendbotAccount(world.friendbotUrl);
     console.log(`Friendbot funded ${funder.publicKey()}`);
     const receiptContract = await findContract({
@@ -61,7 +68,11 @@ async function main() {
       // The key goes to our own CLI through its environment, never on the command line.
       deploy: async () => (await promisify(execFile)(process.execPath, [CLI, "deploy-receipt", "--network", "testnet"], { env: { ...process.env, PAYER_SECRET: undefined, PAYONCE_SECRET: funder.secret() } })).stdout,
     });
-    const { passed } = await world.run({ name: "demo", funder, receiptContract, options: chaosOptions({ quick: true }), timing: TIMING, command: `npm run demo${dry ? " -- --dry-run" : ""}`, more: recipientLines });
+    const { passed } = await world.run({
+      name: "demo", funder, receiptContract, options: chaosOptions({ quick: true }), timing: TIMING,
+      command: `npm run demo${dry ? " -- --dry-run" : ""}`, more: recipientLines,
+      proves: "Pays on testnet through lost replies (S1) and from two servers with separate stores in receipt mode (S5b), naive sender then PayOnce; counted from Horizon; pass rules in evidence/PROTOCOL-demo.txt.",
+    });
     process.exitCode = passed ? 0 : 1;
   } finally {
     await world.close();
@@ -72,7 +83,11 @@ if (import.meta.main) {
   try {
     await main();
   } catch (e) {
-    console.error(`demo: ${e.message}`);
-    process.exitCode = 2;
+    if (e instanceof FriendbotError) {
+      console.error(`demo: ${e.message}. Friendbot funds the demo's only account; testnet may be busy or reset. Try again in a few minutes.`);
+    } else {
+      console.error(`demo: ${e.message}`);
+    }
+    process.exitCode = exitCode(e);
   }
 }

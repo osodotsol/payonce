@@ -20,7 +20,8 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
 | `apps/site/` | Placeholder until M4: landing, docs, Lab, Explorer |
 | `apps/console/` | Placeholder until M4: payout console example |
-| `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md`, `proof/` (reports + hashes) |
+| `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), live and chaos reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
+| `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md` (PLAN is canonical and never edited) |
 | `.claude/` | Settings, skills (`payment-rules`, `stellar-rpc`, `testing`, `milestone-gate`), agents |
 
 ## Rules
@@ -47,6 +48,8 @@ npm run typecheck     # tsc --noEmit, strict
 npm run lint          # eslint
 npm run build         # tsup → packages/payonce/dist
 npm run test:contract # cargo test (Rust contract tests)
+npm run evidence:sums # refresh evidence/README.md, COSTS.md and SHA256SUMS
+npm run stats         # fill README stats block from the latest chaos report
 stellar contract build  # builds target\wasm32v1-none\release\receipt.wasm
 ```
 

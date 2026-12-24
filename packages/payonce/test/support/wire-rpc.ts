@@ -45,6 +45,7 @@ function accountXdr(account: string, sequence: string): string {
 
 export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
   const sent = new Map<string, Transaction>();
+  let friendbotRequests = 0;
   const range = () => ({ latestLedger: fake.ledger, latestLedgerCloseTime: "0", oldestLedgerCloseTime: "0" });
 
   const methods: Record<string, (params: { keys: string[]; transaction: string; hash: string }) => Promise<unknown>> = {
@@ -110,7 +111,10 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
     });
 
   function get(url: URL): unknown {
-    if (url.searchParams.has("addr")) return { successful: true }; // Friendbot: here every account has money
+    if (url.searchParams.has("addr")) {
+      friendbotRequests++;
+      return { successful: true }; // Friendbot: here every account has money
+    }
     const [, , account, list] = url.pathname.split("/");
     if (!account) return { network_passphrase: Networks.TESTNET, history_latest_ledger: fake.ledger, history_latest_ledger_closed_at: new Date().toISOString() };
     if (list !== "operations") return { id: account, balances: [{ asset_type: "native", balance: "10000.0000000" }] };
@@ -139,6 +143,16 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
 
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    /** Friendbot calls, and how the accounts created from the funder were funded. */
+    counts: () => {
+      const txs = [...sent.values()];
+      const createAccountOps = (tx: Transaction) => tx.operations.filter((o) => (o as unknown as { type: string }).type === "createAccount").length;
+      return {
+        friendbotRequests,
+        createAccountOperations: txs.reduce((n, tx) => n + createAccountOps(tx), 0),
+        createAccountTransactions: txs.filter((tx) => createAccountOps(tx) > 0).length,
+      };
+    },
     /** Everything that landed, as Horizon lists operations. */
     operations: () =>
       fake.history().map((t, i) => {

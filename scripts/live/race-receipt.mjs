@@ -1,5 +1,7 @@
 // Live race: two processes with separate SQLite files pay the same key at the same moment through the
 // receipt contract. Only one may pay, and both must end CONFIRMED.
+// Command: node scripts/live/race-receipt.mjs
+// Proves: Two processes with separate stores pay one key at once: both confirm, one transfer; the fee of the blocked duplicate is recorded.
 
 import { join } from "node:path";
 import { startWorker } from "../../chaos/run-worker.mjs";
@@ -53,7 +55,18 @@ export async function scenario(ctx) {
   const operations = await auditPayments(ctx, before, payments);
 
   // ---------- The blocked duplicate of the second race, read from the ledger ----------
-  const lookup = blocked?.txHash ? await retry(ctx, () => client.getTx(blocked.txHash)) : null;
+  // The blocked transaction can be a moment behind the receipt that settled the payment (the fake ledger
+  // has the same lag as RPC nodes). Wait until it is visible; if it is still NOT_FOUND 20 ledgers on
+  // (its validity window is 15), it never landed.
+  let lookup = null;
+  if (blocked?.txHash) {
+    const start = await retry(ctx, () => client.latestLedger());
+    for (;;) {
+      lookup = await retry(ctx, () => client.getTx(blocked.txHash));
+      if (lookup.status !== "NOT_FOUND" || (await retry(ctx, () => client.latestLedger())) > start + 20) break;
+      await ctx.sleep(1000);
+    }
+  }
   const failed = lookup?.status === "FAILED";
   const settled = failed && blocked.settledBy === "receiptFound";
   report.check("the blocked duplicate reached the ledger and FAILED", failed, { ...blocked, lookup });

@@ -181,7 +181,7 @@ export function auditOperations(manifest, operations) {
     for (const o of records) {
       const hash = o.transaction_hash;
       if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("Horizon gave an operation without a transaction hash");
-      const at = { hash, ledger: o.transaction?.ledger ?? null, link: link(hash) };
+      const at = { hash, ledger: o.transaction?.ledger ?? null, feeCharged: o.transaction?.fee_charged ?? null, link: link(hash) };
       const key = paymentKey(o, receiptContract);
       if (!o.transaction_successful) {
         const row = (key && byKey.get(`${payer}|${key}`)) || (o.to && o.amount && byDetails.get(identity(payer, o.to, units(o.amount), assetName(o))));

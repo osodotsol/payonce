@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
+import { headerLines, makeHeader, scriptHeader } from "../../chaos/header.mjs";
 
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -310,6 +311,13 @@ export async function main({ name, help, needs, scenario, tests = SMOKE }) {
   };
   const keypair = Keypair.fromSecret(secret);
   const startedAt = new Date().toISOString();
+  const own = scriptHeader(process.argv[1]);
+  const header = makeHeader({
+    date: startedAt,
+    command: own.command ?? `node scripts/live/${name}.mjs`,
+    proves: own.proves ?? ASSUMPTIONS[name] ?? name,
+  });
+  headerLines(header).forEach(say);
   const calls = [];
   const horizonReads = [];
   const report = newReport(name, say);
@@ -354,7 +362,7 @@ export async function main({ name, help, needs, scenario, tests = SMOKE }) {
   const passed = passes(data, error);
   data.result = passed ? "PASS" : "FAIL";
   const full = {
-    ...data, error, network: PASSPHRASE, payer: keypair.publicKey(), payee, receiptContract,
+    header, ...data, error, network: PASSPHRASE, payer: keypair.publicKey(), payee, receiptContract,
     startedAt, finishedAt: new Date().toISOString(), rpcCalls: calls, horizonReads,
   };
   const text = `${toJson(full)}\n`;

@@ -12,7 +12,11 @@
     "test": "npm run test -w payonce",
     "test:contract": "cargo test",
     "build": "npm run build -w payonce",
-    "demo": "npm run build --silent && node scripts/demo.mjs"
+    "demo": "npm run build --silent && node scripts/demo.mjs",
+    "evidence:index": "node scripts/evidence-index.mjs",
+    "evidence:costs": "node scripts/cost-table.mjs",
+    "evidence:sums": "node scripts/evidence-sums.mjs",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

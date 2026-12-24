@@ -1,4 +1,6 @@
 // The live chaos run. See chaos/run.mjs for what it does and chaos/scenarios for the faults.
+// Command: node scripts/live/chaos.mjs --quick
+// Proves: Counts from Horizon alone how often a naive sender and PayOnce (classic and receipt) paid each recipient under seeded faults; pass rules in evidence/PROTOCOL-chaos.txt.
 
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -45,7 +47,11 @@ try {
     const { funder, receiptContract } = dry ? { funder: Keypair.random(), receiptContract: RECEIPT_CONTRACT } : readEnv();
     world = await openWorld({ dry, outDir: fileURLToPath(new URL("../../evidence/reports/", import.meta.url)) });
     const command = `node scripts/live/chaos.mjs ${rerunFlags(options)}${dry ? " --dry-run" : ""}`;
-    const { passed } = await world.run({ name: "chaos", funder, receiptContract, options, command });
+    const { passed } = await world.run({
+      name: "chaos", funder, receiptContract, options, command,
+      proves: "Counts from Horizon alone how often a naive sender and PayOnce (classic and receipt) paid each recipient under seeded faults; pass rules in evidence/PROTOCOL-chaos.txt.",
+      evidenceRoot: fileURLToPath(new URL("../../evidence/", import.meta.url)),
+    });
     process.exitCode = passed ? 0 : 1;
   }
 } catch (e) {

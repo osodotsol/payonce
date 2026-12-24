@@ -1,6 +1,7 @@
 // Turns the data of a chaos run into its verdict, its report and its headline. No figure in them comes
 // from anywhere else.
 
+import { headerMarkdown } from "./header.mjs";
 import { LABEL } from "./naive/naive-sender.mjs";
 import { plain } from "./secrets.mjs";
 
@@ -69,6 +70,7 @@ export function toMarkdown(data) {
   const tx = (hash) => (data.dryRun ? `\`${hash}\`` : `[\`${hash}\`](https://stellar.expert/explorer/testnet/tx/${hash})`);
   const out = [`# Chaos run ${data.runId}`, ""];
   if (data.dryRun) out.push(`> **${data.dryRun}** Nothing here says anything about testnet.`, "");
+  if (data.header) out.push(headerMarkdown(data.header), "");
   out.push(
     `**Result: ${data.result}**${done ? "" : " (the run has not finished, or was interrupted; what is below was counted)"}`, "",
     ...[...data.failures, ...(data.error ? [data.error] : [])].map((f) => `- ${f.replaceAll("\n", " ")}`), ...(data.failures.length || data.error ? [""] : []),

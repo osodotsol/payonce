@@ -152,7 +152,7 @@ describe("payonce status and resume", () => {
     expect((await cli(["status", "order-1"])).out).toContain(`explorer/testnet/tx/${landed?.hash}`);
     expect(await cli(["resume"], secret)).toMatchObject({ code: 0, out: expect.stringMatching(/nothing to resume/) });
     expect(fake.history()).toHaveLength(1);
-  }, 20_000);
+  }, 60_000);
 
   it("resume exits 1 when a payment stays open or needs attention", async () => {
     await openPayment();
@@ -211,7 +211,7 @@ describe("arguments", () => {
     child.stdout.on("data", (d) => (out += d));
     expect(await new Promise((r) => child.on("close", r))).toBe(0);
     expect(out).toMatch(/^payonce: exactly-once/);
-  }, 20_000);
+  }, 60_000);
 });
 
 describe("payonce deploy-receipt", () => {

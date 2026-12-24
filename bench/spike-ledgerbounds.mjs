@@ -4,9 +4,17 @@
 //
 // Needs env vars: PAYER_SECRET, PAYEE (testnet only).
 // Run: node bench/spike-ledgerbounds.mjs
+// Command: node bench/spike-ledgerbounds.mjs
+// Proves: An expired classic transaction is refused with txTooLate.
+
 import {
   Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TimeoutInfinite, TransactionBuilder, rpc,
 } from "@stellar/stellar-sdk";
+import { fileURLToPath } from "node:url";
+import { headerLines, makeHeader, scriptHeader } from "../chaos/header.mjs";
+
+const own = scriptHeader(fileURLToPath(import.meta.url));
+headerLines(makeHeader({ command: own.command, proves: own.proves })).forEach((line) => console.log(line));
 
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";

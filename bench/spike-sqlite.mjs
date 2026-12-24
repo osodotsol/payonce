@@ -1,12 +1,19 @@
 // Feasibility spike (M0, D5): node:sqlite unique-key insert race.
 // Run: node bench/spike-sqlite.mjs
 // Result is written to evidence/spike-sqlite.md by the operator (stdout is the report).
+// Command: node bench/spike-sqlite.mjs
+// Proves: Four processes race one key in node:sqlite; exactly one wins.
+
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { headerLines, makeHeader, scriptHeader } from "../chaos/header.mjs";
+
+const own = scriptHeader(fileURLToPath(import.meta.url));
+headerLines(makeHeader({ command: own.command, proves: own.proves })).forEach((line) => console.log(line));
 
 const WORKERS = 4;
 const KEY = "spike-key-001";

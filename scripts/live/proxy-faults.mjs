@@ -1,5 +1,7 @@
 // Live fault test: a batch of five payments per mode through a proxy that loses replies, answers 503
 // and turns every "sent" into "try again later". The ledger must show each payment once.
+// Command: node scripts/live/proxy-faults.mjs
+// Proves: Ten payments through lost replies, 503s and false TRY_AGAIN_LATER replies, each made once (F01, F02).
 
 import { startProxy } from "../../chaos/proxy/proxy.mjs";
 import { auditPayments, ledgerBefore, ledgerKey, main, xlm } from "./lib.mjs";

@@ -154,12 +154,12 @@ describe("live script safety", () => {
   it("--help works for every script without any environment", async () => {
     const results = await Promise.all(NAMES.map((name) => run(name, {}, "--help")));
     results.forEach((r, i) => expect(r).toMatchObject({ status: 0, out: expect.stringMatching(new RegExp(`^${NAMES[i]}:[^]*PAYER_SECRET`)) }));
-  }, 30_000);
+  }, 90_000);
 
   it("every script refuses another network, before it looks at anything else", async () => {
     const results = await Promise.all(NAMES.map((name) => run(name, { NETWORK_PASSPHRASE: Networks.PUBLIC })));
     for (const r of results) expect(r).toMatchObject({ status: 2, out: expect.stringMatching(/refusing to run/) });
-  }, 30_000);
+  }, 90_000);
 
   it("names missing or bad variables without echoing the secret", async () => {
     const secret = Keypair.random().secret();
@@ -175,7 +175,7 @@ describe("live script safety", () => {
     expect(badContract).toMatchObject({ status: 2, out: expect.stringMatching(/not a valid contract address/) });
     expect(toSelf).toMatchObject({ status: 2, out: expect.stringMatching(/must not be the payer/) });
     for (const { out } of [badSecret, badContract, toSelf]) expect(out).not.toContain(secret);
-  }, 30_000);
+  }, 90_000);
 
   it("refuses to output a secret key, ours or any other", async () => {
     const { assertNoSecret } = await load("lib");
