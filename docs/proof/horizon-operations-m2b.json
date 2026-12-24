@@ -1,0 +1,1031 @@
+{
+ "source": "https://horizon-testnet.stellar.org/accounts/GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52/operations?order=asc&limit=200&include_failed=true&join=transactions&cursor=27563274744643585",
+ "readAt": "2026-12-24T13:26:37.216Z",
+ "note": "Every operation the payer made in the four M2b live runs, as Horizon lists them. _links removed and the joined transaction cut down to four fields; nothing else changed.",
+ "records": [
+  {
+   "id": "27567269064237057",
+   "paging_token": "27567269064237057",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:43:04Z",
+   "transaction_hash": "0ede2652935cf755fccc7468191514d9baf029c1f9ae449139ab064cae3b8194",
+   "transaction": {
+    "hash": "0ede2652935cf755fccc7468191514d9baf029c1f9ae449139ab064cae3b8194",
+    "ledger": 6418505,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000001"
+  },
+  {
+   "id": "27567303424032769",
+   "paging_token": "27567303424032769",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:43:44Z",
+   "transaction_hash": "2115b416269a785a32bf07c28c4f778ad4020a89443fe052b3f64f46c37ec691",
+   "transaction": {
+    "hash": "2115b416269a785a32bf07c28c4f778ad4020a89443fe052b3f64f46c37ec691",
+    "ledger": 6418513,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkI=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACABSkPltXjeFAOuF+AYBZJpY7JRuHofTmjYb9YhGrjeSg==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000002"
+    }
+   ]
+  },
+  {
+   "id": "27567342078709761",
+   "paging_token": "27567342078709761",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:44:29Z",
+   "transaction_hash": "0d51e8346808c7ee72a00645290b5c3b70431b91e65514ee1253f876b5fa5d70",
+   "transaction": {
+    "hash": "0d51e8346808c7ee72a00645290b5c3b70431b91e65514ee1253f876b5fa5d70",
+    "ledger": 6418522,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkE=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACBkPl7L9DVNjJ8LYGH4/QK1QYsHtlDOpOeOxA28SgeKkw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000001"
+    }
+   ]
+  },
+  {
+   "id": "27567350668673025",
+   "paging_token": "27567350668673025",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:44:39Z",
+   "transaction_hash": "e77f873ec8bc5e56a65bb593397b958f3e615642e6964086632d238999a4136c",
+   "transaction": {
+    "hash": "e77f873ec8bc5e56a65bb593397b958f3e615642e6964086632d238999a4136c",
+    "ledger": 6418524,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkI=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACBrr3MyirCk/6vKknFXT25gjxzKk9YLonZzRcMPBxNilw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000002"
+    }
+   ]
+  },
+  {
+   "id": "27567354963693569",
+   "paging_token": "27567354963693569",
+   "transaction_successful": false,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:44:44Z",
+   "transaction_hash": "d1db070e34a9e1e8134eaa67d74fd64d3b69bbe2fe84495fd77003aa6791787d",
+   "transaction": {
+    "hash": "d1db070e34a9e1e8134eaa67d74fd64d3b69bbe2fe84495fd77003aa6791787d",
+    "ledger": 6418525,
+    "successful": false,
+    "fee_charged": "9296"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkI=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACBrr3MyirCk/6vKknFXT25gjxzKk9YLonZzRcMPBxNilw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": null
+  },
+  {
+   "id": "27567380733419521",
+   "paging_token": "27567380733419521",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:45:14Z",
+   "transaction_hash": "44c82b1d454989603fbc28ffcc49be5373eb42ae900fe80f2b8e1fa11bf91783",
+   "transaction": {
+    "hash": "44c82b1d454989603fbc28ffcc49be5373eb42ae900fe80f2b8e1fa11bf91783",
+    "ledger": 6418531,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000001"
+  },
+  {
+   "id": "27567397913255937",
+   "paging_token": "27567397913255937",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:45:34Z",
+   "transaction_hash": "e133576e7b7e8322a4d96b38cc8c9ffab1deff8f4dc20d0b364635a247785d2f",
+   "transaction": {
+    "hash": "e133576e7b7e8322a4d96b38cc8c9ffab1deff8f4dc20d0b364635a247785d2f",
+    "ledger": 6418535,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000002"
+  },
+  {
+   "id": "27567415093145601",
+   "paging_token": "27567415093145601",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:45:54Z",
+   "transaction_hash": "c1bb3d92b7f9b0aac1e32c5f70bd4b897b523a1f7749d6962946818294982739",
+   "transaction": {
+    "hash": "c1bb3d92b7f9b0aac1e32c5f70bd4b897b523a1f7749d6962946818294982739",
+    "ledger": 6418539,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000003"
+  },
+  {
+   "id": "27567423683039233",
+   "paging_token": "27567423683039233",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:46:04Z",
+   "transaction_hash": "047740dfa49454fbf1dae69a71c8a8c50668c80e0d1895ac311fd33415a94c4f",
+   "transaction": {
+    "hash": "047740dfa49454fbf1dae69a71c8a8c50668c80e0d1895ac311fd33415a94c4f",
+    "ledger": 6418541,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000004"
+  },
+  {
+   "id": "27567436567990273",
+   "paging_token": "27567436567990273",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:46:19Z",
+   "transaction_hash": "4ac06a591594ce1f9306fa79760640723a7b16ecc8d7ec9c61daa23c784dad99",
+   "transaction": {
+    "hash": "4ac06a591594ce1f9306fa79760640723a7b16ecc8d7ec9c61daa23c784dad99",
+    "ledger": 6418544,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000005"
+  },
+  {
+   "id": "27567458042863617",
+   "paging_token": "27567458042863617",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:46:44Z",
+   "transaction_hash": "db204f45806f6af0a38fc39257abdf310dbe426568d4ae5dda04961d6cd392c1",
+   "transaction": {
+    "hash": "db204f45806f6af0a38fc39257abdf310dbe426568d4ae5dda04961d6cd392c1",
+    "ledger": 6418549,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkY=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACAjEV3BeYIc2Z66wO/mTAD5GJ816Zh3wuq3nx/HlfxmNw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000006"
+    }
+   ]
+  },
+  {
+   "id": "27567475222757377",
+   "paging_token": "27567475222757377",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:47:04Z",
+   "transaction_hash": "ec2206cdc4e34a3fd33d7e85c0a2eca72805467d8b1efd7b3a9217739f8ca158",
+   "transaction": {
+    "hash": "ec2206cdc4e34a3fd33d7e85c0a2eca72805467d8b1efd7b3a9217739f8ca158",
+    "ledger": 6418553,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkc=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACBjEvQGribLaWzxElCXuEJ/Vxhz3Abq8y8AZ6xjLKm4vQ==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000007"
+    }
+   ]
+  },
+  {
+   "id": "27567492402642945",
+   "paging_token": "27567492402642945",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:47:24Z",
+   "transaction_hash": "980d32eacaa70b872786bbea6c3f0a1449bda4209edba40de9725c65df11c12d",
+   "transaction": {
+    "hash": "980d32eacaa70b872786bbea6c3f0a1449bda4209edba40de9725c65df11c12d",
+    "ledger": 6418557,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkg=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACCU4pnfUjwvcnBAIgrKXxD56k8MEP5h7yT4AxATCTQWiA==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000008"
+    }
+   ]
+  },
+  {
+   "id": "27567500992536577",
+   "paging_token": "27567500992536577",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:47:34Z",
+   "transaction_hash": "b9f908cc14ee0f3eea00f662abfd205f1e09601be57e77b69927bba390f70408",
+   "transaction": {
+    "hash": "b9f908cc14ee0f3eea00f662abfd205f1e09601be57e77b69927bba390f70408",
+    "ledger": 6418559,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkk=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACB/u0DmHfX+OFtUnlHMm1fKPZJF8mqAP8cHDKG+cI4Npw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000009"
+    }
+   ]
+  },
+  {
+   "id": "27567513877516289",
+   "paging_token": "27567513877516289",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:47:49Z",
+   "transaction_hash": "7645edf0cd2db9280f8e458dda72369ab713a4322299e32e494c8c340621d101",
+   "transaction": {
+    "hash": "7645edf0cd2db9280f8e458dda72369ab713a4322299e32e494c8c340621d101",
+    "ledger": 6418562,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQko=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACC09COjy6zpmfvF9tpxAeA+WfW4SlPPTCSFguFt1cEvDw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000010"
+    }
+   ]
+  },
+  {
+   "id": "27567956259004417",
+   "paging_token": "27567956259004417",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:56:24Z",
+   "transaction_hash": "409e37d3517bb4fb4688da795ca258979b61a3d5980046d474845fc6e628af82",
+   "transaction": {
+    "hash": "409e37d3517bb4fb4688da795ca258979b61a3d5980046d474845fc6e628af82",
+    "ledger": 6418665,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000001"
+  },
+  {
+   "id": "27567964848918529",
+   "paging_token": "27567964848918529",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:56:34Z",
+   "transaction_hash": "a09020ed457d4f77f413efd4ab1ed47c817d2d27281baffc1012837d334e93c6",
+   "transaction": {
+    "hash": "a09020ed457d4f77f413efd4ab1ed47c817d2d27281baffc1012837d334e93c6",
+    "ledger": 6418667,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000005"
+  },
+  {
+   "id": "27567973438861313",
+   "paging_token": "27567973438861313",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:56:44Z",
+   "transaction_hash": "9d0eef4c600b81791836b18da56624eca49fb9d959ce0631bd0b81d31291ee5c",
+   "transaction": {
+    "hash": "9d0eef4c600b81791836b18da56624eca49fb9d959ce0631bd0b81d31291ee5c",
+    "ledger": 6418669,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000002"
+  },
+  {
+   "id": "27567977733865473",
+   "paging_token": "27567977733865473",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:56:49Z",
+   "transaction_hash": "d93e3cdf5c7922965f44e3294f83c8a9acef2c6afccfc80cb5c49d17d91175d1",
+   "transaction": {
+    "hash": "d93e3cdf5c7922965f44e3294f83c8a9acef2c6afccfc80cb5c49d17d91175d1",
+    "ledger": 6418670,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000003"
+  },
+  {
+   "id": "27567986323763201",
+   "paging_token": "27567986323763201",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "payment",
+   "type_i": 1,
+   "created_at": "2026-12-24T12:56:59Z",
+   "transaction_hash": "40dfd5b1b87c0c21d8507bee595c8065ecb0e9eca3bd6fd0de6ef252cca85a26",
+   "transaction": {
+    "hash": "40dfd5b1b87c0c21d8507bee595c8065ecb0e9eca3bd6fd0de6ef252cca85a26",
+    "ledger": 6418672,
+    "successful": true,
+    "fee_charged": "100"
+   },
+   "asset_type": "native",
+   "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+   "amount": "0.1000004"
+  },
+  {
+   "id": "27567999208714241",
+   "paging_token": "27567999208714241",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:57:14Z",
+   "transaction_hash": "155c5d33cadfda31f00d8f4af72c6ba24b8addfccece1542f7775025a285f349",
+   "transaction": {
+    "hash": "155c5d33cadfda31f00d8f4af72c6ba24b8addfccece1542f7775025a285f349",
+    "ledger": 6418675,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkY=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACDOw109+zMiLosoDFHco/WvX4bdMqC5BY5CNVrM5er9sw==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000006"
+    }
+   ]
+  },
+  {
+   "id": "27568016388689921",
+   "paging_token": "27568016388689921",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:57:34Z",
+   "transaction_hash": "8e5fde8c5f4f005a5b40060c8d5976a7b4434ada91506baa3bac42d160fefa95",
+   "transaction": {
+    "hash": "8e5fde8c5f4f005a5b40060c8d5976a7b4434ada91506baa3bac42d160fefa95",
+    "ledger": 6418679,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQko=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACDwavFg70+4IzVrrQJ0srBQWLv3bFVSFXgu7CF+TlJc3g==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000010"
+    }
+   ]
+  },
+  {
+   "id": "27568059338227713",
+   "paging_token": "27568059338227713",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:58:24Z",
+   "transaction_hash": "5d3c7a4097e2c1eca934e683128c9c67d0762ed593b214deaa9a51d6b9b34b48",
+   "transaction": {
+    "hash": "5d3c7a4097e2c1eca934e683128c9c67d0762ed593b214deaa9a51d6b9b34b48",
+    "ledger": 6418689,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkc=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACBv8mgKyQx5ph5Sc3c6oKE2j0t/QMtm4khjQa3Qyr4W4Q==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000007"
+    }
+   ]
+  },
+  {
+   "id": "27568076518129665",
+   "paging_token": "27568076518129665",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:58:44Z",
+   "transaction_hash": "7487a5d07602ec5ca5c4b29ab8372dea7d688a9bec4299450ea89b12868f5e93",
+   "transaction": {
+    "hash": "7487a5d07602ec5ca5c4b29ab8372dea7d688a9bec4299450ea89b12868f5e93",
+    "ledger": 6418693,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkg=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACC0DiODap5byGRDuiN8TzpQVOP7WtYWvfdGpfBU0oRgqA==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000008"
+    }
+   ]
+  },
+  {
+   "id": "27568093697998849",
+   "paging_token": "27568093697998849",
+   "transaction_successful": true,
+   "source_account": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+   "type": "invoke_host_function",
+   "type_i": 24,
+   "created_at": "2026-12-24T12:59:04Z",
+   "transaction_hash": "6bcb641fa0c0f731f58ac32f0a93aa7430e7b166d6b3d9dee0fb0892c323aee3",
+   "transaction": {
+    "hash": "6bcb641fa0c0f731f58ac32f0a93aa7430e7b166d6b3d9dee0fb0892c323aee3",
+    "ledger": 6418697,
+    "successful": true,
+    "fee_charged": "45269"
+   },
+   "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+   "parameters": [
+    {
+     "value": "AAAAEgAAAAGV+IdcS40Ager1Dpdn6P4za4HRseUrI27Z8omKLG9ENQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAADwAAAANwYXkA",
+     "type": "Sym"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAF3G3jA6IXJtHwEM01VPukJidNIgHPdG5tmbR798F1Yc=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQ==",
+     "type": "Address"
+    },
+    {
+     "value": "AAAAEgAAAAAAAAAAiD2O/xGrdLc4onGt5++yQ5+9o4Rl6XKBWzaurjkQ1+0=",
+     "type": "Address"
+    },
+    {
+     "value": "AAAACgAAAAAAAAAAAAAAAAAPQkk=",
+     "type": "I128"
+    },
+    {
+     "value": "AAAADQAAACD0+p6uy+pmXRKXXXzHQ0HoPpPnnTERhr/dqq2SVviyQQ==",
+     "type": "Bytes"
+    }
+   ],
+   "address": "",
+   "salt": "",
+   "asset_balance_changes": [
+    {
+     "asset_type": "native",
+     "type": "transfer",
+     "from": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+     "to": "GCED3DX7CGVXJNZYUJY23Z7PWJBZ7PNDQRS6S4UBLM3K5LRZCDL63G6N",
+     "amount": "0.1000009"
+    }
+   ]
+  }
+ ]
+}

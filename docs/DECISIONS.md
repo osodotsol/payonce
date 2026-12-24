@@ -212,6 +212,16 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   library was right, and `expiry` would have accepted any error as proof of expiry. The security review
   found no key exposure. It noted that live reports hold signed transactions; accepted, see SECURITY.md.
 
+- **F-40 — The four M2b scripts passed on testnet (24 Dec, run by Samuel).** Evidence: `docs/proof/README.md`.
+  - `expiry`: an expired **Soroban** transaction is refused with `txTooLate`, as M0 saw for a classic one.
+  - `race-receipt`: the blocked duplicate landed as `invokeHostFunctionTrapped`, moved nothing and was charged
+    9296 stroops of a 55390 maximum. Horizon's fees equal what left the payer's balance.
+  - `crash-recovery`: 10 of 10 processes killed at the named point; every payment made exactly once.
+  - `proxy-faults`: 8 + 26 replies lost, 10 + 10 calls answered 503, 7 + 10 send replies falsified (classic + receipt); 10 of 10 payments made exactly once.
+  - In the first race both servers built the **same transaction** (same sequence number, same ledger), so
+    the network itself kept it to one payment. This confirms F-36. It also means that two servers with
+    separate stores in classic mode can look safe by luck.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).

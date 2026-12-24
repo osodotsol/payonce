@@ -30,7 +30,7 @@ Done when: State machine, rules R1–R8; unit tests for F01–F14 against a mock
 
 Everything in M1 ran against a fake network. The first testnet runs were in M2a.
 
-## [ ] M2 — Live on testnet (25 Dec) ← current
+## [x] M2 — Live on testnet (24 Dec)
 
 Done when: Classic and receipt modes pass against testnet; crash-recovery tests;
 fault-injecting proxy; CLI.
@@ -44,18 +44,15 @@ fault-injecting proxy; CLI.
 
 - [x] Samuel ran the three scripts on testnet: all PASS, every assumption held (`docs/proof/live/`)
 
-### [ ] M2b — Real faults, real crashes, CLI (24 Dec)
+### [x] M2b — Real faults, real crashes, CLI (24 Dec)
 
 - [x] Fault proxy with tests (`chaos/proxy/`)
 - [x] Crash worker: a real process, a SQLite file, a hard kill at five named points (`chaos/`)
 - [x] Four live scripts written and tested offline: `crash-recovery`, `race-receipt`, `expiry`, `proxy-faults` (F-35)
 - [x] CLI: `init`, `status`, `resume`, `deploy-receipt`; `chaos` and `audit` are stubs until M3
-- [ ] Samuel runs the four scripts; reports land in `docs/proof/live/`
-- [ ] Fix whatever breaks
+- [x] Samuel ran the four scripts on testnet: all PASS, nothing had to be fixed (`docs/proof/README.md`)
 
-M2 is ticked when those four pass: crash recovery has not been shown on testnet until then.
-
-## [ ] M3 — Chaos and audit (26 Dec)
+## [ ] M3 — Chaos and audit (26 Dec) ← current
 
 Done when: Chaos scenarios plus naive baseline; ledger audit; first proof report; add-on
 decision (D10).
