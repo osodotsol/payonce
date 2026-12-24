@@ -142,3 +142,8 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   (10 attempts of 60 ledgers by default), and holds up other payments from that payer meanwhile.
   (2) A landed receipt-mode payment is no longer confirmed without its receipt (R8); it stays
   open until the receipt can be read.
+- **F-28 — vitest 2.1.9 → 5.1.2, kept.** The trial took under 15 minutes and needed no code or
+  test changes: 322 tests, typecheck, lint and build pass. It cleared all 3 critical and
+  3 moderate advisories in F-08. `npm audit` and `npm audit --omit=dev` now both report 2 high:
+  `axios`, and `@stellar/stellar-sdk` for depending on it. Our import does not load `axios`
+  (F-08). npm's only fix is a downgrade to SDK 15.0.0, still rejected.
