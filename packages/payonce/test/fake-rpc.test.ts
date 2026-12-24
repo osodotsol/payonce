@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { RpcUnavailable, judgeNotFound } from "../src/client.js";
 import { intentKey } from "../src/key.js";
 import { buildClassicPayment, buildReceiptPayment, signTx, type SignedTx } from "../src/tx.js";
-import { FAKE_CONTRACT, FakeRpc, Killed } from "./support/fake-rpc.js";
+import { FAKE_CONTRACT, FakeRpc, Killed, NATIVE_SAC } from "./support/fake-rpc.js";
 
 const payer = Keypair.random();
 const to = Keypair.random().publicKey();
@@ -121,7 +121,7 @@ describe("FakeRpc", () => {
     rpc.advance();
     expect(await rpc.getTx(b.txHash)).toMatchObject({ status: "FAILED", resultCode: "invokeHostFunctionTrapped" });
     expect([rpc.landedCount(key), rpc.paidCount(key)]).toEqual([2, 1]);
-    expect(await rpc.readReceipt(payer.publicKey(), key)).toEqual({ to, amount: "5", ledger: 1001 });
+    expect(await rpc.readReceipt(payer.publicKey(), key)).toEqual({ token: NATIVE_SAC, to, amount: "5", ledger: 1001 });
     await expect(receiptTx(rpc)).rejects.toMatchObject({ contractError: 1 });
   });
 

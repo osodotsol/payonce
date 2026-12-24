@@ -240,7 +240,7 @@ describe.each(stores)("%s", (_name, make) => {
       txHash: "ef".repeat(32),
       ledger: 42,
       resultCode: "SUCCESS",
-      receipt: { to: "GPAYEE", amount: "10000000", ledger: 42 },
+      receipt: { token: "CTOKEN", to: "GPAYEE", amount: "10000000", ledger: 42 },
     };
     store.addEvidence(ev);
     expect(store.evidenceOf(intent.key)).toEqual([ev]);

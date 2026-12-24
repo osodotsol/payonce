@@ -28,7 +28,7 @@ about payments.
 - `pay(payer, token, to, amount, key)` requires the payer’s auth, refuses non-positive
   amounts (`BadAmount`), refuses a second payment for the same (payer, key) (`AlreadyPaid`)
   before transferring anything, then transfers via the token’s SAC and stores the receipt
-  with an extended TTL (about 31 days).
+  with an extended TTL (about 31 days). The receipt records the token, recipient, amount and ledger.
 - The receipt key is scoped per payer, so one payer cannot block another’s keys.
 - No admin, no upgrade function, no funds held by the contract.
 

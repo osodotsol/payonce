@@ -2,7 +2,7 @@ import { Asset, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBui
 import { describe, expect, it, vi } from "vitest";
 import { AccountNotFound, RpcClient, RpcUnavailable, judgeNotFound, type RpcServerLike } from "../src/client.js";
 import { intentKey } from "../src/key.js";
-import { FAKE_CONTRACT } from "./support/fake-rpc.js";
+import { FAKE_CONTRACT, NATIVE_SAC } from "./support/fake-rpc.js";
 
 const HASH = "ab".repeat(32);
 const KEY = intentKey("test", "k");
@@ -127,11 +127,21 @@ describe("RpcClient.readReceipt", () => {
 
   it("decodes a receipt", async () => {
     const retval = nativeToScVal(
+      { token: NATIVE_SAC, to: payer.publicKey(), amount: 10_000_000n, ledger: 77 },
+      { type: { token: ["symbol", "address"], to: ["symbol", "address"], amount: ["symbol", "i128"], ledger: ["symbol", "u32"] } },
+    );
+    const c = client({ simulateTransaction: vi.fn().mockResolvedValue(simulated(retval)) });
+    expect(await c.readReceipt(payer.publicKey(), KEY)).toEqual({ token: NATIVE_SAC, to: payer.publicKey(), amount: "10000000", ledger: 77 });
+  });
+
+  it("refuses a receipt without a token, from a contract deployed before F-24", async () => {
+    const retval = nativeToScVal(
       { to: payer.publicKey(), amount: 10_000_000n, ledger: 77 },
       { type: { to: ["symbol", "address"], amount: ["symbol", "i128"], ledger: ["symbol", "u32"] } },
     );
-    const c = client({ simulateTransaction: vi.fn().mockResolvedValue(simulated(retval)) });
-    expect(await c.readReceipt(payer.publicKey(), KEY)).toEqual({ to: payer.publicKey(), amount: "10000000", ledger: 77 });
+    const read = client({ simulateTransaction: vi.fn().mockResolvedValue(simulated(retval)) }).readReceipt(payer.publicKey(), KEY);
+    await expect(read).rejects.toThrow(/does not record the token/);
+    await expect(read).rejects.not.toThrow(RpcUnavailable);
   });
 
   it("returns null when the contract says there is none", async () => {

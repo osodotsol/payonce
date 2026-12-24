@@ -30,6 +30,7 @@ import {
   buildReceiptPayment,
   signTx,
   toUnits,
+  tokenContract,
   validatePayment,
   type SignedTx,
   type Signer,
@@ -558,7 +559,9 @@ class Engine implements PayOnce {
     mismatch: TransitionEvent,
     attemptResult?: AttemptResult,
   ): true {
-    const matches = receipt.to === view.intent.to && receipt.amount === view.intent.amount;
+    const { to, amount, asset } = view.intent;
+    const token = tokenContract(asset, this.o.networkPassphrase);
+    const matches = receipt.token === token && receipt.to === to && receipt.amount === amount;
     return this.finish(
       view,
       matches ? found : mismatch,

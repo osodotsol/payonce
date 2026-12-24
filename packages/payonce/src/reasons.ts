@@ -47,7 +47,7 @@ const REASONS: Record<string, string> = {
   "Error(Contract, #11)": "The asset issuer has not authorised one of the accounts to use this asset.",
   "Error(Contract, #13)": "The payer or the recipient has no trustline for this asset.",
   receiptMismatch:
-    "This key was already paid on-chain with a different recipient or amount. Check who else uses the same key.",
+    "This key was already paid on-chain with a different recipient, amount or asset. Check who else uses the same key.",
   outsideHistory:
     "The network no longer keeps records old enough to show whether this was paid. Check the payer's history before paying again.",
   tooManyAttempts: "Several attempts were made and none succeeded. Nothing was paid by them.",

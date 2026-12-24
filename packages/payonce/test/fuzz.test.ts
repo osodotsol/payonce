@@ -6,7 +6,8 @@ import type { PayOnce, Payment } from "../src/engine.js";
 import { State, isFinal, type Mode } from "../src/model.js";
 import type { Store } from "../src/store.js";
 import type { Fault } from "./support/fake-rpc.js";
-import { Proc, World, payment } from "./support/world.js";
+import { tokenContract } from "../src/tx.js";
+import { PAYEE, Proc, World, payment } from "./support/world.js";
 
 const RUNS = Number(process.env.FUZZ_RUNS ?? 200);
 const FIRST_SEED = Number(process.env.FUZZ_FROM ?? 1);
@@ -24,6 +25,8 @@ function random(seed: number): () => number {
 }
 
 const stats = { faults: 0, crashes: 0, attempts: 0, confirmed: 0, attention: 0 };
+/** Payments stopped because the key was already paid in another token (F-24). */
+let wrongToken = 0;
 
 async function run(mode: Mode, seed: number): Promise<void> {
   const rand = random(seed + (mode === "receipt" ? 1_000_000 : 0));
@@ -59,6 +62,11 @@ async function run(mode: Mode, seed: number): Promise<void> {
   // Classic workers share a store (one machine). Receipt-mode servers may each have their own.
   const stores: Store[] = mode === "receipt" && chance(0.6) ? [w.store, w.newStore()] : [w.store, w.store];
   const payments: Payment[] = Array.from({ length: PAYMENTS }, (_, i) => payment({ key: `k${i}`, amount: String(i + 1) }));
+  // Sometimes the second server wrongly asks for k0 in another asset (F-24). Chosen from the seed,
+  // not from rand(), so that older seeds still replay the same schedule.
+  const split = stores[0] !== stores[1] && seed % 4 === 1;
+  const paymentsOf = (store: Store): Payment[] =>
+    split && store === stores[1] ? payments.map((p, i) => (i === 0 ? { ...p, asset: `USDC:${PAYEE}` } : p)) : payments;
 
   const start = (store: Store): [PayOnce, Proc] => {
     const proc = new Proc();
@@ -73,7 +81,7 @@ async function run(mode: Mode, seed: number): Promise<void> {
       const [engine, proc] = start(store);
       try {
         await engine.resume();
-        await engine.payBatch(payments, { concurrency: pick([1, 2, 4]) });
+        await engine.payBatch(paymentsOf(store), { concurrency: pick([1, 2, 4]) });
       } catch (e) {
         if (!proc.dead) throw e;
       }
@@ -101,13 +109,19 @@ async function run(mode: Mode, seed: number): Promise<void> {
       if (result.state === State.CONFIRMED) {
         stats.confirmed++;
         expect(paid, `${p.key} is CONFIRMED but landed ${paid} times`).toBe(1);
+        if (mode === "receipt") {
+          const asset = store.get(w.keyOf(p.key))?.asset as string;
+          expect(result.evidence?.receipt?.token, `${p.key} is CONFIRMED in the wrong token`).toBe(tokenContract(asset, w.passphrase));
+        }
       } else {
         stats.attention++;
         // A stop may sit beside a payment only if it says it cannot know, or if a server with
         // its own store paid after this one had stopped.
         const receipt = mode === "receipt" ? await w.rpc.readReceipt(w.payer, w.keyOf(p.key)) : null;
         const paidLater = new Set(stores).size > 1 && receipt && receipt.ledger > (result.evidence?.ledger ?? 0);
-        if (result.evidence?.resultCode !== "outsideHistory" && !paidLater) {
+        const mismatch = split && p.key === "k0" && result.evidence?.resultCode === "receiptMismatch";
+        if (mismatch) wrongToken++;
+        if (result.evidence?.resultCode !== "outsideHistory" && !paidLater && !mismatch) {
           expect(paid, `${p.key} was paid but needs attention`).toBe(0);
         }
       }
@@ -122,6 +136,7 @@ describe("invariant fuzz", () => {
     if (replay && replay[0] !== mode) continue;
     it(`${mode}: every key lands at most once and every intent is final, ${RUNS} seeded runs`, async () => {
       Object.assign(stats, { faults: 0, crashes: 0, attempts: 0, confirmed: 0, attention: 0 });
+      wrongToken = 0;
       const seeds = replay ? [Number(replay[1])] : Array.from({ length: RUNS }, (_, i) => FIRST_SEED + i);
       const failures: string[] = [];
       for (const seed of seeds) {
@@ -131,10 +146,11 @@ describe("invariant fuzz", () => {
           failures.push(`FUZZ_SEED=${mode}:${seed}  ${(e as Error).message.split("\n")[0]}`);
         }
       }
-      console.log(`fuzz ${mode}: ${seeds.length} runs`, JSON.stringify(stats));
+      console.log(`fuzz ${mode}: ${seeds.length} runs`, JSON.stringify({ ...stats, wrongToken }));
       expect(failures, failures.join("\n")).toEqual([]);
       // Guard against a harness that quietly stops testing anything.
       if (seeds.length >= 100) for (const count of Object.values(stats)) expect(count).toBeGreaterThan(10);
+      if (seeds.length >= 100 && mode === "receipt") expect(wrongToken).toBeGreaterThan(10);
     }, 120_000);
   }
 });

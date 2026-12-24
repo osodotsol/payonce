@@ -19,6 +19,7 @@ pub enum DataKey {
 #[contracttype]
 #[derive(Clone)]
 pub struct Receipt {
+    pub token: Address,
     pub to: Address,
     pub amount: i128,
     pub ledger: u32,
@@ -51,7 +52,7 @@ impl ReceiptContract {
             return Err(Error::AlreadyPaid);
         }
         token::TokenClient::new(&env, &token).transfer(&payer, &to, &amount);
-        let r = Receipt { to, amount, ledger: env.ledger().sequence() };
+        let r = Receipt { token, to, amount, ledger: env.ledger().sequence() };
         env.storage().persistent().set(&k, &r);
         env.storage().persistent().extend_ttl(&k, TTL_THRESHOLD, TTL_EXTEND);
         Ok(())

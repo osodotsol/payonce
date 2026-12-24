@@ -207,8 +207,10 @@ export class RpcClient implements StellarClient, TxSource {
     }
     const value: unknown = scValToNative(sim.result.retval);
     if (value === null || value === undefined) return null;
-    const { to, amount, ledger } = value as { to: string; amount: bigint; ledger: number };
-    return { to, amount: amount.toString(), ledger };
+    const { token, to, amount, ledger } = value as { token?: string; to: string; amount: bigint; ledger: number };
+    // Contracts deployed before F-24 leave the token out. Not an outage, so do not retry it.
+    if (!token) throw new Error(`receipt contract ${this.receiptContract} does not record the token; deploy the current one`);
+    return { token, to, amount: amount.toString(), ledger };
   }
 
   async accountSequence(account: string): Promise<string> {

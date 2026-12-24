@@ -74,8 +74,10 @@ export interface Attempt {
   result?: AttemptResult;
 }
 
-/** The on-chain receipt returned by the receipt contract: { to, amount, ledger }. */
+/** The on-chain receipt returned by the receipt contract: { token, to, amount, ledger }. */
 export interface ReceiptData {
+  /** Contract address (C...) of the token that was paid. */
+  token: string;
   to: string;
   /** Smallest units, integer string. */
   amount: string;

@@ -29,7 +29,7 @@ non-goals".
 - `contracts/receipt/src/test.rs`: pays once per key; second pay returns `AlreadyPaid` and
   moves no money; `BadAmount` for 0 and negative; pay without the payer’s auth fails; the
   same key under a different payer is independent; different keys under the same payer are
-  both paid; `receipt()` returns `{to, amount, ledger}`.
+  both paid; `receipt()` returns `{token, to, amount, ledger}`.
 - `bench/`: `spike-sqlite.mjs`, `spike-ledgerbounds.mjs` (results in `docs/proof/`).
 
 ## Commands

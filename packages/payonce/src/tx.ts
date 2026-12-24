@@ -112,6 +112,11 @@ function parseAsset(asset: string): Asset {
   return new Asset(code, issuer);
 }
 
+/** The token contract (SAC) behind an asset, which is what a receipt records. */
+export function tokenContract(asset: string, networkPassphrase: string): string {
+  return parseAsset(asset).contractId(networkPassphrase);
+}
+
 /**
  * Check a payment before anything is saved, simulated or signed. Contracts can only be paid
  * in receipt mode; classic payments go to accounts.
@@ -191,10 +196,10 @@ export async function buildReceiptPayment(
   ctx: BuildContext,
   source: Pick<TxSource, "simulate">,
 ): Promise<BuiltTx> {
-  const { asset, amount } = validatePayment(params, "receipt");
+  const { amount } = validatePayment(params, "receipt");
   if (!StrKey.isValidContract(params.receiptContract)) throw new InvalidPayment("receiptContract must be a contract address (C...)");
   if (!(params.key instanceof Uint8Array) || params.key.length !== 32) throw new InvalidPayment("key must be 32 bytes");
-  const token = asset.contractId(ctx.networkPassphrase);
+  const token = tokenContract(params.asset, ctx.networkPassphrase);
   const maxLedger = maxLedgerFor(ctx);
 
   const call = new Contract(params.receiptContract).call(

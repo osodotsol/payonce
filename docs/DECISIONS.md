@@ -95,16 +95,18 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - **F-16 — `Attempt.submittedAt` is optional and `Evidence.txHash` can be null.** An attempt is
   saved before it is submitted (R2). When a receipt settles a payment, the hash of the
   transaction that paid is not known, and naming our own failed one would mislead.
-- **F-17 — Four rows added to the transition table (open for Samuel).** PLAN's rules need them
+- **F-17 — Four rows added to the transition table (proposed for PLAN).** PLAN's rules need them
   but its table lacks them. PLAN's 12 rows are unchanged; the additions are kept apart in
   `ADDED_TRANSITIONS`.
 
-  | From | Event | To | Needed by |
-  | --- | --- | --- | --- |
-  | INTENT_SAVED | receipt exists | CONFIRMED | R6, F11: another server already paid the key |
-  | SENT | lookup outside history, receipt exists | CONFIRMED | R6, F13 |
-  | INTENT_SAVED | cannot be paid, found before sending | NEEDS_ATTENTION | R7, F12 |
-  | PROVEN_DEAD | no new attempt can succeed | NEEDS_ATTENTION | R7, F12 |
+  **Status: proposed for PLAN.** The event names in brackets are the ones in `transitions.ts`.
+
+  | From | Event | To | Why | Rule / failure state |
+  | --- | --- | --- | --- | --- |
+  | INTENT_SAVED | receipt exists, found before building (`RECEIPT_FOUND`) | CONFIRMED | Another server already paid this key. PLAN allows this only from PROVEN_DEAD, but R6 reads the receipt before the first attempt too | R6, F11 |
+  | SENT | lookup outside the history window, receipt exists (`RECEIPT_FOUND`) | CONFIRMED | PLAN covers only the "no receipt" half of F13; the receipt proves the payment | R6, F13 |
+  | INTENT_SAVED | cannot be paid, found before sending (`BLOCKED_BEFORE_SEND`) | NEEDS_ATTENTION | A missing payer account, a refused simulation or a receipt for a different payment is known before anything is sent, so there is no lookup to wait for | R7, F12 |
+  | PROVEN_DEAD | no new attempt can succeed (`BLOCKED_BEFORE_SEND`) | NEEDS_ATTENTION | The last attempt is dead and the next one is refused, or `maxAttempts` is reached | R7, F12 |
 
 - **F-18 — `pay()` on a stored key never sends, even if the payment is still open.** It waits
   while a live worker is on it, then returns the stored state. After a crash, `resume()` is what
@@ -128,7 +130,7 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   reader to check the receipt first.
 - **F-24 — The receipt does not record the token.** It holds `{to, amount, ledger}`, so two servers
   using one key for the same recipient and amount in different assets would look like one payment.
-  Fixing it means changing the contract (open for Samuel).
+  Fixing it means changing the contract. **Fixed in M2a, approved by Samuel: see F-31.**
 - **F-25 — `node:sqlite` is loaded with `process.getBuiltinModule`.** vitest 2 strips the `node:`
   prefix and then cannot find the module. Still needed after F-28: vitest 5 loads a plain import, but
   tsup rewrites `node:sqlite` to `sqlite` in the build.
@@ -163,3 +165,15 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   altogether, which also reads as "0 vulnerabilities". The entry was set to 1.23.0 with its published
   integrity hash and checked with `npm ci` and `npm ls axios`. The override covers this repo only,
   not apps that install the package (README, "Known advisories").
+- **F-31 — The receipt now records the token (deviation from PLAN, fixes F-24).** The contract stores
+  `{ token, to, amount, ledger }`; PLAN has `{ to, amount, ledger }`. The engine confirms from a receipt
+  only if token, recipient and amount all match; otherwise it stops with `receiptMismatch`. A key is
+  still paid in one token only: the token is not part of the receipt's storage key. New testnet
+  contract `CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU`, deploy tx
+  `8e2cc794e7417fa404935065803d65f828cc687775db544a16b0e0a7a8ed807f`, wasm hash
+  `90f71f4c76a7a80a3f3a1544300674d44253fe0863220808b3fb257c99e92dd3`, 2,564,809 stroops charged in all.
+  Evidence: `docs/proof/receipt-contract-token.md`. The library refuses to read receipts from older
+  contracts, which lack the token.
+- **F-32 — The wasm upload fee is now measured (completes F-03).** 2,549,994 stroops, about 0.255 XLM,
+  once per wasm. It is by far the largest part of a first deploy, so the mainnet budget (D3) must
+  include it. Evidence: `docs/proof/receipt-contract-token.md`.

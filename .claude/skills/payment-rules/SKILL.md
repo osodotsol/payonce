@@ -82,7 +82,8 @@ canonical states are the transition table’s: SENT and PROVEN_DEAD.
 - `pay(payer, token, to, amount, key) -> Result<(), Error>`: requires the payer’s auth,
   refuses if a receipt exists (`AlreadyPaid`, #1), transfers through the token’s SAC,
   stores the receipt and extends its TTL (about 31 days).
-- `receipt(payer, key) -> Option<Receipt>`: `{ to, amount, ledger }`.
+- `receipt(payer, key) -> Option<Receipt>`: `{ token, to, amount, ledger }` (token added in F-31).
+  A receipt settles a payment only if token, recipient and amount all match.
 - Errors: `AlreadyPaid = 1`, `BadAmount = 2`. `amount <= 0` returns `BadAmount`.
 - A blocked duplicate (tx B) still pays a network fee and moves no funds.
 

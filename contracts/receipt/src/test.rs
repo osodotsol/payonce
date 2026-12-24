@@ -125,13 +125,36 @@ fn different_keys_under_same_payer_are_both_paid() {
 }
 
 #[test]
-fn receipt_returns_to_amount_and_ledger() {
+fn receipt_returns_token_to_amount_and_ledger() {
     let s = setup();
     let k = key(&s.env, 9);
     assert!(s.client.receipt(&s.payer, &k).is_none());
     s.client.pay(&s.payer, &s.token.address, &s.payee, &AMOUNT, &k);
     let r = s.client.receipt(&s.payer, &k).unwrap();
+    assert_eq!(r.token, s.token.address);
     assert_eq!(r.to, s.payee);
     assert_eq!(r.amount, AMOUNT);
     assert_eq!(r.ledger, s.env.ledger().sequence());
+}
+
+#[test]
+fn receipt_tells_tokens_apart_and_a_key_is_paid_in_one_token_only() {
+    let s = setup();
+    let other_addr = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
+    let other = TokenClient::new(&s.env, &other_addr);
+    StellarAssetClient::new(&s.env, &other_addr).mint(&s.payer, &AMOUNT);
+    let k1 = key(&s.env, 10);
+    let k2 = key(&s.env, 11);
+
+    s.client.pay(&s.payer, &s.token.address, &s.payee, &AMOUNT, &k1);
+    // Same payer, recipient, amount and key, but another token: still refused.
+    assert_eq!(
+        s.client.try_pay(&s.payer, &other_addr, &s.payee, &AMOUNT, &k1),
+        Err(Ok(Error::AlreadyPaid))
+    );
+    assert_eq!(other.balance(&s.payee), 0);
+    assert_eq!(s.client.receipt(&s.payer, &k1).unwrap().token, s.token.address);
+
+    s.client.pay(&s.payer, &other_addr, &s.payee, &AMOUNT, &k2);
+    assert_eq!(s.client.receipt(&s.payer, &k2).unwrap().token, other_addr);
 }

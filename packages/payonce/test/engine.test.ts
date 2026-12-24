@@ -8,7 +8,7 @@ import { State } from "../src/model.js";
 import { SqliteStore } from "../src/sqlite-store.js";
 import { KeyConflict } from "../src/store.js";
 import { InvalidPayment } from "../src/tx.js";
-import { FAKE_CONTRACT, FakeRpc, Killed } from "./support/fake-rpc.js";
+import { FAKE_CONTRACT, FakeRpc, Killed, NATIVE_SAC } from "./support/fake-rpc.js";
 import { PAYEE, Proc, STORES, World, payment } from "./support/world.js";
 
 const lost = { kind: "timeout", delivered: false } as const;
@@ -211,7 +211,7 @@ describe.each(STORES)("failure states on %s", (kind) => {
     const [item] = await w.start().resume();
     expect(item?.result).toMatchObject(
       mode === "receipt"
-        ? { ...CONFIRMED, evidence: { resultCode: "receiptFound", receipt: { to: PAYEE, amount: "10000000", ledger: 1001 } } }
+        ? { ...CONFIRMED, evidence: { resultCode: "receiptFound", receipt: { token: NATIVE_SAC, to: PAYEE, amount: "10000000", ledger: 1001 } } }
         : { state: State.NEEDS_ATTENTION, evidence: { resultCode: "outsideHistory" }, reason: expect.stringMatching(/before paying again/) },
     );
     expect([w.paid(), w.sent()]).toEqual([1, 1]);
@@ -370,6 +370,18 @@ describe.each(STORES)("rules on %s", (kind) => {
     expect(w.paid()).toBe(1);
   });
 
+  it("R6: a receipt for another token is not our payment, even with the same recipient and amount (F-24)", async () => {
+    const w = world("receipt");
+    const usdc = payment({ asset: `USDC:${PAYEE}` });
+    await w.start(undefined, { store: w.newStore() }).pay(usdc);
+    expect(await w.start().pay(payment())).toMatchObject({
+      state: State.NEEDS_ATTENTION, evidence: { resultCode: "receiptMismatch" }, reason: expect.stringMatching(/different recipient, amount or asset/),
+    });
+    // A server asking for the token that was paid does recognise it.
+    expect(await w.start(undefined, { store: w.newStore() }).pay(usdc)).toMatchObject(CONFIRMED);
+    expect(w.paid()).toBe(1);
+  });
+
   it("F-10: a trapped pay reads the receipt: found confirms, missing tries again", async () => {
     const paid = world("receipt");
     const other = paid.start(undefined, { store: paid.newStore() });
@@ -467,7 +479,7 @@ describe.each(STORES)("rules on %s", (kind) => {
       txHash: w.store.attemptsOf(w.keyOf())[0]?.txHash,
       ledger: 1001,
       resultCode: "txSuccess",
-      ...(mode === "receipt" && { receipt: { to: PAYEE, amount: "10000000", ledger: 1001 } }),
+      ...(mode === "receipt" && { receipt: { token: NATIVE_SAC, to: PAYEE, amount: "10000000", ledger: 1001 } }),
     });
     const bad = world(mode);
     bad.rpc.failNextLanding("opBadAuth");

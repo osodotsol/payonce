@@ -263,7 +263,7 @@ export class FakeRpc implements StellarClient, TxSource {
     const id = pay && `${pay.payer}:${pay.key}`;
     let failure = this.landingFailures.shift();
     if (id && this.receipts.has(id)) failure ??= "invokeHostFunctionTrapped";
-    if (!failure && pay && id) this.receipts.set(id, { to: pay.to, amount: pay.amount, ledger: this.ledger });
+    if (!failure && pay && id) this.receipts.set(id, { token: pay.token, to: pay.to, amount: pay.amount, ledger: this.ledger });
 
     this.landed.set(hash, {
       hash,
@@ -280,12 +280,13 @@ export class FakeRpc implements StellarClient, TxSource {
 }
 
 /** The arguments of a receipt-contract `pay` call, or null for any other transaction. */
-function receiptCall(tx: Transaction): { payer: string; to: string; amount: string; key: string } | null {
+function receiptCall(tx: Transaction): { payer: string; token: string; to: string; amount: string; key: string } | null {
   const op = tx.operations[0];
   if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") return null;
-  const [payer, , to, amount, key] = op.func.value.args.map((a) => scValToNative(a) as unknown);
+  const [payer, token, to, amount, key] = op.func.value.args.map((a) => scValToNative(a) as unknown);
   return {
     payer: payer as string,
+    token: token as string,
     to: to as string,
     amount: String(amount),
     key: keyToHex(key as Uint8Array),
