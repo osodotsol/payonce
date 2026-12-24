@@ -12,11 +12,11 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 
 | Path | What it is |
 | --- | --- |
-| `packages/payonce/` | The library: model, transitions, key, store, stellar helpers (M0); state machine + API later |
+| `packages/payonce/` | The library: model, transitions, key, store, stellar helpers ; state machine and API; CLI in `src/cli/` |
 | `contracts/receipt/` | Soroban receipt contract `pay` / `receipt` + Rust tests |
 | `bench/` | Feasibility spike scripts (sqlite, ledgerbounds) |
 | `scripts/live/` | Live testnet smoke scripts. **Samuel runs these, not the agent**; reports go to `docs/proof/live/` |
-| `chaos/` | Placeholder until M3: fault proxy, chaos scenarios, ledger audit |
+| `chaos/` | Fault proxy, crash points and the crash worker process (M2b); chaos run and ledger audit in M3 |
 | `apps/site/` | Placeholder until M4: landing, docs, Lab, Explorer |
 | `apps/console/` | Placeholder until M4: payout console example |
 | `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md`, `proof/` (reports + hashes) |

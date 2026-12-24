@@ -14,6 +14,10 @@ about payments.
 - `.claude/settings.json` denies reading `.env` and `.env.*`; `.gitignore` excludes them
   except `.env.example` (variable names only).
 
+- The CLI reads the key from `PAYONCE_SECRET` only. It refuses arguments and config files that contain
+  a secret key, refuses mainnet, and asks the RPC server for its network before it signs.
+- `chaos/crash-worker.mjs` gets the key through its environment, like the live scripts that start it.
+
 ## Data
 
 - The store holds public payment data: addresses, amounts, transaction hashes and signed

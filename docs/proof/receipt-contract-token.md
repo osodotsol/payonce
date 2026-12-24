@@ -27,4 +27,5 @@ stellar contract deploy --wasm target/wasm32v1-none/release/receipt.wasm --sourc
 Each charged figure includes the inclusion fee of 100. The total is about 0.256 XLM. The upload fee
 was missing from `testnet-costs.md`, because that wasm was already installed (F-03).
 
-No `pay` has been made on this contract yet. `scripts/live/smoke-receipt.mjs` makes the first one.
+The first `pay` on this contract was made by `scripts/live/smoke-receipt.mjs` on 24 Dec
+(`live/smoke-receipt-2026-12-24T11-25-09-126Z.json`).

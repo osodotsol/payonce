@@ -185,8 +185,38 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   nothing about the network. While building them, read-only calls to testnet (no key, nothing signed)
   gave `null` from `readReceipt` for an unknown key and an `accountSequence` equal to Horizon's.
 
+- **F-34 — The M2a smoke scripts passed on testnet (24 Dec, run by Samuel).** Every assumption in F-33 held:
+  ledger bounds survive `assembleTransaction`, the receipt has the expected shape, a failed payment
+  decodes to `paymentNoDestination`, a repeated `pay` is refused in simulation with
+  `Error(Contract, #1)`, and `BASE_FEE` is accepted. Evidence: `docs/proof/live/`.
+- **F-35 — Real faults and crashes: four live scripts, not yet run.** `crash-recovery`, `race-receipt`,
+  `expiry` and `proxy-faults` count payments on Horizon by recipient, amount (different for every
+  payment in a run) and, in receipt mode, the payment key, which Horizon lists. The reader was checked
+  against the M2a payments. The M2b brief says five live scripts but describes these four.
+- **F-36 — An ordinary race between two servers often never reaches the contract.** Both read the same
+  sequence number, so they may build the same transaction, or two that the network cannot both take.
+  Then no blocked duplicate lands and no fee is charged for one. The contract's protection is needed
+  when the sequence numbers differ. `race-receipt` therefore races twice, the second time with server B
+  on the next number, so that both transactions are valid.
+- **F-37 — A crashed worker's payment waits for its lock.** The payer lock and the payment lock last
+  `lockTtlMs` (default 120 s), so `resume()` right after a crash can wait that long. The crash script
+  uses 10 s. Safe either way: a worker that lost its lock can no longer change the payment.
+- **F-38 — CLI choices.** Config holds `network`, `rpcUrl`, `mode`, `receiptContract`, `store` and
+  `namespace`. Mainnet is refused by argument, by config and by asking the RPC server. `status` needs
+  no key. `resume` exits 1 unless every payment ends CONFIRMED. `deploy-receipt` derives the contract's
+  address from the deployer and the wasm hash, so repeating it cannot create a second contract.
+  Checked on testnet, except the upload step: `docs/proof/cli-deploy-receipt.md`.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).
 - Four transition rows are proposed for PLAN (F-17).
 - `scripts/live/` is not in PLAN's folder list. It holds hand-run checks, kept apart from `chaos/` (M3).
+
+## M2b deviations from PLAN
+
+- The fault proxy is in `chaos/` as planned, but arrives in M2 (PLAN's build order says M3, its milestone
+  table says M2).
+- PLAN's CLI list has `init`, `deploy-receipt`, `chaos` and `audit`. `status` and `resume` are added.
+  `chaos` and `audit` are stubs until M3.
+- Crash recovery covers one more point than the brief: before the intent is saved, which is F07 itself.

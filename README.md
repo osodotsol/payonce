@@ -7,21 +7,24 @@ two servers retrying at the same time. Every payment gets an on-chain receipt.
 Spec: [docs/PLAN.md](docs/PLAN.md) · Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md) ·
 Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Proof: [docs/proof/](docs/proof/)
 
-## Status (M1 — Core library)
+## Status (M2 — Live on testnet, in progress)
 
 | Part | State | Where |
 | --- | --- | --- |
-| Receipt contract (`pay`, `receipt`) | **Built, tested, on testnet** | `contracts/receipt/` |
-| Library: `pay()`, `payBatch()`, `resume()`, `status()`, SQLite store, Stellar client, mainnet guard and spend cap | **Built, tested against a fake network only** (testnet in M2) | `packages/payonce/` |
-| Live testnet smoke scripts | **Written, not yet run** | `scripts/live/` |
-| Feasibility spikes (23 Dec: 5/5; 24 Dec: sqlite, ledger bounds) | **Done** | `docs/proof/` |
-| CLI, fault proxy, chaos scenarios, ledger audit | Not built (M2–M3) | `chaos/` |
+| Receipt contract (`pay`, `receipt`) | **Live on testnet** | `contracts/receipt/`, [record](docs/proof/receipt-contract-token.md) |
+| Library: `pay()`, `payBatch()`, `resume()`, `status()`, Stellar client | **Live on testnet** for single payments in classic and receipt mode and for a payment that fails; `payBatch()` and `resume()` tested offline only | `packages/payonce/`, [runs](docs/proof/README.md) |
+| SQLite store, mainnet guard, spend cap | **Built**, tested offline only | `packages/payonce/` |
+| Crash recovery, two-process race, expiry and fault-proxy scripts | **Written**, tested offline; not run on testnet yet | `scripts/live/`, `chaos/` |
+| CLI: `init`, `deploy-receipt` | **Live on testnet** ([record](docs/proof/cli-deploy-receipt.md)) | `packages/payonce/src/cli/` |
+| CLI: `status`, `resume` | **Built**, tested offline only | `packages/payonce/src/cli/` |
+| CLI: `chaos`, `audit` | Not built (M3); they print so and exit 2 | — |
+| In-memory store, fake ledger | **Sample**: for tests and local use, nothing durable | `packages/payonce/` |
+| Chaos run, naive baseline, ledger audit | Not built (M3) | `chaos/` |
 | Payout console, site (landing, docs, Lab, Explorer) | Not built (M4) | `apps/console/`, `apps/site/` |
 | Mainnet proof run, npm publish, Vercel deploy | Not built (M5, needs approval) | — |
 
-**What is live:** the receipt contract on Stellar testnet (contract ID and hashes in
-`docs/proof/`). **What is sample:** the in-memory store (tests only). **What is not built:**
-everything marked M2–M5 above.
+"Live on testnet" means a run on the real network is recorded in
+[docs/proof/](docs/proof/README.md), which lists what each script proves.
 
 Testnet only. No invented numbers: every figure in this repo comes from a file in
 `docs/proof/`.
@@ -38,6 +41,20 @@ npm ignores a dependency's overrides, so an app that installs `payonce` still ge
 the audit warning. The library does not load it: only the SDK's `/axios` entry points do, and
 PayOnce imports the default entry, which uses `feaxios` (F-08, F-30). To clear the warning, add the
 same override to your own `package.json`.
+
+## Command line
+
+Not on npm yet. After `npm run build`, run it as `node packages/payonce/dist/cli.js`:
+
+```text
+payonce init                               check the RPC server, write payonce.config.json
+payonce status <key>                       show one payment; needs no secret key
+payonce resume                             finish every open payment
+payonce deploy-receipt --network testnet   put the receipt contract on testnet
+```
+
+`resume` and `deploy-receipt` read the secret key from `PAYONCE_SECRET` only. It is never written.
+Mainnet is refused.
 
 ## Develop
 

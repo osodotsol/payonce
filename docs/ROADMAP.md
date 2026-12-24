@@ -28,7 +28,7 @@ Done when: State machine, rules R1–R8; unit tests for F01–F14 against a mock
 - [x] A named test for each of F01–F14 and R1–R8, on both stores (`test/engine.test.ts`)
 - [x] Invariant fuzz: 200 seeded runs per mode (`test/fuzz.test.ts`)
 
-Everything in M1 ran against a fake network. Nothing here has run on testnet yet.
+Everything in M1 ran against a fake network. The first testnet runs were in M2a.
 
 ## [ ] M2 — Live on testnet (25 Dec) ← current
 
@@ -42,11 +42,18 @@ fault-injecting proxy; CLI.
 - [x] F-17 transition rows written up as proposed for PLAN
 - [x] Live smoke scripts written and tested on the fake ledger (F-33)
 
-### [ ] Next
+- [x] Samuel ran the three scripts on testnet: all PASS, every assumption held (`docs/proof/live/`)
 
-- [ ] Samuel runs the three live scripts; reports land in `docs/proof/live/`
-- [ ] Fix whatever assumption breaks
-- [ ] Crash recovery with real process kills, fault proxy, CLI
+### [ ] M2b — Real faults, real crashes, CLI (24 Dec)
+
+- [x] Fault proxy with tests (`chaos/proxy/`)
+- [x] Crash worker: a real process, a SQLite file, a hard kill at five named points (`chaos/`)
+- [x] Four live scripts written and tested offline: `crash-recovery`, `race-receipt`, `expiry`, `proxy-faults` (F-35)
+- [x] CLI: `init`, `status`, `resume`, `deploy-receipt`; `chaos` and `audit` are stubs until M3
+- [ ] Samuel runs the four scripts; reports land in `docs/proof/live/`
+- [ ] Fix whatever breaks
+
+M2 is ticked when those four pass: crash recovery has not been shown on testnet until then.
 
 ## [ ] M3 — Chaos and audit (26 Dec)
 
