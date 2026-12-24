@@ -62,6 +62,8 @@ decision (D10).
 - [x] Naive baseline, shown by test to double-pay (F-42)
 - [x] Chaos run: seven scenarios, three senders, generated report; `payonce chaos` (F-43)
 - [x] `npm run demo`
+- [x] Library fix from the S5a dry run: a busy store no longer ends `pay()` (F-47)
+- [x] Gate, 24 Dec: 514 TypeScript and 9 Rust tests, `npm test` three times in a row; both reviews, all findings fixed (F-46)
 - [x] D10 written up; Samuel decides (`docs/DECISIONS.md`)
 - [ ] Samuel runs the chaos set and the demo on testnet; first proof report in `docs/proof/reports/`
 - [ ] README headline copied from that report (`node scripts/readme-headline.mjs <report.json>`)
