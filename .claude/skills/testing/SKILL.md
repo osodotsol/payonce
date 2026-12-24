@@ -19,11 +19,13 @@ non-goals".
 | Ledger audit | An independent script that reads Horizon and counts payments per recipient and key; it doesn’t trust PayOnce’s own store | Testnet |
 | Naive baseline | The same faults with naive retry code, showing that double payments really happen | Testnet |
 
-## What exists today (M0)
+## What exists today (M1)
 
 - `packages/payonce/test/`: `transitions.test.ts` (table-driven: every row allowed, every
   other pair rejected, final states never leave), `key.test.ts`, `store.test.ts`
   (including `KeyConflict` for duplicate key with different params, R1), `stellar.test.ts`.
+- M1 added `client`, `tx`, `fake-rpc`, `engine` (every F01–F14 and R1–R8 by name, on both
+  stores) and `fuzz` tests. Replay a fuzz failure with `$env:FUZZ_SEED = "classic:12"`.
 - `contracts/receipt/src/test.rs`: pays once per key; second pay returns `AlreadyPaid` and
   moves no money; `BadAmount` for 0 and negative; pay without the payer’s auth fails; the
   same key under a different payer is independent; different keys under the same payer are

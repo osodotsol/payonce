@@ -3,7 +3,7 @@
 Milestones copied from `docs/PLAN.md` → "Milestones and schedule". Dates are WAT.
 Feature freeze: 28 Dec 2026, 12:00. Submit by 28 Dec 2026, 21:00 (official deadline 29 Dec, 21:00).
 
-## [ ] M0 — Setup (24 Dec, morning) ← current
+## [x] M0 — Setup (24 Dec, morning)
 
 Done when: Monorepo, CLAUDE.md, skills and permissions; contract from the spike with Rust
 tests; library foundations; SQLite and ledger-bounds spikes; CI green (the CI file exists;
@@ -16,13 +16,21 @@ it will run once a remote exists).
 - [x] CLAUDE.md, AGENTS.md, SECURITY.md, `.claude/settings.json`, skills, agents
 - [x] ROADMAP, DECISIONS, README stub, `.gitignore`, `.env.example`, CI workflow
 - [x] Testnet cost of deploy and one receipt `pay` recorded in `docs/proof/`
-- [ ] `/milestone-gate` run and checked off
+- [x] Gate: checked together with M1 on 24 Dec (it had not been run for M0)
 
-## [ ] M1 — Core library (24 Dec, afternoon to night)
+## [x] M1 — Core library (24 Dec, afternoon to night)
 
 Done when: State machine, rules R1–R8; unit tests for F01–F14 against a mocked RPC.
 
-## [ ] M2 — Live on testnet (25 Dec)
+- [x] Stellar client, transaction building and signing (`client.ts`, `tx.ts`)
+- [x] SQLite and memory stores, one contract suite for both
+- [x] Engine and API: `pay`, `payBatch`, `resume`, `status`; mainnet guard and spend cap
+- [x] A named test for each of F01–F14 and R1–R8, on both stores (`test/engine.test.ts`)
+- [x] Invariant fuzz: 200 seeded runs per mode (`test/fuzz.test.ts`)
+
+Everything in M1 ran against a fake network. Nothing here has run on testnet yet.
+
+## [ ] M2 — Live on testnet (25 Dec) ← current
 
 Done when: Classic and receipt modes pass against testnet; crash-recovery tests;
 fault-injecting proxy; CLI.

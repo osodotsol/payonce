@@ -29,6 +29,10 @@ only from a lookup by transaction hash and from the current ledger number.
 | PROVEN_DEAD | new attempt built with fresh sequence | SIGNED | `NEW_ATTEMPT` |
 | any open state | lookup outside RPC history window (F13), no receipt | NEEDS_ATTENTION | `HISTORY_WINDOW_EXCEEDED` |
 
+Four more rows live in `ADDED_TRANSITIONS` because the rules need them (DECISIONS F-17):
+`RECEIPT_FOUND` from INTENT_SAVED or SENT → CONFIRMED, and `BLOCKED_BEFORE_SEND` from
+INTENT_SAVED or PROVEN_DEAD → NEEDS_ATTENTION.
+
 Final states: CONFIRMED, NEEDS_ATTENTION. Open states: INTENT_SAVED, SIGNED, SENT, PROVEN_DEAD.
 Replies from sendTransaction never cause a transition on their own (R3).
 

@@ -95,3 +95,39 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - **F-16 — `Attempt.submittedAt` is optional and `Evidence.txHash` can be null.** An attempt is
   saved before it is submitted (R2). When a receipt settles a payment, the hash of the
   transaction that paid is not known, and naming our own failed one would mislead.
+- **F-17 — Four rows added to the transition table (open for Samuel).** PLAN's rules need them
+  but its table lacks them. PLAN's 12 rows are unchanged; the additions are kept apart in
+  `ADDED_TRANSITIONS`.
+
+  | From | Event | To | Needed by |
+  | --- | --- | --- | --- |
+  | INTENT_SAVED | receipt exists | CONFIRMED | R6, F11: another server already paid the key |
+  | SENT | lookup outside history, receipt exists | CONFIRMED | R6, F13 |
+  | INTENT_SAVED | cannot be paid, found before sending | NEEDS_ATTENTION | R7, F12 |
+  | PROVEN_DEAD | no new attempt can succeed | NEEDS_ATTENTION | R7, F12 |
+
+- **F-18 — `pay()` on a stored key never sends, even if the payment is still open.** It waits
+  while a live worker is on it, then returns the stored state. After a crash, `resume()` is what
+  finishes payments, so apps must call it at startup.
+- **F-19 — One payment in flight per payer.** The network takes one transaction per account per
+  ledger, so the engine holds a payer lock and `concurrency` does not speed up a batch from one
+  payer. Expect at most about one payment per ledger. Faster batches need several sending
+  accounts, which is not in v1.
+- **F-20 — API amounts are decimal strings** ("25.00", as in PLAN's example); the store and the
+  chain use whole smallest units. At most 7 decimals.
+- **F-21 — Spend cap.** `spendCap` is per asset, e.g. `{ native: "20" }`; unlisted assets are
+  refused. A payment counts when it is accepted and is never given back, even if it fails.
+  Network fees are not counted. It also applies on testnet when set.
+- **F-22 — The network is part of the payment key.** A testnet record can never stand for a
+  mainnet payment. `resume()` reports, and does not touch, payments saved under another network,
+  payer, mode or namespace.
+- **F-23 — NEEDS_ATTENTION is only final for this store.** Found by the fuzz (receipt seeds 104
+  and 142): server B stopped with no receipt on-chain, and server A, with its own store, paid the
+  same key later. Nothing was paid twice, but someone could have paid by hand after reading B's
+  status. The engine now looks at the receipt once more before stopping, and the reason tells the
+  reader to check the receipt first.
+- **F-24 — The receipt does not record the token.** It holds `{to, amount, ledger}`, so two servers
+  using one key for the same recipient and amount in different assets would look like one payment.
+  Fixing it means changing the contract (open for Samuel).
+- **F-25 — `node:sqlite` is loaded with `process.getBuiltinModule`.** vitest 2 strips the `node:`
+  prefix and then cannot find the module.
