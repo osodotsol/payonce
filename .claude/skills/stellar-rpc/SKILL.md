@@ -39,7 +39,7 @@ Decide with the latest ledger number:
 
 ```js
 // SDK 17.4: plain object
-{ result: { type: "tx_too_late" } }          // → "tx_too_late"
+{ result: { type: "txTooLate" } }            // → "txTooLate" (JSON form "tx_too_late" too)
 
 // XDR-style object: result() then switch().name
 { result: () => ({ switch: () => ({ name: "txTooLate" }) }) }  // → "txTooLate"

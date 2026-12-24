@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Asset, BASE_FEE, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { resultCode, txHashHex } from "../src/stellar.js";
+import { Asset, BASE_FEE, Keypair, Networks, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { detailedResultCode, resultCode, txHashHex } from "../src/stellar.js";
 
 function sampleTx() {
   const kp = Keypair.random();
@@ -45,9 +45,48 @@ describe("txHashHex", () => {
   });
 });
 
+/** TransactionResult XDR: fee_charged 100, the given int32 words, then ext v0. */
+function resultXdr(...words: number[]): string {
+  const buf = Buffer.alloc(8 + 4 * (words.length + 1));
+  buf.writeBigInt64BE(100n, 0);
+  words.forEach((w, i) => buf.writeInt32BE(w, 8 + 4 * i));
+  return buf.toString("base64");
+}
+
+describe("detailedResultCode", () => {
+  it.each([
+    // txFAILED, 1 op, opINNER, PAYMENT, code
+    ["paymentNoTrust", [-1, 1, 0, 1, -6]],
+    ["paymentUnderfunded", [-1, 1, 0, 1, -2]],
+    ["paymentNoDestination", [-1, 1, 0, 1, -5]],
+    // txFAILED, 1 op, opINNER, INVOKE_HOST_FUNCTION, TRAPPED
+    ["invokeHostFunctionTrapped", [-1, 1, 0, 24, -2]],
+    // txFAILED, 1 op, opNO_ACCOUNT
+    ["opNoAccount", [-1, 1, -2]],
+    // Not an operation failure: the top-level code is the answer.
+    ["txBadSeq", [-5]],
+  ])("reads %s from real XDR", (code, words) => {
+    expect(detailedResultCode(xdr.TransactionResult.fromXdr(resultXdr(...words), "base64"))).toBe(code);
+  });
+
+  it("falls back to txFailed when there is no operation detail", () => {
+    expect(detailedResultCode({ result: { type: "txFailed" } })).toBe("txFailed");
+  });
+});
+
 describe("resultCode", () => {
-  it("reads a plain object errorResult (SDK 17.4 form)", () => {
-    expect(resultCode({ result: { type: "tx_too_late" } })).toBe("tx_too_late");
+  it.each([
+    ["object, camelCase", { result: { type: "txTooLate" } }],
+    ["object, snake_case", { result: { type: "tx_too_late" } }],
+    ["JSON string form", { result: "tx_too_late" }],
+  ])("gives txTooLate for the %s", (_name, errorResult) => {
+    expect(resultCode(errorResult)).toBe("txTooLate");
+  });
+
+  it("reads a real SDK result, and the same result after a JSON round trip", () => {
+    const real = xdr.TransactionResult.fromXdr(resultXdr(-3), "base64");
+    expect(resultCode(real)).toBe("txTooLate");
+    expect(resultCode(JSON.parse(JSON.stringify(real)))).toBe("txTooLate");
   });
 
   it("reads an XDR-style errorResult with result() and switch()", () => {

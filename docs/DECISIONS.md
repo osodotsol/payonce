@@ -63,9 +63,22 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   | Package | Severity | Comes from | Reachable in production |
   | --- | --- | --- | --- |
   | `axios` 1.20.0 (and `@stellar/stellar-sdk`, flagged for depending on it) | high | SDK 17.4.0 | No. It is installed with the SDK, but only the SDK's `/axios` entry points import it. A module trace of the default entry, the only one we import, loads `feaxios` and never `axios` |
-  | `tinypool`, `vitest`, `vite-node` | critical / moderate | vitest 2.1.9 | No, dev only |
-  | `vite`, `@vitest/mocker`, `esbuild` 0.21.5 | moderate | vitest 2.1.9 | No, dev only |
+  | `tinypool`, `vite`, `vitest` | critical | vitest 2.1.9 | No, dev only |
+  | `vite-node`, `@vitest/mocker`, `esbuild` 0.21.5 | moderate | vitest 2.1.9 | No, dev only |
 
   npm's suggested fixes are a downgrade to SDK 15.0.0 (rejected: 17.4.0 is pinned and
   spiked) and an upgrade to vitest 5.1.2 (breaking; open for Samuel). Never import
   `@stellar/stellar-sdk/axios` or `/http-client/axios`.
+- **F-09 — One spelling for result codes.** The SDK gives `txTooLate` as an object and
+  `tx_too_late` in JSON. `resultCode` accepts both and always returns camelCase. This changed
+  one M0 test, which expected `tx_too_late` back unchanged.
+- **F-10 — A failed contract call does not say `AlreadyPaid`.** The on-chain result is only
+  `invokeHostFunctionTrapped`; the contract's error number appears in simulation errors, not
+  in the result code. The state machine must read the receipt after any trapped `pay` (R6).
+- **F-11 — `TxSource` added next to `StellarClient`.** Building needs the account sequence and
+  simulation, which the four-method `StellarClient` does not cover. `RpcClient` implements both.
+- **F-12 — `builtAtLedger` is needed for F13 (open for Samuel).** NOT_FOUND proves a
+  transaction dead only if the node still holds every ledger it could have landed in, and that
+  range starts when it was built. `judgeNotFound` needs `builtAtLedger`, but PLAN's `Attempt`
+  has only `maxLedger`. Proposal: add `builtAtLedger` to `Attempt` and the SQLite schema.
+  Deriving it from `ledgerWindow` breaks if the config changes between restarts.
