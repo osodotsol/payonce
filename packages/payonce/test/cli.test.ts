@@ -191,8 +191,13 @@ describe("arguments", () => {
     [["resume", "--force"], /--force/],
     [["deploy-receipt"], /--network testnet/],
     [["deploy-receipt", "--network", "testnet"], /PAYONCE_SECRET/],
-    [["chaos"], /arrives in M3/],
-    [["audit"], /arrives in M3/],
+    [["audit"], /usage: payonce audit --manifest/],
+    [["audit", "--manifest", "nowhere.json"], /cannot read the manifest/],
+    [["audit", "--manifest", "x", "--horizon-url", "http://example.com"], /--horizon-url must be an https/],
+    [["chaos", "--payments", "many"], /--payments must be a whole number/],
+    [["chaos", "--scenarios", "S9"], /unknown scenario "S9"/],
+    [["chaos", "--rpc-url", "ftp://x"], /--rpc-url must be an https/],
+    [["chaos", "--receipt-contract", "nope"], /--receipt-contract must be/],
     [[], /payonce init/],
   ])("%j exits 2 and says why", async (args, message) => {
     expect(await cli(args)).toMatchObject({ code: 2, out: expect.stringMatching(message) });

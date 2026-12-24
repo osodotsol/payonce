@@ -69,6 +69,12 @@ function isAllowedUrl(text: string): boolean {
 
 const isLocalHttp = (url: URL) => url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname);
 
+/** The URL again, or a UsageError that names the flag. */
+export function checkUrl(url: string, flag: string): string {
+  if (!isAllowedUrl(url)) throw new UsageError(`${flag} must be an https:// address without a user name or password (http:// only for this machine)`);
+  return url.replace(/\/+$/, "");
+}
+
 export function readConfig(cwd: string): Config {
   const path = resolve(cwd, CONFIG_FILE);
   if (!existsSync(path)) throw new UsageError(`no ${CONFIG_FILE} here: run "payonce init" first`);

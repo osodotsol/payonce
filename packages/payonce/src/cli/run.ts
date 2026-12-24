@@ -1,5 +1,5 @@
-// The payonce command. Exit codes: 0 done, 1 it failed or a payment needs attention, 2 wrong usage,
-// refused, or not built yet.
+// The payonce command. Exit codes: 0 done, 1 it failed or a payment needs attention, 2 wrong usage or
+// refused.
 
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,6 +11,7 @@ import { State } from "../model.js";
 import { bundledWasm } from "../receipt-wasm.js";
 import { SqliteStore } from "../sqlite-store.js";
 import type { Signer } from "../tx.js";
+import type { ChaosParts } from "./chaos.js";
 import { DEFAULT_RPC_URL, UsageError, assertNoSecret, assertServerIsTestnet, assertTestnet, connect, parseConfig, readConfig, writeConfig, type Config } from "./config.js";
 import { deployReceipt } from "./deploy.js";
 
@@ -19,6 +20,8 @@ export interface Io {
   env: Record<string, string | undefined>;
   out: (line: string) => void;
   err: (line: string) => void;
+  /** Tests only. */
+  chaos?: ChaosParts;
 }
 
 const HELP = `payonce: exactly-once payments on Stellar (testnet)
@@ -32,8 +35,13 @@ const HELP = `payonce: exactly-once payments on Stellar (testnet)
       Finish every open payment in the store. Needs PAYONCE_SECRET.
   payonce deploy-receipt --network testnet
       Put the receipt contract on testnet and print its ID. Needs PAYONCE_SECRET.
-  payonce chaos, payonce audit
-      Not built yet: they arrive in M3.
+  payonce audit --manifest <file> [--horizon-url URL] [--json]
+      Count on Horizon how often each payment in the manifest landed. Uses no store and no secret key.
+  payonce chaos [--quick] [--payments N] [--payers N] [--scenarios S1,S5b] [--seed TEXT]
+                [--receipt-contract C...] [--rpc-url URL] [--horizon-url URL] [--out FOLDER]
+      Pay throwaway testnet accounts under injected faults, with PayOnce and with a deliberately naive
+      example (not any named project's code), and count on Horizon. --quick takes a few minutes. Paid
+      for by PAYONCE_SECRET if it is set, otherwise by a new account from Friendbot.
 
 The secret key is read only from the PAYONCE_SECRET environment variable, and is never written.`;
 
@@ -54,10 +62,10 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return await resume(rest, io);
       case "deploy-receipt":
         return await deploy(rest, io);
-      case "chaos":
       case "audit":
-        io.err(`payonce ${command}: arrives in M3`);
-        return 2;
+        return await auditCommand(rest, io);
+      case "chaos":
+        return await chaosCommand(rest, io);
       default:
         throw new UsageError(`unknown command "${command}" (see payonce --help)`);
     }
@@ -149,6 +157,32 @@ async function deploy(args: string[], io: Io): Promise<number> {
   io.out(`wasm hash: ${wasmHash}`);
   io.out(`receipt contract: ${contractId}`);
   return 0;
+}
+
+async function auditCommand(args: string[], io: Io): Promise<number> {
+  const { values: v } = parse(args, { manifest: { type: "string" }, "horizon-url": { type: "string" }, json: { type: "boolean" } });
+  const { runAudit } = await import("./chaos.js");
+  return runAudit({ cwd: io.cwd, manifest: v.manifest, horizonUrl: v["horizon-url"], json: v.json }, io.out);
+}
+
+async function chaosCommand(args: string[], io: Io): Promise<number> {
+  const { values: v } = parse(args, {
+    quick: { type: "boolean" },
+    payments: { type: "string" },
+    payers: { type: "string" },
+    scenarios: { type: "string" },
+    seed: { type: "string" },
+    "receipt-contract": { type: "string" },
+    "rpc-url": { type: "string" },
+    "horizon-url": { type: "string" },
+    out: { type: "string" },
+  });
+  const funder = io.env.PAYONCE_SECRET?.trim() ? secretKey(io) : null;
+  const { runChaosCommand } = await import("./chaos.js");
+  return runChaosCommand(
+    { cwd: io.cwd, flags: v, rpcUrl: v["rpc-url"], horizonUrl: v["horizon-url"], receiptContract: v["receipt-contract"], out: v.out, funder, parts: io.chaos },
+    io.out,
+  );
 }
 
 // ---------- Helpers ----------
