@@ -53,3 +53,19 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - None in product scope. M0 implemented a `MemoryStore` only (the `node:sqlite` store is
   scheduled for M2 per PLAN → "Build order" step 3 / M1–M2); the spike confirms the design.
 - CI workflow is added but will not run until a remote exists (per the task).
+
+## M1 findings
+
+- **F-08 — npm audit, 24 Dec.** `npm audit fix` (no `--force`) moved tsup's esbuild from
+  0.27.7 to 0.27.2, which is outside the affected range. The count is still 8 (3 critical,
+  2 high, 3 moderate); every remaining fix is a breaking upgrade.
+
+  | Package | Severity | Comes from | Reachable in production |
+  | --- | --- | --- | --- |
+  | `axios` 1.20.0 (and `@stellar/stellar-sdk`, flagged for depending on it) | high | SDK 17.4.0 | No. It is installed with the SDK, but only the SDK's `/axios` entry points import it. A module trace of the default entry, the only one we import, loads `feaxios` and never `axios` |
+  | `tinypool`, `vitest`, `vite-node` | critical / moderate | vitest 2.1.9 | No, dev only |
+  | `vite`, `@vitest/mocker`, `esbuild` 0.21.5 | moderate | vitest 2.1.9 | No, dev only |
+
+  npm's suggested fixes are a downgrade to SDK 15.0.0 (rejected: 17.4.0 is pinned and
+  spiked) and an upgrade to vitest 5.1.2 (breaking; open for Samuel). Never import
+  `@stellar/stellar-sdk/axios` or `/http-client/axios`.
