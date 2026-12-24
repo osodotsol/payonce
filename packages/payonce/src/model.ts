@@ -60,8 +60,12 @@ export interface Attempt {
   n: number;
   txHash: string;
   signedXdr: string;
+  /** Latest ledger when it was built. It can only land after this one (F-12). */
+  builtAtLedger: number;
   maxLedger: number;
-  submittedAt: number;
+  /** Unset until the first submission: attempts are saved before they are sent (R2). */
+  submittedAt?: number;
+  /** Set once the attempt can no longer land. Unset means it may still be live (R4). */
   result?: AttemptResult;
 }
 
@@ -76,7 +80,9 @@ export interface ReceiptData {
 /** Written on every final state (R8). `receipt` is present in receipt mode. */
 export interface Evidence {
   intentKey: Uint8Array;
-  txHash: string;
+  /** Null when this store never sent the payment, e.g. another server's receipt settled it. */
+  txHash: string | null;
+  /** Ledger the payment landed in, or the ledger the outcome was read at. */
   ledger: number;
   resultCode: string;
   receipt?: ReceiptData;

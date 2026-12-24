@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { KeyConflict, MemoryStore } from "../src/store.js";
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { KeyConflict, MemoryStore, type Store } from "../src/store.js";
+import { SqliteStore } from "../src/sqlite-store.js";
 import { intentKey, keyToHex } from "../src/key.js";
 import { State, type Attempt, type Evidence, type Intent } from "../src/model.js";
 
@@ -19,9 +24,19 @@ function makeIntent(overrides: Partial<Intent> = {}): Intent {
   };
 }
 
-describe("MemoryStore", () => {
+function makeAttempt(intent: Intent, n = 1): Attempt {
+  return { intentKey: intent.key, n, txHash: String(n).repeat(64), signedXdr: "AAAA", builtAtLedger: 1000, maxLedger: 1060 };
+}
+
+const stores: [string, (now?: () => number) => Store][] = [
+  ["MemoryStore", (now) => new MemoryStore(now)],
+  ["SqliteStore", (now) => new SqliteStore(":memory:", now)],
+];
+
+// One contract, every store.
+describe.each(stores)("%s", (_name, make) => {
   it("creates and reads an intent", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     const got = store.get(intent.key);
@@ -31,11 +46,11 @@ describe("MemoryStore", () => {
   });
 
   it("returns null for an unknown key", () => {
-    expect(new MemoryStore().get(intentKey("test", "nope"))).toBeNull();
+    expect(make().get(intentKey("test", "nope"))).toBeNull();
   });
 
   it("returns a copy so callers cannot mutate stored state", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     const got = store.get(intent.key);
@@ -44,7 +59,7 @@ describe("MemoryStore", () => {
   });
 
   it("throws KeyConflict on a duplicate key with different params (R1)", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     const conflicting = makeIntent({ to: "GOTHER", amount: "20000000" });
@@ -65,7 +80,7 @@ describe("MemoryStore", () => {
   });
 
   it("throws KeyConflict on a duplicate key with identical params too (atomic-unique)", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     let caught: unknown;
@@ -79,7 +94,7 @@ describe("MemoryStore", () => {
   });
 
   it("accepts the same business key under a different namespace", () => {
-    const store = new MemoryStore();
+    const store = make();
     const a = makeIntent({ key: intentKey("ns-a", "k") });
     const b = makeIntent({ key: intentKey("ns-b", "k") });
     store.createIntent(a);
@@ -89,7 +104,7 @@ describe("MemoryStore", () => {
   });
 
   it("setState updates state and updatedAt", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     store.setState(intent.key, State.SIGNED, 2000);
@@ -100,44 +115,111 @@ describe("MemoryStore", () => {
   });
 
   it("setState throws for an unknown key", () => {
-    const store = new MemoryStore();
+    const store = make();
     expect(() => store.setState(intentKey("test", "missing"), State.SIGNED)).toThrow();
   });
 
-  it("addAttempt records attempts per intent", () => {
-    const store = new MemoryStore();
+  it("records attempts in order, with every field", () => {
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
-    const attempt: Attempt = {
-      intentKey: intent.key,
-      n: 1,
-      txHash: "ab".repeat(32),
-      signedXdr: "AAAA",
-      maxLedger: 1234,
-      submittedAt: 2000,
-    };
-    store.addAttempt(attempt);
-    store.addAttempt({ ...attempt, n: 2, txHash: "cd".repeat(32) });
-    const list = store.attemptsOf(intent.key);
-    expect(list.map((a) => a.n)).toEqual([1, 2]);
+    const first = makeAttempt(intent);
+    store.addAttempt(first);
+    expect(store.attemptsOf(intent.key)).toEqual([first]);
+    store.updateAttempt(intent.key, 1, { submittedAt: 2000 });
+    store.updateAttempt(intent.key, 1, { result: { code: "expired", ledger: 1061 } });
+    store.addAttempt(makeAttempt(intent, 2));
+    expect(store.attemptsOf(intent.key)).toEqual([
+      { ...first, submittedAt: 2000, result: { code: "expired", ledger: 1061 } },
+      makeAttempt(intent, 2),
+    ]);
+  });
+
+  it("refuses a second attempt while one may still be live (R4)", () => {
+    const store = make();
+    const intent = makeIntent();
+    store.createIntent(intent);
+    store.addAttempt(makeAttempt(intent, 1));
+    expect(() => store.addAttempt(makeAttempt(intent, 2))).toThrow();
+    expect(store.attemptsOf(intent.key)).toHaveLength(1);
+  });
+
+  it("refuses to reuse an attempt number or update a missing attempt", () => {
+    const store = make();
+    const intent = makeIntent();
+    store.createIntent(intent);
+    store.addAttempt({ ...makeAttempt(intent), result: { code: "expired", ledger: 1 } });
+    expect(() => store.addAttempt(makeAttempt(intent))).toThrow();
+    expect(() => store.updateAttempt(intent.key, 9, { submittedAt: 1 })).toThrow();
+  });
+
+  it("locks a key for one worker until unlocked or expired (F10)", () => {
+    let now = 0;
+    const store = make(() => now);
+    const [key, other] = [intentKey("test", "a"), intentKey("test", "b")];
+    expect(store.tryLock(key, "w1", 100)).toBe(true);
+    expect(store.tryLock(key, "w2", 100)).toBe(false);
+    expect(store.tryLock(other, "w2", 100)).toBe(true);
+    now = 90;
+    expect(store.tryLock(key, "w1", 100)).toBe(true); // the holder renews
+    now = 189;
+    expect(store.tryLock(key, "w2", 100)).toBe(false);
+    store.unlock(key, "w2"); // not the holder: no effect
+    expect(store.tryLock(key, "w2", 100)).toBe(false);
+    now = 190;
+    expect(store.tryLock(key, "w2", 100)).toBe(true); // expired: a dead worker cannot block it
+    expect(store.tryLock(key, "w1", 100)).toBe(false);
+    store.unlock(key, "w2");
+    expect(store.tryLock(key, "w1", 100)).toBe(true);
+  });
+
+  it("rolls a failed transaction back completely", () => {
+    const store = make();
+    const intent = makeIntent();
+    store.createIntent(intent);
+    expect(() =>
+      store.transaction(() => {
+        store.setState(intent.key, State.SIGNED);
+        store.addAttempt(makeAttempt(intent));
+        store.addSpend("s", 5n, 10n);
+        store.createIntent(makeIntent({ key: intentKey("test", "second") }));
+        throw new Error("crash");
+      }),
+    ).toThrow("crash");
+    expect(store.get(intent.key)?.state).toBe(State.INTENT_SAVED);
+    expect(store.attemptsOf(intent.key)).toEqual([]);
+    expect(store.get(intentKey("test", "second"))).toBeNull();
+    expect(store.addSpend("s", 10n, 10n)).toBe(true);
+    expect(store.transaction(() => 7)).toBe(7);
+  });
+
+  it("adds spend up to the cap and no further, per scope", () => {
+    const store = make();
+    const huge = 2n ** 100n;
+    expect(store.addSpend("a", 6n, 10n)).toBe(true);
+    expect(store.addSpend("a", 5n, 10n)).toBe(false);
+    expect(store.addSpend("a", 4n, 10n)).toBe(true); // the refusal was not counted
+    expect(store.addSpend("a", 1n, 10n)).toBe(false);
+    expect(store.addSpend("b", huge, huge)).toBe(true);
+    expect(store.addSpend("b", 1n, huge)).toBe(false);
   });
 
   it("addAttempt throws for an unknown intent", () => {
-    const store = new MemoryStore();
+    const store = make();
     expect(() =>
       store.addAttempt({
         intentKey: intentKey("test", "missing"),
         n: 1,
         txHash: "ab".repeat(32),
         signedXdr: "AAAA",
+        builtAtLedger: 1,
         maxLedger: 1,
-        submittedAt: 1,
       }),
     ).toThrow();
   });
 
   it("listOpen returns only non-final intents, oldest first", () => {
-    const store = new MemoryStore();
+    const store = make();
     const a = makeIntent({ key: intentKey("t", "a"), businessKey: "a", createdAt: 3000 });
     const b = makeIntent({ key: intentKey("t", "b"), businessKey: "b", createdAt: 1000 });
     const c = makeIntent({ key: intentKey("t", "c"), businessKey: "c", createdAt: 2000 });
@@ -150,7 +232,7 @@ describe("MemoryStore", () => {
   });
 
   it("addEvidence records evidence on final states", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     const ev: Evidence = {
@@ -165,17 +247,79 @@ describe("MemoryStore", () => {
   });
 
   it("addEvidence throws for an unknown intent", () => {
-    const store = new MemoryStore();
+    const store = make();
     expect(() =>
       store.addEvidence({ intentKey: intentKey("t", "missing"), txHash: "x", ledger: 1, resultCode: "SUCCESS" }),
     ).toThrow();
   });
 
   it("keys are compared by bytes, not object identity", () => {
-    const store = new MemoryStore();
+    const store = make();
     const intent = makeIntent();
     store.createIntent(intent);
     expect(store.get(new Uint8Array(intent.key))?.businessKey).toBe(intent.businessKey);
     expect(keyToHex(intent.key)).toHaveLength(64);
+  });
+});
+
+describe("SqliteStore on disk", () => {
+  const dir = mkdtempSync(join(tmpdir(), "payonce-store-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("keeps everything across a restart, in WAL mode with full sync (R2)", () => {
+    const path = join(dir, "restart.sqlite");
+    const intent = makeIntent();
+    const evidence: Evidence = { intentKey: intent.key, txHash: null, ledger: 7, resultCode: "x" };
+    const first = new SqliteStore(path);
+    expect(first.pragma("journal_mode")).toBe("wal");
+    expect(first.pragma("synchronous")).toBe(2);
+    first.createIntent(intent);
+    first.addAttempt(makeAttempt(intent));
+    first.addEvidence(evidence);
+    first.close();
+
+    const second = new SqliteStore(path);
+    expect(second.get(intent.key)).toEqual(intent);
+    expect(second.attemptsOf(intent.key)).toEqual([makeAttempt(intent)]);
+    expect(second.evidenceOf(intent.key)).toEqual([evidence]);
+    second.close();
+  });
+
+  it("two connections share locks and the unique key", () => {
+    const path = join(dir, "shared.sqlite");
+    const [a, b] = [new SqliteStore(path), new SqliteStore(path)];
+    a.createIntent(makeIntent());
+    expect(() => b.createIntent(makeIntent({ to: "GOTHER" }))).toThrow(KeyConflict);
+    expect(a.tryLock(makeIntent().key, "w1", 10_000)).toBe(true);
+    expect(b.tryLock(makeIntent().key, "w2", 10_000)).toBe(false);
+    a.close();
+    b.close();
+  });
+
+  it("refuses a database from another schema version", () => {
+    const path = join(dir, "future.sqlite");
+    const store = new SqliteStore(path);
+    store.pragma("user_version = 99");
+    store.close();
+    expect(() => new SqliteStore(path)).toThrow(/schema version 99/);
+  });
+
+  it("four processes racing for one lock: one gets it (F10)", async () => {
+    const path = join(dir, "race.sqlite");
+    new SqliteStore(path).close();
+    // Plain SQL, the same statement tryLock uses, so the child needs no TypeScript loader.
+    const script = `
+      const { DatabaseSync } = require("node:sqlite");
+      const db = new DatabaseSync(process.argv[1], { timeout: 5000 });
+      const r = db.prepare(${JSON.stringify(SqliteStore.LOCK_SQL)}).run("k", String(process.pid), 1e15, 1);
+      process.stdout.write(String(r.changes));`;
+    const run = () =>
+      new Promise<string>((resolve) => {
+        const child = spawn(process.execPath, ["-e", script, path], { stdio: ["ignore", "pipe", "inherit"] });
+        let out = "";
+        child.stdout.on("data", (d: Buffer) => (out += d.toString()));
+        child.on("close", () => resolve(out));
+      });
+    expect((await Promise.all([run(), run(), run(), run()])).sort()).toEqual(["0", "0", "0", "1"]);
   });
 });

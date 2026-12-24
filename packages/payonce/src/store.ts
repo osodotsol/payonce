@@ -1,8 +1,9 @@
 // Intent store: durable records for intents, attempts and evidence.
-// MemoryStore is for tests and local use; the default node:sqlite store lands in M2.
+// MemoryStore is for tests and local use; SqliteStore is the durable default.
+// Everything is synchronous, so nothing else in the process can run inside a transaction.
 
 import { keyToHex } from "./key.js";
-import { isFinal, isOpen, intentParams, type Attempt, type Evidence, type Intent, type State } from "./model.js";
+import { isOpen, intentParams, type Attempt, type Evidence, type Intent, type State } from "./model.js";
 
 /** Thrown when a key already exists in the store (R1, F14). Nothing is sent. */
 export class KeyConflict extends Error {
@@ -30,71 +31,148 @@ export interface Store {
    */
   createIntent(intent: Intent): void;
   get(key: Uint8Array): Intent | null;
-  addAttempt(attempt: Attempt): void;
   setState(key: Uint8Array, state: State, updatedAt?: number): void;
   /** Intents in non-final states, oldest first. */
   listOpen(): Intent[];
+
+  /** Throws if an earlier attempt has no result, because it may still be live (R4). */
+  addAttempt(attempt: Attempt): void;
+  updateAttempt(key: Uint8Array, n: number, change: Pick<Attempt, "submittedAt" | "result">): void;
+  /** Oldest first. */
+  attemptsOf(key: Uint8Array): Attempt[];
+
   addEvidence(evidence: Evidence): void;
+  evidenceOf(key: Uint8Array): Evidence[];
+
+  /**
+   * Take or renew the lock on a key for `ttl` ms. False if another worker holds it (F10).
+   * An expired lock can be taken, so a crashed worker never blocks a payment for good.
+   */
+  tryLock(key: Uint8Array, workerId: string, ttl: number): boolean;
+  /** Release the lock if `workerId` holds it. */
+  unlock(key: Uint8Array, workerId: string): void;
+
+  /** Add to a running total unless it would pass `cap`. False, and nothing added, if so. */
+  addSpend(scope: string, amount: bigint, cap: bigint): boolean;
+
+  /** Run `fn` so that all of its writes happen or none do, even across a crash. */
+  transaction<T>(fn: () => T): T;
 }
 
-function cloneIntent(i: Intent): Intent {
-  return { ...i, key: new Uint8Array(i.key) };
+const copyIntent = (i: Intent): Intent => ({ ...i, key: new Uint8Array(i.key) });
+const copyAttempt = (a: Attempt): Attempt => ({ ...a, intentKey: new Uint8Array(a.intentKey) });
+const copyEvidence = (e: Evidence): Evidence => ({ ...e, intentKey: new Uint8Array(e.intentKey) });
+
+interface Tables {
+  intents: Map<string, Intent>;
+  attempts: Map<string, Attempt[]>;
+  evidence: Map<string, Evidence[]>;
+  locks: Map<string, { workerId: string; expiresAt: number }>;
+  spend: Map<string, bigint>;
 }
 
 export class MemoryStore implements Store {
-  private readonly intents = new Map<string, Intent>();
-  private readonly attempts = new Map<string, Attempt[]>();
-  private readonly evidence = new Map<string, Evidence[]>();
+  private t: Tables = { intents: new Map(), attempts: new Map(), evidence: new Map(), locks: new Map(), spend: new Map() };
+  private inTransaction = false;
+
+  constructor(private readonly now: () => number = Date.now) {}
 
   createIntent(intent: Intent): void {
     const id = keyToHex(intent.key);
-    const existing = this.intents.get(id);
-    if (existing) throw new KeyConflict(existing, intent);
-    this.intents.set(id, cloneIntent(intent));
+    const existing = this.t.intents.get(id);
+    if (existing) throw new KeyConflict(copyIntent(existing), intent);
+    this.t.intents.set(id, copyIntent(intent));
   }
 
   get(key: Uint8Array): Intent | null {
-    const found = this.intents.get(keyToHex(key));
-    return found ? cloneIntent(found) : null;
+    const found = this.t.intents.get(keyToHex(key));
+    return found ? copyIntent(found) : null;
   }
 
-  addAttempt(attempt: Attempt): void {
-    const id = keyToHex(attempt.intentKey);
-    if (!this.intents.has(id)) throw new Error(`no intent for ${id}`);
-    const list = this.attempts.get(id) ?? [];
-    list.push({ ...attempt, intentKey: new Uint8Array(attempt.intentKey) });
-    this.attempts.set(id, list);
-  }
-
-  setState(key: Uint8Array, state: State, updatedAt: number = Date.now()): void {
-    const id = keyToHex(key);
-    const found = this.intents.get(id);
-    if (!found) throw new Error(`no intent for ${id}`);
-    found.state = state;
-    found.updatedAt = updatedAt;
+  setState(key: Uint8Array, state: State, updatedAt: number = this.now()): void {
+    const id = this.requireIntent(key);
+    this.t.intents.set(id, { ...(this.t.intents.get(id) as Intent), state, updatedAt });
   }
 
   listOpen(): Intent[] {
-    return [...this.intents.values()]
-      .filter((i) => isOpen(i.state) && !isFinal(i.state))
+    return [...this.t.intents.values()]
+      .filter((i) => isOpen(i.state))
       .sort((a, b) => a.createdAt - b.createdAt)
-      .map(cloneIntent);
+      .map(copyIntent);
+  }
+
+  addAttempt(attempt: Attempt): void {
+    const id = this.requireIntent(attempt.intentKey);
+    const list = this.t.attempts.get(id) ?? [];
+    if (list.some((a) => a.n === attempt.n)) throw new Error(`attempt ${attempt.n} already exists for ${id}`);
+    if (list.some((a) => !a.result)) throw new Error(`an attempt for ${id} may still be live`);
+    this.t.attempts.set(id, [...list, copyAttempt(attempt)]);
+  }
+
+  updateAttempt(key: Uint8Array, n: number, change: Pick<Attempt, "submittedAt" | "result">): void {
+    const id = keyToHex(key);
+    const list = this.t.attempts.get(id) ?? [];
+    if (!list.some((a) => a.n === n)) throw new Error(`no attempt ${n} for ${id}`);
+    this.t.attempts.set(id, list.map((a) => (a.n === n ? { ...a, ...change } : a)));
+  }
+
+  attemptsOf(key: Uint8Array): Attempt[] {
+    return (this.t.attempts.get(keyToHex(key)) ?? []).map(copyAttempt);
   }
 
   addEvidence(evidence: Evidence): void {
-    const id = keyToHex(evidence.intentKey);
-    if (!this.intents.has(id)) throw new Error(`no intent for ${id}`);
-    const list = this.evidence.get(id) ?? [];
-    list.push({ ...evidence, intentKey: new Uint8Array(evidence.intentKey) });
-    this.evidence.set(id, list);
-  }
-
-  /** Test helpers: attempts and evidence recorded for a key. */
-  attemptsOf(key: Uint8Array): Attempt[] {
-    return [...(this.attempts.get(keyToHex(key)) ?? [])];
+    const id = this.requireIntent(evidence.intentKey);
+    this.t.evidence.set(id, [...(this.t.evidence.get(id) ?? []), copyEvidence(evidence)]);
   }
 
   evidenceOf(key: Uint8Array): Evidence[] {
-    return [...(this.evidence.get(keyToHex(key)) ?? [])];
+    return (this.t.evidence.get(keyToHex(key)) ?? []).map(copyEvidence);
+  }
+
+  tryLock(key: Uint8Array, workerId: string, ttl: number): boolean {
+    const id = keyToHex(key);
+    const held = this.t.locks.get(id);
+    if (held && held.workerId !== workerId && held.expiresAt > this.now()) return false;
+    this.t.locks.set(id, { workerId, expiresAt: this.now() + ttl });
+    return true;
+  }
+
+  unlock(key: Uint8Array, workerId: string): void {
+    const id = keyToHex(key);
+    if (this.t.locks.get(id)?.workerId === workerId) this.t.locks.delete(id);
+  }
+
+  addSpend(scope: string, amount: bigint, cap: bigint): boolean {
+    const total = (this.t.spend.get(scope) ?? 0n) + amount;
+    if (total > cap) return false;
+    this.t.spend.set(scope, total);
+    return true;
+  }
+
+  transaction<T>(fn: () => T): T {
+    if (this.inTransaction) return fn();
+    // Rows are replaced, never edited in place, so copying the maps is a full snapshot.
+    const before: Tables = {
+      intents: new Map(this.t.intents),
+      attempts: new Map(this.t.attempts),
+      evidence: new Map(this.t.evidence),
+      locks: new Map(this.t.locks),
+      spend: new Map(this.t.spend),
+    };
+    this.inTransaction = true;
+    try {
+      return fn();
+    } catch (e) {
+      this.t = before;
+      throw e;
+    } finally {
+      this.inTransaction = false;
+    }
+  }
+
+  private requireIntent(key: Uint8Array): string {
+    const id = keyToHex(key);
+    if (!this.t.intents.has(id)) throw new Error(`no intent for ${id}`);
+    return id;
   }
 }

@@ -5,6 +5,7 @@ import {
   Account,
   BASE_FEE,
   Contract,
+  Keypair,
   TimeoutInfinite,
   Transaction,
   TransactionBuilder,
@@ -52,7 +53,7 @@ export interface StellarClient {
 
 /** What building a transaction needs from the network. Kept apart from StellarClient. */
 export interface TxSource {
-  /** The account's current sequence number. */
+  /** The account's current sequence number. Throws AccountNotFound only if it surely has none. */
   accountSequence(account: string): Promise<string>;
   simulate(tx: Transaction): Promise<rpc.Api.SimulateTransactionResponse>;
 }
@@ -64,6 +65,14 @@ export class RpcUnavailable extends Error {
       typeof cause === "object" && cause !== null && "message" in cause ? String(cause.message) : String(cause);
     super(`RPC ${method} failed: ${detail}`, { cause });
     this.name = "RpcUnavailable";
+  }
+}
+
+/** The ledger was read and the account is not on it. */
+export class AccountNotFound extends Error {
+  constructor(account: string) {
+    super(`account ${account} does not exist`);
+    this.name = "AccountNotFound";
   }
 }
 
@@ -99,7 +108,7 @@ export function judgeNotFound(
   firstSeenAt: number | null = null,
 ): NotFoundVerdict {
   if (seen.latestLedger <= attempt.maxLedger) return { kind: "alive" };
-  if (seen.oldestLedger > attempt.builtAtLedger + 1) return { kind: "outsideHistory" };
+  if (seen.oldestLedger > attempt.builtAtLedger) return { kind: "outsideHistory" };
   if (firstSeenAt === null || firstSeenAt <= attempt.maxLedger) {
     return { kind: "expiredOnce", firstSeenAt: seen.latestLedger };
   }
@@ -111,7 +120,7 @@ export function judgeNotFound(
 /** The SDK server methods RpcClient uses. Tests pass a stub; nothing else should. */
 export type RpcServerLike = Pick<
   rpc.Server,
-  "sendTransaction" | "getTransaction" | "getLatestLedger" | "getAccount" | "simulateTransaction"
+  "sendTransaction" | "getTransaction" | "getLatestLedger" | "getLedgerEntries" | "simulateTransaction"
 >;
 
 export interface RpcClientOptions {
@@ -203,7 +212,16 @@ export class RpcClient implements StellarClient, TxSource {
   }
 
   async accountSequence(account: string): Promise<string> {
-    return (await call("getAccount", () => this.server.getAccount(account))).sequenceNumber();
+    // Not server.getAccount(): SDK 17.4 reports every failure there, even a timeout, as
+    // "Account not found", which would turn an outage into a permanent error.
+    const key = xdr.LedgerKey.account(
+      new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(account).xdrPublicKey() }),
+    );
+    const { entries } = await call("getLedgerEntries", () => this.server.getLedgerEntries(key));
+    const entry = entries[0]?.val;
+    if (!entry) throw new AccountNotFound(account);
+    if (entry.type !== "account") throw new RpcUnavailable("getLedgerEntries", new Error("not an account entry"));
+    return entry.value.seqNum.toString();
   }
 
   simulate(tx: Transaction): Promise<rpc.Api.SimulateTransactionResponse> {

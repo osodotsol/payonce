@@ -1,6 +1,6 @@
 import { Asset, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBuilder, Account, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
-import { RpcClient, RpcUnavailable, judgeNotFound, type RpcServerLike } from "../src/client.js";
+import { AccountNotFound, RpcClient, RpcUnavailable, judgeNotFound, type RpcServerLike } from "../src/client.js";
 import { intentKey } from "../src/key.js";
 import { FAKE_CONTRACT } from "./support/fake-rpc.js";
 
@@ -14,7 +14,7 @@ function client(server: Partial<RpcServerLike>, receiptContract: string | undefi
     sendTransaction: unexpected,
     getTransaction: unexpected,
     getLatestLedger: unexpected,
-    getAccount: unexpected,
+    getLedgerEntries: unexpected,
     simulateTransaction: unexpected,
     ...server,
   } as RpcServerLike;
@@ -59,9 +59,9 @@ describe("judgeNotFound (R4, F05, F06, F13)", () => {
   });
 
   it("needs history for every ledger it could have landed in", () => {
-    // It can land from 1001 on, so a node whose history starts there still covers it all.
-    expect(judgeNotFound(attempt, seen(9000, 1001), 8000)).toEqual({ kind: "dead" });
-    expect(judgeNotFound(attempt, seen(9000, 1002), 8000)).toEqual({ kind: "outsideHistory" });
+    // F-12: oldestLedger > builtAtLedger means NOT_FOUND proves nothing.
+    expect(judgeNotFound(attempt, seen(9000, 1000), 8000)).toEqual({ kind: "dead" });
+    expect(judgeNotFound(attempt, seen(9000, 1001), 8000)).toEqual({ kind: "outsideHistory" });
     expect(judgeNotFound(attempt, seen(9000, 2000), 8000)).toEqual({ kind: "outsideHistory" });
   });
 });
@@ -156,9 +156,16 @@ describe("RpcClient, the rest", () => {
   it("reads the latest ledger and the account sequence", async () => {
     const c = client({
       getLatestLedger: vi.fn().mockResolvedValue({ sequence: 123 }),
-      getAccount: vi.fn().mockResolvedValue(new Account(payer.publicKey(), "456")),
+      getLedgerEntries: vi.fn().mockResolvedValue({ entries: [{ val: { type: "account", value: { seqNum: 456n } } }] }),
     });
     expect(await c.latestLedger()).toBe(123);
     expect(await c.accountSequence(payer.publicKey())).toBe("456");
+  });
+
+  it("tells a missing account from an outage", async () => {
+    const missing = client({ getLedgerEntries: vi.fn().mockResolvedValue({ entries: [] }) });
+    await expect(missing.accountSequence(payer.publicKey())).rejects.toThrow(AccountNotFound);
+    const down = client({ getLedgerEntries: vi.fn().mockRejectedValue(new Error("timeout")) });
+    await expect(down.accountSequence(payer.publicKey())).rejects.toThrow(RpcUnavailable);
   });
 });

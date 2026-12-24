@@ -77,8 +77,21 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   in the result code. The state machine must read the receipt after any trapped `pay` (R6).
 - **F-11 — `TxSource` added next to `StellarClient`.** Building needs the account sequence and
   simulation, which the four-method `StellarClient` does not cover. `RpcClient` implements both.
-- **F-12 — `builtAtLedger` is needed for F13 (open for Samuel).** NOT_FOUND proves a
-  transaction dead only if the node still holds every ledger it could have landed in, and that
-  range starts when it was built. `judgeNotFound` needs `builtAtLedger`, but PLAN's `Attempt`
-  has only `maxLedger`. Proposal: add `builtAtLedger` to `Attempt` and the SQLite schema.
-  Deriving it from `ledgerWindow` breaks if the config changes between restarts.
+- **F-12 — `builtAtLedger` added to `Attempt` and the SQLite table (approved by Samuel).**
+  If a lookup's `oldestLedger` > `builtAtLedger`, NOT_FOUND does not prove the transaction
+  dead: receipt mode reads the receipt, classic mode goes to NEEDS_ATTENTION.
+- **F-10, amended by Samuel.** After any failed receipt-mode `pay`, read the receipt (R6);
+  never infer `AlreadyPaid` from the result code. A failed receipt read throws, and the engine
+  treats a throw as "unknown", never as "no receipt".
+- **F-13 — Store interface extended.** Added `tryLock` / `unlock` (F10), `updateAttempt`,
+  `attemptsOf`, `evidenceOf`, `addSpend` (mainnet cap) and `transaction` (state, attempt and
+  evidence are written together or not at all). Both stores refuse a second attempt while an
+  earlier one has no result; in SQLite that is a unique index (R4).
+- **F-14 — SQLite runs in WAL mode with `synchronous = FULL`.** WAL's cheaper setting can lose
+  the last commits on power loss, and R2 depends on them. The schema version is in
+  `user_version`; an unknown version is refused.
+- **F-15 — SDK `getAccount` hides outages.** SDK 17.4 reports every failure, even a timeout, as
+  "Account not found". `RpcClient` reads the ledger entry itself, so only a real absence counts.
+- **F-16 — `Attempt.submittedAt` is optional and `Evidence.txHash` can be null.** An attempt is
+  saved before it is submitted (R2). When a receipt settles a payment, the hash of the
+  transaction that paid is not known, and naming our own failed one would mislead.
