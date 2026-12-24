@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Account, Keypair, Networks, StrKey, type Transaction } from "@stellar/stellar-sdk";
+import { Keypair, Networks, StrKey, type Transaction } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { UsageError, assertServerIsTestnet, parseConfig } from "../src/cli/config.js";
 import { contractIdFor, deployReceipt, type DeployServer } from "../src/cli/deploy.js";
@@ -220,9 +220,9 @@ describe("payonce deploy-receipt", () => {
     const hashes = new Map<string, "SUCCESS" | "FAILED" | "LOST">();
     let ledger = 1000;
     const stub = {
-      getAccount: async (id: string) => new Account(id, "1"),
       getLatestLedger: async () => ({ sequence: ledger }),
-      getLedgerEntries: async (key: { toXdr(f: "base64"): string }) => {
+      getLedgerEntries: async (key: { type: string; toXdr(f: "base64"): string }) => {
+        if (key.type === "account") return { entries: [{ val: { type: "account", value: { seqNum: 1n } } }] };
         const id = key.toXdr("base64");
         if (!entries.has(id)) wanted.push(id);
         return { entries: entries.has(id) ? [{}] : [] };
@@ -262,6 +262,13 @@ describe("payonce deploy-receipt", () => {
   it("gives every deployer a contract of their own", () => {
     const salt = new Uint8Array(32);
     expect(contractIdFor(payer.publicKey(), salt)).not.toBe(contractIdFor(PAYEE, salt));
+  });
+
+  it("gives up, instead of waiting for ever, when the RPC server stops answering", async () => {
+    const { stub, distinct } = server();
+    stub.getTransaction = () => Promise.reject(new Error("503"));
+    await expect(deployReceipt(stub, payer, wasm, pause)).rejects.toThrow(/stopped answering.*safe to run this again/);
+    expect(distinct()).toBe(1);
   });
 
   it("stops on a failed transaction, and resends the same bytes until a lost one has expired", async () => {

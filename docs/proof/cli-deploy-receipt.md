@@ -12,7 +12,8 @@ The built CLI (`packages/payonce/dist/cli.js`), run with a new throwaway account
 - The wasm read back from the new contract has hash
   `90f71f4c76a7a80a3f3a1544300674d44253fe0863220808b3fb257c99e92dd3`, the same as
   `receipt-contract-token.md`.
-- The transaction landed in ledger 6418171 and was charged 14,937 stroops.
+- The transaction landed in ledger 6418171 and was charged 14,937 stroops. Horizon's record
+  of it: `cli-deploy-receipt.json`.
 - **Not shown here:** the upload step. That wasm was already on testnet, so the CLI skipped it. The
   step is tested only against a stub.
 

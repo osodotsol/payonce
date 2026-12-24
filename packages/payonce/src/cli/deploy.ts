@@ -2,11 +2,12 @@
 // the deployer and the wasm, so a second run finds the first one's contract instead of making another.
 
 import { createHash } from "node:crypto";
-import { Address, Contract, Keypair, Networks, Operation, StrKey, TimeoutInfinite, TransactionBuilder, hash, xdr, type rpc } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, Networks, Operation, StrKey, TimeoutInfinite, TransactionBuilder, hash, xdr, type rpc } from "@stellar/stellar-sdk";
+import { RpcClient } from "../client.js";
 import { resultCode, txHashHex } from "../stellar.js";
 import { DEFAULT_LEDGER_WINDOW } from "../tx.js";
 
-export type DeployServer = Pick<rpc.Server, "getAccount" | "getLatestLedger" | "getLedgerEntries" | "getTransaction" | "prepareTransaction" | "sendTransaction">;
+export type DeployServer = Pick<rpc.Server, "getLatestLedger" | "getLedgerEntries" | "getTransaction" | "prepareTransaction" | "sendTransaction" | "simulateTransaction">;
 
 export interface Deployment {
   contractId: string;
@@ -14,6 +15,9 @@ export interface Deployment {
   /** Transactions this run made. Empty when the contract was already there. */
   transactions: { step: "upload" | "create"; hash: string }[];
 }
+
+/** Lookups in a row without an answer before giving up. */
+const MAX_UNANSWERED = 30;
 
 export function contractIdFor(deployer: string, salt: Uint8Array): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
@@ -52,7 +56,9 @@ export async function deployReceipt(
 
 /** Send one transaction and wait for the ledger's verdict, resending the same bytes (R3, R5). */
 async function land(server: DeployServer, signer: Keypair, operation: xdr.Operation, pause: () => Promise<void>): Promise<string> {
-  const account = await server.getAccount(signer.publicKey());
+  // Not server.getAccount(), which calls every outage "Account not found" (F-15).
+  const client = new RpcClient({ rpcUrl: "", networkPassphrase: Networks.TESTNET, server });
+  const account = new Account(signer.publicKey(), await client.accountSequence(signer.publicKey()));
   const maxLedger = (await server.getLatestLedger()).sequence + DEFAULT_LEDGER_WINDOW;
   const tx = await server.prepareTransaction(
     new TransactionBuilder(account, { fee: "100", networkPassphrase: Networks.TESTNET })
@@ -63,13 +69,15 @@ async function land(server: DeployServer, signer: Keypair, operation: xdr.Operat
   );
   tx.sign(signer);
   const txHash = txHashHex(tx);
-  for (;;) {
+  for (let unanswered = 0; unanswered < MAX_UNANSWERED; ) {
     // A lost reply proves nothing, so only the lookup below can end the wait.
     await server.sendTransaction(tx).catch(() => undefined);
     await pause();
     const seen = await server.getTransaction(txHash).catch(() => undefined);
+    unanswered = seen ? 0 : unanswered + 1;
     if (seen?.status === "SUCCESS") return txHash;
     if (seen?.status === "FAILED") throw new Error(`transaction ${txHash} failed: ${resultCode(seen.resultXdr)}`);
     if (seen && seen.latestLedger > maxLedger) throw new Error(`transaction ${txHash} did not land in time; it is safe to run this again`);
   }
+  throw new Error(`the RPC server stopped answering while transaction ${txHash} was open; it is safe to run this again`);
 }
