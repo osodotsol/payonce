@@ -10,7 +10,7 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 | D1 | Name PayOnce; tagline “Retry anything. Pay once.” | Decided 23 Dec | — |
 | D2 | Build a TypeScript library and a Soroban receipt contract, not a hosted service | Decided 23 Dec | — |
 | D3 | Networks: build and demo on testnet; one small mainnet proof run in M5 (receipt contract on mainnet plus a few payments between Samuel’s own accounts; about 15–20 XLM; spending cap in code; each mainnet step only with Samuel’s approval) | Decided 24 Dec | Testnet cost measurements in `docs/proof/testnet-costs.md` feed the budget |
-| D4 | Judge expiry by ledger bounds (the ledger number), not the local clock | Proposed; confirmed by the M0 spike | M0 spike script `bench/spike-ledgerbounds.mjs` written; **testnet run pending** (command blocked by the permission classifier; see open items). Contract and transition table already use `maxLedger` |
+| D4 | Judge expiry by ledger bounds (the ledger number), not the local clock | **Confirmed on testnet** 24 Dec (classic payment) | `docs/proof/spike-ledgerbounds.md`: maxLedger 6412915, submitted at ledger 6412916 → ERROR `tx_too_late` / `txTooLate`, lookup NOT_FOUND, payee balance unchanged |
 | D5 | Default store: Node’s built-in `node:sqlite`; a store interface for others | Proposed; **confirmed by the M0 spike** | `docs/proof/spike-sqlite.md`: 4 processes racing one key, exactly 1 winner, losers `ERR_SQLITE_ERROR` (UNIQUE constraint) |
 | D6 | Publish to npm at the final stage | Approved 24 Dec, for 28 Dec | — |
 | D7 | Where PayOnce is shown running: our own payout console, an example app in the repo. No fork of or PR to other projects in v1 | Decided 24 Dec | — |
@@ -33,9 +33,12 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   the one-time upload fee was not measured. Evidence: `docs/proof/testnet-costs.md`.
 - **F-04 — Receipt `pay` cost.** Charged 39,687 stroops (proposed 49,105), plus the 1 XLM
   transferred. Evidence: `docs/proof/testnet-costs.md`.
-- **F-05 — Ledger-bounds spike pending.** `bench/spike-ledgerbounds.mjs` is written; its
-  testnet run needs `PAYER_SECRET` in the shell and was blocked by the permission
-  classifier, so there is no result in `docs/proof/` yet.
+- **F-05 — Ledger-bounds expiry works on testnet (classic payment).** maxLedger 6412915,
+  submitted at ledger 6412916 → ERROR `tx_too_late` / `txTooLate`, lookup NOT_FOUND, payee
+  balance unchanged, tx `217137ba2ad45738bc4a266622fc196c139535f034a0c5becba94956780398a3`.
+  The raw result shows `fee_charged` 100, but the payer balance was not checked, so nothing
+  is claimed about the cost of a rejected submission. Evidence:
+  `docs/proof/spike-ledgerbounds.md`.
 - **F-06 — Contract test module wiring.** The spike `lib.rs` had no `#[cfg(test)] mod
   test;`; added so `cargo test` runs `contracts/receipt/src/test.rs` (8 tests). Setup
   change only; contract logic unchanged.
