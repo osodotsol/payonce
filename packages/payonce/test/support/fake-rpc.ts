@@ -161,6 +161,11 @@ export class FakeRpc implements StellarClient, TxSource {
     return this.landedFor(key).filter((t) => t.status === "SUCCESS").length;
   }
 
+  /** Every transaction included in a ledger, oldest first. */
+  history(): Readonly<Landed>[] {
+    return [...this.landed.values()];
+  }
+
   private landedFor(key: Uint8Array): Landed[] {
     const untracked = [...this.landed.values()].find((t) => t.key === "");
     // An unattributed payment would make a double payment invisible.
