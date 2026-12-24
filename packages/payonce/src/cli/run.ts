@@ -1,0 +1,197 @@
+// The payonce command. Exit codes: 0 done, 1 it failed or a payment needs attention, 2 wrong usage,
+// refused, or not built yet.
+
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseArgs, type ParseArgsConfig } from "node:util";
+import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
+import { RpcClient } from "../client.js";
+import { createPayOnce, type PayOnce, type PayResult } from "../engine.js";
+import { State } from "../model.js";
+import { bundledWasm } from "../receipt-wasm.js";
+import { SqliteStore } from "../sqlite-store.js";
+import type { Signer } from "../tx.js";
+import { DEFAULT_RPC_URL, UsageError, assertNoSecret, assertServerIsTestnet, assertTestnet, connect, parseConfig, readConfig, writeConfig, type Config } from "./config.js";
+import { deployReceipt } from "./deploy.js";
+
+export interface Io {
+  cwd: string;
+  env: Record<string, string | undefined>;
+  out: (line: string) => void;
+  err: (line: string) => void;
+}
+
+const HELP = `payonce: exactly-once payments on Stellar (testnet)
+
+  payonce init [--mode classic|receipt] [--receipt-contract C...] [--rpc-url URL]
+               [--store FILE] [--namespace NAME] [--network testnet] [--force]
+      Check the RPC server and write payonce.config.json.
+  payonce status <key>
+      Show one payment from the store. Uses no network and no secret key.
+  payonce resume
+      Finish every open payment in the store. Needs PAYONCE_SECRET.
+  payonce deploy-receipt --network testnet
+      Put the receipt contract on testnet and print its ID. Needs PAYONCE_SECRET.
+  payonce chaos, payonce audit
+      Not built yet: they arrive in M3.
+
+The secret key is read only from the PAYONCE_SECRET environment variable, and is never written.`;
+
+export async function run(argv: string[], io: Io): Promise<number> {
+  try {
+    assertNoSecret(argv);
+    const [command, ...rest] = argv;
+    if (!command || command === "help" || argv.includes("--help") || argv.includes("-h")) {
+      io.out(HELP);
+      return command ? 0 : 2;
+    }
+    switch (command) {
+      case "init":
+        return await init(rest, io);
+      case "status":
+        return status(rest, io);
+      case "resume":
+        return await resume(rest, io);
+      case "deploy-receipt":
+        return await deploy(rest, io);
+      case "chaos":
+      case "audit":
+        io.err(`payonce ${command}: arrives in M3`);
+        return 2;
+      default:
+        throw new UsageError(`unknown command "${command}" (see payonce --help)`);
+    }
+  } catch (e) {
+    io.err(`payonce: ${e instanceof Error ? e.message : String(e)}`);
+    return e instanceof UsageError ? 2 : 1;
+  }
+}
+
+// ---------- Commands ----------
+
+async function init(args: string[], io: Io): Promise<number> {
+  const { values: v } = parse(args, {
+    network: { type: "string", default: "testnet" },
+    "rpc-url": { type: "string", default: DEFAULT_RPC_URL },
+    mode: { type: "string" },
+    "receipt-contract": { type: "string" },
+    store: { type: "string", default: "payonce.sqlite" },
+    namespace: { type: "string" },
+    force: { type: "boolean", default: false },
+  });
+  const receiptContract = v["receipt-contract"];
+  const config = parseConfig({
+    network: v.network,
+    rpcUrl: v["rpc-url"],
+    mode: v.mode ?? (receiptContract ? "receipt" : "classic"),
+    ...(receiptContract !== undefined && { receiptContract }),
+    store: v.store,
+    ...(v.namespace !== undefined && { namespace: v.namespace }),
+  });
+
+  // Before writing, so that a config file always means the server was reachable once.
+  const server = connect(config.rpcUrl);
+  await assertServerIsTestnet(server);
+  const { sequence } = await server.getLatestLedger();
+  writeConfig(io.cwd, config, v.force === true);
+  io.out(`RPC server answers: testnet, ledger ${sequence}`);
+  io.out(`wrote payonce.config.json (${config.mode} mode, store ${config.store})`);
+  if (config.mode === "receipt" && !receiptContract) {
+    io.out('next: run "payonce deploy-receipt --network testnet" and put the contract ID in receiptContract');
+  }
+  return 0;
+}
+
+function status(args: string[], io: Io): number {
+  const { positionals } = parse(args, {}, true);
+  const [key] = positionals;
+  if (key === undefined || positionals.length > 1) throw new UsageError("usage: payonce status <key>");
+  // Reading the store signs nothing, so no key is asked for.
+  const nobody: Signer = { publicKey: "", sign: () => { throw new Error("status never signs"); } };
+  return withEngine(io, nobody, (engine) => {
+    const result = engine.status(key);
+    if (!result) {
+      io.err(`payonce: no payment with key "${key}" in this store`);
+      return 1;
+    }
+    show(result, io);
+    return 0;
+  });
+}
+
+async function resume(args: string[], io: Io): Promise<number> {
+  parse(args, {});
+  const signer = secretKey(io);
+  const config = readConfig(io.cwd);
+  await assertServerIsTestnet(connect(config.rpcUrl));
+  return withEngine(io, { publicKey: signer.publicKey(), sign: (tx) => (tx.sign(signer), tx) }, async (engine) => {
+    const items = await engine.resume();
+    if (items.length === 0) io.out("nothing to resume: no open payments");
+    for (const { key, result, error } of items) {
+      if (result) show(result, io);
+      else io.err(`${key}: still open: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return items.every((i) => i.result?.state === State.CONFIRMED) ? 0 : 1;
+  });
+}
+
+async function deploy(args: string[], io: Io): Promise<number> {
+  const { values: v } = parse(args, { network: { type: "string" }, "rpc-url": { type: "string", default: DEFAULT_RPC_URL } });
+  if (v.network === undefined) throw new UsageError("say which network: payonce deploy-receipt --network testnet");
+  assertTestnet(v.network);
+  const { rpcUrl } = parseConfig({ network: v.network, rpcUrl: v["rpc-url"], mode: "receipt", store: "-" });
+  const signer = secretKey(io);
+  const server = connect(rpcUrl);
+  await assertServerIsTestnet(server);
+  const { contractId, wasmHash, transactions } = await deployReceipt(server, signer, bundledWasm());
+  for (const t of transactions) io.out(`${t.step}: ${t.hash}`);
+  if (transactions.length === 0) io.out("already deployed by this account; nothing was sent");
+  io.out(`wasm hash: ${wasmHash}`);
+  io.out(`receipt contract: ${contractId}`);
+  return 0;
+}
+
+// ---------- Helpers ----------
+
+function parse<T extends NonNullable<ParseArgsConfig["options"]>>(args: string[], options: T, allowPositionals = false) {
+  try {
+    return parseArgs({ args, options, allowPositionals, strict: true });
+  } catch (e) {
+    throw new UsageError((e as Error).message);
+  }
+}
+
+function secretKey(io: Io): Keypair {
+  const secret = io.env.PAYONCE_SECRET?.trim();
+  if (!secret) throw new UsageError("set PAYONCE_SECRET to the payer's secret key, in the environment only");
+  if (!StrKey.isValidEd25519SecretSeed(secret)) throw new UsageError("PAYONCE_SECRET is not a valid Stellar secret key");
+  return Keypair.fromSecret(secret);
+}
+
+function withEngine<T extends number | Promise<number>>(io: Io, signer: Signer, use: (engine: PayOnce) => T): T {
+  const config: Config = readConfig(io.cwd);
+  const path = resolve(io.cwd, config.store);
+  // Opening a missing file would create an empty store and hide a wrong path.
+  if (!existsSync(path)) throw new UsageError(`there is no store at ${config.store}: check "store" in the config`);
+  const { mode, receiptContract, namespace, rpcUrl } = config;
+  const networkPassphrase = Networks.TESTNET;
+  const store = new SqliteStore(path);
+  let result: T | undefined;
+  try {
+    const rpc = new RpcClient({ rpcUrl, networkPassphrase, receiptContract, server: connect(rpcUrl) });
+    result = use(createPayOnce({ rpc, networkPassphrase, store, signer, mode, receiptContract, namespace }));
+    return result;
+  } finally {
+    if (result instanceof Promise) void result.then(() => store.close(), () => store.close());
+    else store.close();
+  }
+}
+
+function show({ key, state, evidence, reason }: PayResult, io: Io): void {
+  io.out(`${key}: ${state}`);
+  if (reason) io.out(`  reason: ${reason}`);
+  if (!evidence) return;
+  io.out(`  ledger: ${evidence.ledger}`);
+  io.out(`  result: ${evidence.resultCode}`);
+  if (evidence.txHash) io.out(`  transaction: https://stellar.expert/explorer/testnet/tx/${evidence.txHash}`);
+}
