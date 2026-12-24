@@ -157,3 +157,9 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   (reading 'config')". From `C:\...` all three pools pass, which is why F-28 looked fine and the
   failure looked random. Two runs per pool and casing: `vmThreads` passed from both. No downgrade
   was needed, so no dev advisories return.
+- **F-30 — axios lifted to 1.23.0 with an npm override.** `npm audit` and `npm audit --omit=dev` went
+  from 2 high to 0; all tests, typecheck and build pass. Two traps: npm ignores a new override while
+  the lockfile pins the old version, and deleting that lock entry made npm drop axios from the lockfile
+  altogether, which also reads as "0 vulnerabilities". The entry was set to 1.23.0 with its published
+  integrity hash and checked with `npm ci` and `npm ls axios`. The override covers this repo only,
+  not apps that install the package (README, "Known advisories").

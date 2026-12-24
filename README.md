@@ -25,6 +25,19 @@ everything marked M2–M5 above.
 Testnet only. No invented numbers: every figure in this repo comes from a file in
 `docs/proof/`.
 
+## Known advisories
+
+None open in this repo: `npm audit` and `npm audit --omit=dev` report 0. That depends on an
+`overrides` entry in the root `package.json` that lifts `axios` to 1.23.0. `@stellar/stellar-sdk`
+17.4.0 pins 1.20.0, which has two high-severity advisories
+([GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc),
+[GHSA-26pv-57r2-4g6r](https://github.com/advisories/GHSA-26pv-57r2-4g6r)).
+
+npm ignores a dependency's overrides, so an app that installs `payonce` still gets axios 1.20.0 and
+the audit warning. The library does not load it: only the SDK's `/axios` entry points do, and
+PayOnce imports the default entry, which uses `feaxios` (F-08, F-30). To clear the warning, add the
+same override to your own `package.json`.
+
 ## Develop
 
 ```powershell
