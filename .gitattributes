@@ -1,0 +1,4 @@
+# evidence/SHA256SUMS covers the exact bytes. Git must not change line endings here on checkout.
+evidence/** -text
+# A shell script with CRLF does not run.
+.githooks/* text eol=lf
