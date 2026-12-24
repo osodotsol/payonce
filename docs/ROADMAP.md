@@ -1,0 +1,50 @@
+# PayOnce roadmap
+
+Milestones copied from `docs/PLAN.md` → "Milestones and schedule". Dates are WAT.
+Feature freeze: 28 Dec 2026, 12:00. Submit by 28 Dec 2026, 21:00 (official deadline 29 Dec, 21:00).
+
+## [ ] M0 — Setup (24 Dec, morning) ← current
+
+Done when: Monorepo, CLAUDE.md, skills and permissions; contract from the spike with Rust
+tests; library foundations; SQLite and ledger-bounds spikes; CI green (the CI file exists;
+it will run once a remote exists).
+
+- [x] Monorepo (npm workspaces + cargo workspace), docs copied to `docs/`
+- [x] Receipt contract with Rust tests; `stellar contract build`
+- [x] Library foundations: model, transitions, key, store, stellar helpers + tests
+- [x] Spikes: `bench/spike-sqlite.mjs`, `bench/spike-ledgerbounds.mjs`; results in `docs/proof/`
+- [x] CLAUDE.md, AGENTS.md, SECURITY.md, `.claude/settings.json`, skills, agents
+- [x] ROADMAP, DECISIONS, README stub, `.gitignore`, `.env.example`, CI workflow
+- [x] Testnet cost of deploy and one receipt `pay` recorded in `docs/proof/`
+- [ ] `/milestone-gate` run and checked off
+
+## [ ] M1 — Core library (24 Dec, afternoon to night)
+
+Done when: State machine, rules R1–R8; unit tests for F01–F14 against a mocked RPC.
+
+## [ ] M2 — Live on testnet (25 Dec)
+
+Done when: Classic and receipt modes pass against testnet; crash-recovery tests;
+fault-injecting proxy; CLI.
+
+## [ ] M3 — Chaos and audit (26 Dec)
+
+Done when: Chaos scenarios plus naive baseline; ledger audit; first proof report; add-on
+decision (D10).
+
+## [ ] M4 — Site and console (27 Dec)
+
+Done when: Landing, docs, Lab with chaos controls and audit, Explorer; payout console
+example; all run with one command.
+
+## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)
+
+Done when: Mainnet proof run (capped, with approval); npm publish and Vercel deploy
+(approved); README, AGENTS.md, contract IDs and hashes; DoraHacks submission.
+
+## Cut list (in order, if time runs short)
+
+chaos controls in the Lab (keep the scripted chaos run) → batch concurrency → the slow-RPC
+fault → the video.
+
+**Never cut:** the ledger audit, the naive baseline, crash recovery, honest limits.

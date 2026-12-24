@@ -1,0 +1,47 @@
+# Decisions
+
+`docs/PLAN.md` is canonical and is never edited. Deviations, confirmations and new
+findings are recorded here. Statuses copied from PLAN → "Status and decisions".
+
+## Decisions D1–D10
+
+| # | Decision | Status | Notes |
+| --- | --- | --- | --- |
+| D1 | Name PayOnce; tagline “Retry anything. Pay once.” | Decided 23 Dec | — |
+| D2 | Build a TypeScript library and a Soroban receipt contract, not a hosted service | Decided 23 Dec | — |
+| D3 | Networks: build and demo on testnet; one small mainnet proof run in M5 (receipt contract on mainnet plus a few payments between Samuel’s own accounts; about 15–20 XLM; spending cap in code; each mainnet step only with Samuel’s approval) | Decided 24 Dec | Testnet cost measurements in `docs/proof/testnet-costs.md` feed the budget |
+| D4 | Judge expiry by ledger bounds (the ledger number), not the local clock | Proposed; confirmed by the M0 spike | M0 spike script `bench/spike-ledgerbounds.mjs` written; **testnet run pending** (command blocked by the permission classifier; see open items). Contract and transition table already use `maxLedger` |
+| D5 | Default store: Node’s built-in `node:sqlite`; a store interface for others | Proposed; **confirmed by the M0 spike** | `docs/proof/spike-sqlite.md`: 4 processes racing one key, exactly 1 winner, losers `ERR_SQLITE_ERROR` (UNIQUE constraint) |
+| D6 | Publish to npm at the final stage | Approved 24 Dec, for 28 Dec | — |
+| D7 | Where PayOnce is shown running: our own payout console, an example app in the repo. No fork of or PR to other projects in v1 | Decided 24 Dec | — |
+| D8 | Host the site (landing, docs, Lab, Explorer) on Vercel’s free tier, with testnet keys server-side | Approved 24 Dec, for 28 Dec | — |
+| D9 | Build orchestration moves to a separate Claude chat (handoff prompt); the research chat stays for research | Decided 24 Dec | — |
+| D10 | Add-ons (wallet signer, no-trustline fallback, agent-safe payments) | Open: decide at the M3 gate | — |
+
+## M0 findings
+
+- **F-01 — State names in F01/F06 prose.** PLAN → "Failure states" F01 says the intent
+  stays “SUBMITTED → UNKNOWN” and F06 says “EXPIRED”; the canonical transition table uses
+  `SENT` and `PROVEN_DEAD`. The code and skills follow the canonical table. No PLAN edit
+  made; flagged for Samuel.
+- **F-02 — `node:sqlite` unique key.** Confirmed on Node v24.23.0 / Windows 11: a
+  `PRIMARY KEY` lets exactly one of 4 racing processes insert; losers fail with
+  `ERR_SQLITE_ERROR` (“UNIQUE constraint failed”). Evidence: `docs/proof/spike-sqlite.md`.
+- **F-03 — Deploy cost excludes the WASM upload when the hash is already installed.**
+  `stellar contract deploy --cost` printed “Skipping install because wasm already
+  installed” (same wasm as the 23 Dec spike). Charged 14,815 stroops for the instance;
+  the one-time upload fee was not measured. Evidence: `docs/proof/testnet-costs.md`.
+- **F-04 — Receipt `pay` cost.** Charged 39,687 stroops (proposed 49,105), plus the 1 XLM
+  transferred. Evidence: `docs/proof/testnet-costs.md`.
+- **F-05 — Ledger-bounds spike pending.** `bench/spike-ledgerbounds.mjs` is written; its
+  testnet run needs `PAYER_SECRET` in the shell and was blocked by the permission
+  classifier, so there is no result in `docs/proof/` yet.
+- **F-06 — Contract test module wiring.** The spike `lib.rs` had no `#[cfg(test)] mod
+  test;`; added so `cargo test` runs `contracts/receipt/src/test.rs` (8 tests). Setup
+  change only; contract logic unchanged.
+
+## M0 deviations from PLAN
+
+- None in product scope. M0 implemented a `MemoryStore` only (the `node:sqlite` store is
+  scheduled for M2 per PLAN → "Build order" step 3 / M1–M2); the spike confirms the design.
+- CI workflow is added but will not run until a remote exists (per the task).
