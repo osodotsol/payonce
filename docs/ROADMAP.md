@@ -72,6 +72,8 @@ decision (D10).
 - [x] Samuel ran the chaos set and the demo on testnet; reports in `evidence/reports/` and `evidence/demo/`
 - [x] README stats filled from the full run (`npm run stats`)
 - [x] `npm run verify` also checks the demo report; test time limits raised after load failures (F-50)
+- [x] Second gate, 25 Dec: 559 TypeScript and 9 Rust tests; both reviews, all findings fixed (F-51)
+- [ ] D10: Samuel's decision on the add-ons. The only open point of M3
 
 ## [ ] M4 — Site and console (27 Dec)
 

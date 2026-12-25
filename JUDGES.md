@@ -110,7 +110,7 @@ If anything differs, that line starts with `FAIL`, says what differs, and the la
 `npm run verify -- --offline`. Undo it with `git restore` and the name of that file.
 
 Checksums alone prove little, since whoever changes a file can also change its checksum. The ledger check is
-the one that nobody here can fake. Two limits: testnet is reset from time to time, and after a reset the old
+the stronger one, because it reads a public server that we do not control. Two limits: testnet is reset from time to time, and after a reset the old
 transactions are gone and this step fails for that reason. And if Horizon does not answer, the step fails and says so.
 
 ## 5. Read a report and follow a link

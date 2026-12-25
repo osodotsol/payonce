@@ -276,7 +276,18 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   unchanged suite passed 540 of 540 on an idle machine, and with 24 CPU-bound processes on 12 cores it failed 12
   tests in `chaos-run`, `chaos-scripts` and `demo`, every one of them "Test timed out". The proxy test failed
   because its own client gave up after 5 s. Fix: limits of 180 to 300 s in those three files; in `proxy.test.ts`
-  60 s for a call that should be answered and 120 s for a test. No library or chaos code changed.
+  60 s for a call that should be answered and 120 s for a test. No library or chaos code changed. Then three full
+  runs in a row passed, 545 of 545 each.
+- **F-51 — Second M3 gate, 25 Dec (reviews of everything since the first one).** Security review: `verify` could
+  say VERIFY OK for a report whose manifest was missing or incomplete, because the check for left-out payments was
+  then skipped. It now needs a complete manifest of the same run that plans exactly the payments the report counts,
+  a payment for every protected sender, a payer of the run as the sender of every payment, and an answer from
+  Horizon for every payer. Its output can no longer be spoofed with control characters. `check-repo` finds a seed
+  inside a longer run of letters (it checks the seed's checksum), refuses `.ENV` too, and runs in CI; the live
+  scripts use the same strict secret check as the chaos run. JUDGES.md no longer says that nobody could fake the
+  ledger check. Plan review: `stats` skipped only dry runs, so an unfinished run would have stopped it; the
+  evidence generators had no tests of their own; and the headline said "under the same seeded faults", although
+  S5a to S5c inject none. It now says "over the whole run", since the naive total includes S5c. The recorded reports keep the old wording.
 
 ## D10 — Add-ons: feasibility (nothing built; Samuel decides)
 
@@ -358,6 +369,8 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
   (Samuel's decision, 25 Dec). It is newer than the full chaos run, so in `evidence/reports/` it would have replaced
   that run in `stats` and `verify`. The protocol file is fixed and was not edited; the pass rules are unaffected.
   `verify` checks the demo report in the same way, and `COSTS.md` includes its transactions.
+- PLAN says "at least 11 Stellar projects". The README says 10: Fortexa's link cannot be opened, so it is not counted
+  (`docs/market-evidence.md`). All links are checked again in M5.
 - Proof files moved from `docs/proof/` (PLAN's path) to `evidence/` (D11). PLAN is not edited; every other reference is updated.
 - `scripts/readme-headline.mjs` is replaced by `npm run stats` (`scripts/stats.mjs`), which fills the README `stats` block from the latest chaos report.
 - The demo makes one Friendbot call (retried with backoff on failure, exit 1); all other demo accounts are funded from that account with `createAccount` operations in multi-operation transactions.

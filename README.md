@@ -56,7 +56,7 @@ The latest chaos run. `npm run stats` copies this block from its report; nobody 
 <!-- stats:start -->
 **PayOnce: 1000 payments, 0 double payments, 0 missing**, through 6 process kills (scenarios S1, S2, S3, S4, S5a, S5b).
 
-Under the same seeded faults, a deliberately naive example (not any named project's code) made 700 payments and paid 234 of them more than once (244 extra payments; 1 missing).
+Over the whole run, a deliberately naive example (not any named project's code) made 700 payments and paid 234 of them more than once (244 extra payments; 1 missing).
 
 Documented limit, S5c: two workers with separate stores in classic mode are not protected; 5 of 100 payments landed more than once. Use receipt mode or a shared store there.
 

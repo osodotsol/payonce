@@ -90,8 +90,8 @@ The script looked once, found nothing and failed. The live run had passed only b
 On Windows, VS Code opens the repo as `c:\…` with a small letter. vitest's default way of running tests then failed in
 every file, while the same command passed from `C:\…`. We had called the upgrade fine after testing only one of them
 (F-28). **Guard:** the test runner is set to a mode that passes from both. Later, repeated full runs also failed now and
-then, because tests that start processes ran out of time on a busy machine. They now have longer limits, and the suite was
-repeated until it passed every time.
+then, because tests that start processes ran out of time on a busy machine. They now have longer limits. After the
+last change (F-50) the suite passed three times in a row.
 
 ## What is still weak
 
