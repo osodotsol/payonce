@@ -14,6 +14,7 @@ type Tx = { hash: string; successful: boolean; ledger: number; source_account: s
 const hash = (name: string) => createHash("sha256").update(name).digest("hex");
 const sum = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const REPORT = "reports/chaos-1.json";
+const DEMO = "demo/chaos-0.json";
 const LIVE = "live/expiry-1.json";
 
 let dir: string;
@@ -26,7 +27,8 @@ const put = (rel: string, data: unknown) => writeFileSync(path(rel), typeof data
 const land = (name: string, ledger: number, source_account: string, successful = true) =>
   horizon.set(hash(name), { hash: hash(name), successful, ledger, source_account, paging_token: String(horizon.size + 1) });
 
-function writeSums(files = [REPORT, "reports/chaos-1.manifest.json", LIVE]) {
+const FILES = [REPORT, "reports/chaos-1.manifest.json", DEMO, "demo/chaos-0.manifest.json", LIVE];
+function writeSums(files = FILES) {
   put("SHA256SUMS", files.map((f) => `${sum(path(f))}  ${f}\n`).join(""));
 }
 
@@ -66,6 +68,7 @@ async function expectFailure(why: RegExp, options?: { offline?: boolean }) {
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "payonce-verify-test-"));
   mkdirSync(path("reports"));
+  mkdirSync(path("demo"));
   mkdirSync(path("live"));
   horizon = new Map();
   requests = [];
@@ -78,6 +81,8 @@ beforeEach(() => {
   land("classic 2", 5, "CLASSIC");
   land("classic failed", 5, "CLASSIC", false);
   land("live", 6, "LIVE");
+  land("demo setup", 6, "FUNDER");
+  land("demo 1", 7, "DEMO");
 
   const paid = (name: string, payment: string, recipient: string, ledger: number, outcome = "paid") => ({ outcome, payment, recipient, ledger, hash: hash(name), feeCharged: "100" });
   put(REPORT, {
@@ -102,6 +107,18 @@ beforeEach(() => {
     ] }],
   });
   put("reports/chaos-1.manifest.json", { payers: ["NAIVE", "CLASSIC"], complete: true });
+  // Newer than the chaos report, as the real one is: it must still not replace it.
+  put(DEMO, {
+    runId: "chaos-0", result: "PASS", startedAt: "2026-12-24T10:00:00Z", finishedAt: "2026-12-24T10:01:00Z",
+    setup: [hash("demo setup")], unexpected: [],
+    scenarios: [{ id: "S1", runs: [{
+      group: "S1 receipt", sender: "receipt", protected: true, payments: 1,
+      audit: { expected: 1, paidOnce: 1, paidMoreThanOnce: 0, extraPayments: 0, missing: 0, unexpected: 0, failedTransactions: 0 },
+      recipients: [{ recipient: "D1", received: 1 }],
+      transactions: [paid("demo 1", "d1", "D1", 7)],
+    }] }],
+  });
+  put("demo/chaos-0.manifest.json", { payers: ["DEMO"], complete: true });
   put(LIVE, {
     script: "expiry", result: "PASS",
     transactions: [{ hash: hash("live"), ledger: 6, status: "SUCCESS" }],
@@ -115,9 +132,9 @@ describe("verify", () => {
   it("passes on untouched evidence and asks Horizon about every transaction", async () => {
     expect(await run()).toBe(true);
     expect(lines.at(-1)).toBe("VERIFY OK");
-    expect(lines.join("\n")).toContain("counts S1 naive: 3 payments, 1 once, 1 more than once, 1 missing");
+    expect(lines.join("\n")).toContain("counts chaos S1 naive: 3 payments, 1 once, 1 more than once, 1 missing");
     expect(lines.join("\n")).toContain("7 transactions, same result and ledger on Horizon");
-    for (const name of ["setup", "live", "expired"]) expect(requests.some((u) => u.endsWith(hash(name)))).toBe(true);
+    for (const name of ["setup", "live", "expired", "demo setup"]) expect(requests.some((u) => u.endsWith(hash(name)))).toBe(true);
   });
 
   it("--offline makes no request", async () => {
@@ -126,7 +143,7 @@ describe("verify", () => {
     expect(lines).toContain("skip  ledger checks (--offline)");
   });
 
-  it.each([REPORT, LIVE])("fails when one byte of %s is changed", async (rel) => {
+  it.each([REPORT, DEMO, LIVE])("fails when one byte of %s is changed", async (rel) => {
     const bytes = readFileSync(path(rel));
     const at = bytes.indexOf('"PASS"') + 1;
     bytes.writeUInt8(bytes.readUInt8(at) ^ 1, at);
@@ -188,9 +205,33 @@ describe("verify", () => {
 
   it("checks the newest finished report and names a newer unfinished one", async () => {
     put("reports/chaos-2.json", { result: "INCOMPLETE", startedAt: "2026-12-25T00:00:00Z", finishedAt: null });
-    writeSums([REPORT, "reports/chaos-1.manifest.json", "reports/chaos-2.json", LIVE]);
+    writeSums([...FILES, "reports/chaos-2.json"]);
     expect(await run({ offline: true })).toBe(true);
     expect(lines).toContain("note  reports/chaos-2.json did not finish and is not checked");
+  });
+
+  it("checks the demo report as well, and never takes it for the chaos report", async () => {
+    expect(await run()).toBe(true);
+    const text = lines.join("\n");
+    expect(text).toContain(`${REPORT}, result PASS`);
+    expect(text).toContain("counts demo S1 receipt: 1 payments, 1 once, 0 more than once, 0 missing");
+    expect(text).toContain(`ledger, ${DEMO}: 2 transactions, same result and ledger on Horizon`);
+    expect(text).toContain(`ledger, ${DEMO}: no payment by its 1 payers was left out`);
+  });
+
+  it("fails when a count in the demo report is wrong", async () => {
+    edit(DEMO, (d) => { d.scenarios[0].runs[0].audit.missing = 1; });
+    await expectFailure(/missing is 1 in the report, but the transactions give 0/, { offline: true });
+  });
+
+  it("fails when a demo payment is not on Horizon", async () => {
+    horizon.delete(hash("demo 1"));
+    await expectFailure(new RegExp(`${hash("demo 1")} is not on Horizon`));
+  });
+
+  it("fails when there is no finished demo report", async () => {
+    edit(DEMO, (d) => { d.finishedAt = null; });
+    await expectFailure(/evidence\/demo\/ has no finished demo report/, { offline: true });
   });
 
   it("fails when there is no finished report", async () => {

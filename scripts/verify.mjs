@@ -50,18 +50,18 @@ export function checkSums(root) {
 
 // ---------- 2. The counts follow from the recorded transactions ----------
 
-/** The newest finished testnet chaos report, and the names of newer ones that did not finish. */
-export function latestChaosReport(root) {
-  const dir = join(root, "reports");
+/** The newest finished testnet report in a folder of evidence/, and the names of newer ones that did not finish. */
+export function latestChaosReport(root, folder = "reports") {
+  const dir = join(root, folder);
   const reports = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => /^chaos-.*\.json$/.test(f) && !f.endsWith(".manifest.json"))
-    .map((file) => ({ file, data: readJson(join(dir, file)) }))
+    .map((file) => ({ file: `${folder}/${file}`, data: readJson(join(dir, file)) }))
     .filter((r) => !r.data.dryRun)
     .sort((a, b) => String(b.data.startedAt).localeCompare(String(a.data.startedAt)));
   const at = reports.findIndex((r) => r.data.finishedAt && ["PASS", "FAIL"].includes(r.data.result));
   if (at < 0) return { report: null, unfinished: reports.map((r) => r.file) };
   const { file, data } = reports[at];
-  const manifestFile = join(dir, file.replace(/\.json$/, ".manifest.json"));
+  const manifestFile = join(root, file.replace(/\.json$/, ".manifest.json"));
   return { report: { file, data, manifest: existsSync(manifestFile) ? readJson(manifestFile) : null }, unfinished: reports.slice(0, at).map((r) => r.file) };
 }
 
@@ -197,19 +197,22 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
     result(`checksums: ${count} files in evidence/${SUMS}`, problems);
   });
 
-  let report = null;
-  await attempt("chaos report", () => {
-    const latest = latestChaosReport(evidenceRoot);
-    for (const f of latest.unfinished) say(`note  reports/${f} did not finish and is not checked`);
-    if (!latest.report) throw new Error("evidence/reports/ has no finished chaos report");
-    report = latest.report;
-    say(`      reports/${report.file}, result ${report.data.result}`);
-    for (const run of report.data.scenarios.flatMap((s) => s.runs)) {
-      const { counted: c, problems } = recount(run);
-      result(`counts ${run.group}: ${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing`, problems);
-    }
-    result("the report's verdict fits its counts", checkVerdict(report.data));
-  });
+  // The demo has a folder of its own, so that it never stands in for the chaos report.
+  const reports = [];
+  for (const [folder, kind] of [["reports", "chaos"], ["demo", "demo"]]) {
+    await attempt(`${kind} report`, () => {
+      const { report, unfinished } = latestChaosReport(evidenceRoot, folder);
+      for (const f of unfinished) say(`note  ${f} did not finish and is not checked`);
+      if (!report) throw new Error(`evidence/${folder}/ has no finished ${kind} report`);
+      reports.push(report);
+      say(`      ${report.file}, result ${report.data.result}`);
+      for (const run of report.data.scenarios.flatMap((s) => s.runs)) {
+        const { counted: c, problems } = recount(run);
+        result(`counts ${kind} ${run.group}: ${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing`, problems);
+      }
+      result(`the ${kind} report's verdict fits its counts`, checkVerdict(report.data));
+    });
+  }
 
   if (offline) {
     say("skip  ledger checks (--offline)");
@@ -231,8 +234,8 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
       if (found) onLedger.set(hash, found);
     });
 
-    if (report) {
-      await attempt(`ledger, reports/${report.file}`, async () => {
+    for (const report of reports) {
+      await attempt(`ledger, ${report.file}`, async () => {
         const { data, manifest } = report;
         const recorded = data.scenarios.flatMap((s) => s.runs).flatMap((r) => r.transactions);
         const claims = [
@@ -243,11 +246,11 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         await inParallel(payers, (account) => readAccount(get, account, onLedger));
         const byPayers = [...onLedger.values()];
         await readAll(claims.map((c) => c.hash));
-        result(`ledger, reports/${report.file}: ${claims.length} transactions, same result and ledger on Horizon`, compare(claims, onLedger));
+        result(`ledger, ${report.file}: ${claims.length} transactions, same result and ledger on Horizon`, compare(claims, onLedger));
         if (manifest?.complete) {
           const known = new Set([...claims.map((c) => c.hash), ...data.unexpected.map((u) => u.hash)]);
           const left = byPayers.filter((t) => t.successful && payers.has(t.source_account) && !known.has(t.hash));
-          result(`ledger, reports/${report.file}: no payment by its ${payers.size} payers was left out`, left.map((t) => `${t.hash} is on Horizon but not in the report`));
+          result(`ledger, ${report.file}: no payment by its ${payers.size} payers was left out`, left.map((t) => `${t.hash} is on Horizon but not in the report`));
         }
       });
     }

@@ -58,7 +58,7 @@ export function collectTransactions(evidenceRoot = EVIDENCE) {
     add(tx.hash, tx.fee_charged, "cli-deploy-receipt.json", { ledger: tx.ledger, outcome: tx.successful ? "SUCCESS" : "FAILED" });
   }
   // Chaos / demo reports: every transaction the run recorded, with the fee the audit read from Horizon.
-  for (const rel of jsonFiles(evidenceRoot, "reports")) {
+  for (const rel of ["reports", "demo"].flatMap((dir) => jsonFiles(evidenceRoot, dir))) {
     const data = JSON.parse(readFileSync(base(rel), "utf8"));
     for (const s of data.scenarios ?? []) {
       for (const run of s.runs ?? []) {
