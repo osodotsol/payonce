@@ -1,0 +1,38 @@
+Payout console, killed in the middle of a list (scripts/live/console-kill.mjs) — pass rules
+Written 2026-12-25 (UTC), before any live run. Fixed in advance; not edited after seeing a result.
+Applies to: node scripts/live/console-kill.mjs on Stellar testnet, in classic mode (no RECEIPT_CONTRACT) and in
+receipt mode (RECEIPT_CONTRACT set). The rules are the same for both. The report says which mode it was.
+
+What the run does
+1. Creates 20 new recipient accounts, paid for by the payer. Nobody else knows them.
+2. Starts the payout console (apps/console/server.mjs) as a process of its own, loads a list with these 20
+   recipients and presses "Pay all". Every row has its own recipient and its own amount.
+3. Kills that process without warning once at least 5 rows are CONFIRMED and at least one is not final.
+4. Waits until Horizon has caught up and counts the payments that landed before the restart.
+5. Starts a new process on the same data folder. It is not told to go on: it has to do that by itself.
+6. When every row is final, counts again. Then loads the same list once more, presses "Pay all", and counts a
+   third time.
+
+How a run is judged
+- Every payment count comes from Horizon alone (chaos/audit). What the console says is never used as a count.
+- "Paid" means a successful transaction from the payer to that recipient, of that amount. In receipt mode it
+  must also carry the key of that row.
+- "Horizon has caught up" means it shows a ledger at least 2 later than the RPC server's latest ledger, read
+  when the console was dead or had finished.
+
+Rules. PASS means every one of them holds; a run that fails any rule is a FAIL.
+R1  The kill was real and in the middle: the first process ended by the kill, and Horizon shows at least 1 and
+    at most 19 of the 20 recipients paid before the restart, nobody twice.
+R2  The second process is another process, and it finished the list without being asked: every row is CONFIRMED.
+R3  After it finished, Horizon shows each of the 20 recipients paid exactly once: 0 twice, 0 missing.
+R4  Loading and paying the same list again changes nothing: Horizon still shows each recipient paid exactly once.
+R5  The payer made no other payment during the run.
+R6  The transaction hash the console reports for each row is the one Horizon shows for that recipient.
+
+General rules
+- Not a pass rule, only reported: how long the restart took, and how many transactions failed on the ledger.
+- Failed runs are reported: the FAIL result, its reasons and its files stay as written. A rerun is allowed only
+  if both reports stay in evidence/live/.
+- A run that stops before the kill (for example because testnet did not answer) is a FAIL with its error, and
+  says nothing about the console.
+- Testnet only. A dry run on the pretend ledger is never evidence, and writes no report.

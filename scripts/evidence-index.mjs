@@ -30,6 +30,7 @@ const LEGACY = {
   "COSTS.md": ["Cost table: Horizon fee_charged of every transaction in the reports, plus measured deploy, upload and blocked-duplicate costs.", "npm run evidence:sums"],
   "PROTOCOL-chaos.txt": ["Pass rules for the chaos run, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-demo.txt": ["Pass rules for the demo, fixed before any live run.", "read only (fixed before the run)"],
+  "PROTOCOL-console.txt": ["Pass rules for the payout console being killed in the middle of a list, fixed before any live run.", "read only (fixed before the run)"],
 };
 
 function walk(dir, base = dir) {
