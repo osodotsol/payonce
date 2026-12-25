@@ -52,7 +52,7 @@ fault-injecting proxy; CLI.
 - [x] CLI: `init`, `status`, `resume`, `deploy-receipt`; `chaos` and `audit` are stubs until M3
 - [x] Samuel ran the four scripts on testnet: all PASS, nothing had to be fixed (`evidence/README.md`)
 
-## [ ] M3 — Chaos and audit (26 Dec) ← current
+## [x] M3 — Chaos and audit (completed 25 Dec)
 
 Done when: Chaos scenarios plus naive baseline; ledger audit; first proof report; add-on
 decision (D10).
@@ -73,12 +73,17 @@ decision (D10).
 - [x] README stats filled from the full run (`npm run stats`)
 - [x] `npm run verify` also checks the demo report; test time limits raised after load failures (F-50)
 - [x] Second gate, 25 Dec: 559 TypeScript and 9 Rust tests; both reviews, all findings fixed (F-51)
-- [ ] D10: Samuel's decision on the add-ons. The only open point of M3
+- [x] D10 decided by Samuel, 25 Dec: agent-safe payments as a stretch item in M4; the other two are not built
+- Evidence: `evidence/reports/chaos-2026-12-24T15-57-28-877Z.md` (full run), `evidence/demo/`, commits `a02937d` to `82b15af`
 
-## [ ] M4 — Site and console (27 Dec)
+## [ ] M4 — Site and console (27 Dec) ← current
 
 Done when: Landing, docs, Lab with chaos controls and audit, Explorer; payout console
 example; all run with one command.
+
+- [ ] M4a: landing, docs, evidence Explorer, payout console
+- [ ] M4b: the Lab (live; needs a server that holds testnet keys)
+- [ ] Stretch, last, about 2 hours at most, first to be cut: agent-safe payments (D10)
 
 ## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)
 

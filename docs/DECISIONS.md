@@ -16,7 +16,7 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 | D7 | Where PayOnce is shown running: our own payout console, an example app in the repo. No fork of or PR to other projects in v1 | Decided 24 Dec | — |
 | D8 | Host the site (landing, docs, Lab, Explorer) on Vercel’s free tier, with testnet keys server-side | Approved 24 Dec, for 28 Dec | — |
 | D9 | Build orchestration moves to a separate Claude chat (handoff prompt); the research chat stays for research | Decided 24 Dec | — |
-| D10 | Add-ons (wallet signer, no-trustline fallback, agent-safe payments) | Open: decide at the M3 gate | — |
+| D10 | Add-ons (wallet signer, no-trustline fallback, agent-safe payments) | **Decided 25 Dec (Samuel).** Agent-safe payments: yes, as a stretch item at the end of M4. Wallet signer: not for now. No-trustline fallback: no | Capped at about 2 hours and the first thing to be cut. Add-ons never touch the proven core |
 | D11 | Evidence-first documentation: proof lives in `evidence/`; every script and report writes a header (date UTC, command, what it proves); pass rules are fixed in `evidence/PROTOCOL-*.txt` before live runs; `evidence/README.md` and `evidence/COSTS.md` are generated from the files; `evidence/SHA256SUMS` is written by `npm run evidence:sums` (the chaos runner runs it at the end); the README stats block is filled by `npm run stats` from the latest chaos report; failed runs and any rerun are reported | Decided 24 Dec | Replaces `docs/proof/` (moved with `git mv`; history kept). `docs/PLAN.md` still says `docs/proof/`; not edited, deviation logged below |
 
 ## M0 findings
@@ -289,7 +289,12 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   evidence generators had no tests of their own; and the headline said "under the same seeded faults", although
   S5a to S5c inject none. It now says "over the whole run", since the naive total includes S5c. The recorded reports keep the old wording.
 
-## D10 — Add-ons: feasibility (nothing built; Samuel decides)
+## D10 — Add-ons: feasibility and decision
+
+**Decision (Samuel, 25 Dec):** agent-safe payments yes, as a stretch item at the end of M4, capped at about 2 hours and
+the first thing to be cut. Wallet signer no, for now. No-trustline fallback no. Add-ons never touch the proven core:
+the library's state machine and store, the receipt contract and the chaos and audit code stay as they are. PLAN still
+lists D10 as open; it is not edited. The text below is the write-up the decision was made on.
 
 Hours are Claude's build time with offline tests. Samuel's live runs and review come on top.
 
