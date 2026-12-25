@@ -20,3 +20,4 @@ apps/site/out/
 next-env.d.ts
 *.tsbuildinfo
 console-data/
+apps/site/AGENTS.md
