@@ -18,7 +18,7 @@ export default function Docs() {
       <nav aria-label="On this page" className="toc">
         <ul>
           <li><a href="#quickstart">Quickstart</a></li><li><a href="#modes">Which mode</a></li><li><a href="#api">API</a></li>
-          <li><a href="#states">States</a></li><li><a href="#limits">Limits</a></li>
+          <li><a href="#agents">AI agents</a></li><li><a href="#states">States</a></li><li><a href="#limits">Limits</a></li>
         </ul>
       </nav>
       <div>
@@ -86,6 +86,20 @@ export default function Docs() {
             </table>
           </Scroll>
           <p>Errors to expect: <code>KeyConflict</code> (this key was used with another recipient, asset or amount; nothing was sent), <code>InvalidPayment</code>, <code>SpendCapExceeded</code> and <code>RpcUnavailable</code> (the payment stays open; call <code>resume()</code> later).</p>
+        </section>
+
+        <section aria-labelledby="agents">
+          <h2 id="agents">Payments by an AI agent</h2>
+          <p>Agent frameworks repeat a tool call when a reply is lost. <code>payonce/agent</code> makes the payment ID from the run and the tool call, so a repeated call pays once.</p>
+          <Code label="Code of a payment tool for an agent">{`import { createAgentPayments } from "payonce/agent";
+
+const agent = createAgentPayments({
+  payonce, store,
+  spendCapPerRun: { native: "20" },
+  approve: (payment) => askAPerson(payment), // only true lets it through
+});
+await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</Code>
+          <p>It cannot tell when a model decides to pay a second time: that is a new call, and so a new payment. The cap for each run and the approval are for that. Take <code>runId</code> and <code>toolCallId</code> from your framework, never from the model&apos;s own text. This part is tested on the pretend ledger only; none of our recorded runs use it.</p>
         </section>
 
         <section aria-labelledby="states">

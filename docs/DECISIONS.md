@@ -426,6 +426,10 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
   recorded run and says so; it does not show an error.
 - M4 is split: M4a needs no server, and the Lab is M4b. The site was a static export until
   then. Now `app/api/lab/` needs a server; every page is still made at build time.
+- Agent-safe payments (D10) are a separate entry point, `payonce/agent`, on top of the public API. The payment ID is
+  made from the agent's run ID and the tool call ID; there is a cap for each run and an approval hook, both required. A
+  model that decides to pay again makes a new call, which is a new payment: the cap and the approval are for that.
+  It has not run on testnet.
 - The Lab has no chaos controls (first on the cut list): the fault is fixed, half of the replies to a send are lost.
 - The Explorer looks up any payment live, from the visitor's browser: by transaction hash at Horizon, and by payment ID
   at the RPC server, which allows browsers. By ID works in receipt mode only: in classic mode the ledger holds no ID.

@@ -178,7 +178,10 @@ stellar contract build
 
 [apps/console](apps/console/README.md) is a small payout app built only on the public API: load a CSV file, press
 **Pay all**, kill the process in the middle, and nobody is paid twice. [apps/site](apps/site/README.md) is the landing
-page, the docs and an Explorer for every recorded payment. It takes its results from `evidence/` when it is built.
+page, the docs, an Explorer for every recorded payment, and a Lab that pays on testnet live when its server has keys, and
+otherwise shows a recorded run. All other results come from `evidence/` when the site is built.
+`payonce/agent` is a small layer for tool calls of AI agents: a repeated call pays once, with a cap for each run and an
+approval. It has not run on testnet.
 
 ### Command line
 
@@ -253,7 +256,7 @@ before. `TODO(M5)`: check these dates against the official hackathon window.
 | 24 Dec, afternoon | Naive sender, chaos run, ledger audit, demo, evidence index, first chaos run on testnet |
 | 25 Dec | Stricter `verify`, the site (landing, docs, evidence Explorer) and the payout console |
 
-Not built yet: the live Lab (M4b), the mainnet proof run, the npm package and the deploy (M5). See
+Not done yet: a live run of the Lab on testnet (built, tested on a pretend ledger only), the mainnet proof run, the npm package and the deploy (M5). See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Engineering decisions and hard problems

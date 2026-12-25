@@ -89,7 +89,7 @@ example; all run with one command.
   - [x] Lab server side: caps, lock, network refusal, recorded run when blocked; tested on a pretend testnet
   - [x] Lab page and live lookup in the Explorer, looked at in a browser at 1280 and 390 px
   - [ ] Lab live on testnet (Samuel): needs two funded testnet keys and an Upstash database, see `apps/site/README.md`
-- [ ] Stretch, last, about 2 hours at most, first to be cut: agent-safe payments (D10)
+- [x] Stretch (D10): agent-safe payments, `payonce/agent`, a separate entry point on the public API. Tested offline only
 
 ## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)
 
