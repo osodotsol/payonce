@@ -289,6 +289,20 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   evidence generators had no tests of their own; and the headline said "under the same seeded faults", although
   S5a to S5c inject none. It now says "over the whole run", since the naive total includes S5c. The recorded reports keep the old wording.
 
+## M4a findings (from building the console on the public API only)
+
+- **F-52 — No way to follow a batch but to ask again and again.** `payBatch()` answers when the whole list is done and
+  reports nothing on the way, so the console reads `status()` for each row twice a second. That works. Errors
+  such as `KeyConflict` arrive only at the end, so a row whose id was used before is shown as `CHECKING` until
+  then. A callback for each finished item would remove both. Not added: the core stays as it is.
+- **F-53 — `status()` tells the state but not what was paid.** Address, amount and asset are missing, and so is
+  the hash of a transaction that is still open. There is also no call that lists stored payments. An app must keep
+  its own list, as the console does in `batch.json`.
+- **F-54 — The `KeyConflict` message names the hash of the key, not the key.** Of no use to an operator. The
+  console writes its own text. In the same way, `InvalidPayment` says "to" where a list says "address".
+- **F-55 — `RpcClient` refuses `http://` addresses,** because the SDK does, and has no option for it. Only a local test
+  network needs it; the console passes its own `server` then.
+
 ## D10 — Add-ons: feasibility and decision
 
 **Decision (Samuel, 25 Dec):** agent-safe payments yes, as a stretch item at the end of M4, capped at about 2 hours and
@@ -380,3 +394,15 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
 - `scripts/readme-headline.mjs` is replaced by `npm run stats` (`scripts/stats.mjs`), which fills the README `stats` block from the latest chaos report.
 - The demo makes one Friendbot call (retried with backoff on failure, exit 1); all other demo accounts are funded from that account with `createAccount` operations in multi-operation transactions.
 - PLAN lists the mainnet proof script under `chaos/`. It belongs to M5 and is not built.
+
+## M4a deviations from PLAN (decided by Samuel, 25 Dec)
+
+- M4 is split: M4a needs no server, and the Lab is M4b. The site is a static export until then.
+- The Explorer shows the recorded runs, with a search over their hashes and recipients. Looking up any payment
+  live, as PLAN describes, moves to M4b.
+- The console has PLAN's proof file but no button that makes 20 testnet recipients: that means creating funded
+  accounts, which PayOnce does not do. The dry run makes its own list.
+- The landing page has the before/after code; the diagram of the states is on the docs page.
+- "Before" is the pattern of an issue in `docs/market-evidence.md` (the hash is dropped after a timeout and a new
+  transaction is built), written by us. Both samples are files that the tests run.
+- `docs/PLAN.md` still shows D10 as open and names `docs/proof/`. It is never edited; this file holds the status.

@@ -169,8 +169,16 @@ npm run typecheck
 npm run lint
 npm run build
 npm run test:contract       # contract tests (cargo)
+npm run console:dry-run     # the example payout app on a pretend ledger
+npm run site:build          # the site, as static files in apps/site/out
 stellar contract build
 ```
+
+### Example app and site
+
+[apps/console](apps/console/README.md) is a small payout app built only on the public API: load a CSV file, press
+**Pay all**, kill the process in the middle, and nobody is paid twice. [apps/site](apps/site/README.md) is the landing
+page, the docs and an Explorer for every recorded payment. It takes its results from `evidence/` when it is built.
 
 ### Command line
 
@@ -243,8 +251,9 @@ before. `TODO(M5)`: check these dates against the official hackathon window.
 | 24 Dec, morning | The repo, the contract with tests, then the core library: stores, state machine, API, fuzz |
 | 24 Dec, midday | New contract that records the token; first live payments; fault proxy; crash, race and expiry scripts; command line tool |
 | 24 Dec, afternoon | Naive sender, chaos run, ledger audit, demo, evidence index, first chaos run on testnet |
+| 25 Dec | Stricter `verify`, the site (landing, docs, evidence Explorer) and the payout console |
 
-Not built yet: the payout console and the site (M4), the mainnet proof run, the npm package and the deploy (M5). See
+Not built yet: the live Lab (M4b), the mainnet proof run, the npm package and the deploy (M5). See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Engineering decisions and hard problems

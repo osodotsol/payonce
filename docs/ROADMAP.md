@@ -81,7 +81,7 @@ decision (D10).
 Done when: Landing, docs, Lab with chaos controls and audit, Explorer; payout console
 example; all run with one command.
 
-- [ ] M4a: landing, docs, evidence Explorer, payout console
+- [x] M4a, 25 Dec: landing, docs, evidence Explorer (`apps/site`), payout console (`apps/console`), looked at in a browser at 1280 and 390 px (F-52 to F-55)
 - [ ] M4b: the Lab (live; needs a server that holds testnet keys)
 - [ ] Stretch, last, about 2 hours at most, first to be cut: agent-safe payments (D10)
 

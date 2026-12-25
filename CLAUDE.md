@@ -18,8 +18,8 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `scripts/live/` | Live testnet scripts. **Samuel runs these, not the agent** (agent: `--dry-run` only); reports go to `evidence/live/` and `evidence/reports/` |
 | `scripts/demo.mjs` | `npm run demo`, the judges' one command. Same rule: the agent uses `npm run demo -- --dry-run` |
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
-| `apps/site/` | Placeholder until M4: landing, docs, Lab, Explorer |
-| `apps/console/` | Placeholder until M4: payout console example |
+| `apps/site/` | Static Next.js site: landing, docs, evidence Explorer. Reads `evidence/` at build time. The Lab is M4b |
+| `apps/console/` | Payout console: example app on the public API only. Agent: `npm run console:dry-run` only |
 | `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), live, chaos and demo (`evidence/demo/`) reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
 | `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md` (PLAN is canonical and never edited) |
 | `.claude/` | Settings, skills (`payment-rules`, `stellar-rpc`, `testing`, `milestone-gate`), agents |
@@ -49,6 +49,8 @@ npm run lint          # eslint
 npm run build         # tsup → packages/payonce/dist
 npm run test:contract # cargo test (Rust contract tests)
 npm run evidence:sums # refresh evidence/README.md, COSTS.md and SHA256SUMS
+npm run site:build    # library, then the static site in apps/site/out
+npm run console:dry-run # payout console on a pretend ledger
 npm run stats         # fill README stats block from the latest chaos report
 stellar contract build  # builds target\wasm32v1-none\release\receipt.wasm
 ```
