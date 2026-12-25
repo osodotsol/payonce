@@ -303,6 +303,20 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 - **F-55 — `RpcClient` refuses `http://` addresses,** because the SDK does, and has no option for it. Only a local test
   network needs it; the console passes its own `server` then.
 
+- **F-56 — Setup steps still had vitest's own limit (tests only, fixed).** F-50 raised the limits of tests, not of
+  `beforeEach`. On 25 Dec one full run had one failure ("Test timed out in 60000ms", in `check-repo`) and the next had
+  two others ("Hook timed out in 10000ms", in `site` and `verify`, whose setup copies `evidence/`). Run alone, the
+  `check-repo` file takes 3 s. Fix: 120 s for setup steps, 180 s for that test.
+
+**Settled in M4b (Samuel, 25 Dec): additive changes only.** The engine's steps, the state machine, the stores' behaviour
+and the contract are as they were.
+- F-52: `payBatch(payments, { onItem })` calls back once for each payment, as soon as its result or error is known. It
+  is not waited for, and an error in it is ignored. It reports finished items, not every state on the way.
+- F-53: `status()` also returns `to`, `asset`, `amount` and `txHash`, for open payments too. There is still no call
+  that lists stored payments.
+- F-54: the `KeyConflict` message names the payment ID first, and still gives the hash.
+- F-55: left as it is.
+
 ## D10 — Add-ons: feasibility and decision
 
 **Decision (Samuel, 25 Dec):** agent-safe payments yes, as a stretch item at the end of M4, capped at about 2 hours and
@@ -397,6 +411,12 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
 
 ## M4a deviations from PLAN (decided by Samuel, 25 Dec)
 
+- Lab design (Samuel, 25 Dec): one request is one live run of about 5 recipients, naive sender and PayOnce (receipt
+  mode), streamed, ending in the count from Horizon. It cannot show a crash and restart, because the store lives only as
+  long as the request; the page says so and replays recorded crash runs. PLAN has 20 recipients and chaos controls.
+  Limits per IP, payments and XLM per day, and the lock on the payer are counted in Upstash Redis: 3 runs per IP per
+  hour, 300 payments and 100 XLM a day, 0.1 XLM for each payment. When a limit or the lock stops a run, the Lab shows a
+  recorded run and says so; it does not show an error.
 - M4 is split: M4a needs no server, and the Lab is M4b. The site is a static export until then.
 - The Explorer shows the recorded runs, with a search over their hashes and recipients. Looking up any payment
   live, as PLAN describes, moves to M4b.

@@ -285,7 +285,7 @@ function readEnv(needs) {
   return { secret, payee, receiptContract };
 }
 
-/** Entry point of every live script. */
+/** Entry point of every live script. Gives the report's path, or nothing if no report was written. */
 export async function main({ name, help, needs, scenario, tests = SMOKE }) {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(help.trim());
@@ -338,6 +338,9 @@ export async function main({ name, help, needs, scenario, tests = SMOKE }) {
       horizon,
       passphrase: PASSPHRASE,
       rpcUrl: RPC_URL,
+      horizonUrl: HORIZON_URL,
+      say,
+      keypair,
       connect: (url, timeoutMs) => recordingServer(calls, url, timeoutMs),
       library: LIBRARY.href,
       workDir,
@@ -374,6 +377,7 @@ export async function main({ name, help, needs, scenario, tests = SMOKE }) {
   say(`  report: ${fileURLToPath(file)}`);
   say(`${data.result} ${name}`);
   process.exitCode = passed ? 0 : 1;
+  return fileURLToPath(file);
 }
 
 /** Every check passed, no assumption broke, and nothing threw. */
@@ -383,5 +387,6 @@ export function passes(data, error) {
 
 export function assumptionLines(data, tests = SMOKE) {
   const verdict = (a) => (a ? (a.held ? "HELD  " : "BROKE ") : "not tested here");
+  if (!tests.length) return [];
   return ["  Assumptions:", ...tests.map((id) => `    ${verdict(data.assumptions[id])} ${ASSUMPTIONS[id]}`)];
 }

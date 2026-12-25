@@ -79,5 +79,5 @@ describe("checkRepo", () => {
     } finally {
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
-  }, 60_000);
+  }, 180_000);
 });

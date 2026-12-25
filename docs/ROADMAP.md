@@ -82,7 +82,12 @@ Done when: Landing, docs, Lab with chaos controls and audit, Explorer; payout co
 example; all run with one command.
 
 - [x] M4a, 25 Dec: landing, docs, evidence Explorer (`apps/site`), payout console (`apps/console`), looked at in a browser at 1280 and 390 px (F-52 to F-55)
-- [ ] M4b: the Lab (live; needs a server that holds testnet keys)
+- [ ] M4b, begun 25 Dec
+  - [x] Additive library changes: `onItem` in `payBatch()`, more in `status()`, clearer `KeyConflict` (F-52 to F-54)
+  - [x] Console kill script, tested offline; pass rules fixed first in `evidence/PROTOCOL-console.txt`
+  - [ ] Console kill run on testnet (Samuel): `node scripts/live/console-kill.mjs`
+  - [ ] Lab server side
+  - [ ] Lab page, live lookup in the Explorer
 - [ ] Stretch, last, about 2 hours at most, first to be cut: agent-safe payments (D10)
 
 ## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)

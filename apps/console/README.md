@@ -72,3 +72,5 @@ receipt of every row. You can look up each hash on Horizon or stellar.expert.
 `server.mjs` is the server and the only place that connects PayOnce. `lib/csv.mjs` reads the list,
 `lib/batch.mjs` keeps the current list and drives it, `public/` is the page. The tests are in
 `packages/payonce/test/console.test.ts`; one of them kills the real process in the middle of a list.
+`scripts/live/console-kill.mjs` does the same on testnet with 20 new accounts and counts the payments on Horizon. Its
+pass rules are in `evidence/PROTOCOL-console.txt`.
