@@ -129,7 +129,7 @@ describe("README stats", () => {
     const { withStats } = await load("scripts/stats.mjs");
     expect(() => withStats(README, { ...data, ...change }, "r")).toThrow(why);
   });
-  it("picks the newest finished report and ignores dry runs", async () => {
+  it("picks the newest finished report and ignores dry runs, unfinished runs and broken ones", async () => {
     const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const { join } = await import("node:path");
@@ -140,6 +140,8 @@ describe("README stats", () => {
       writeFileSync(join(dir, "chaos-old.json"), JSON.stringify(older));
       writeFileSync(join(dir, "chaos-new.json"), JSON.stringify(newer));
       writeFileSync(join(dir, "chaos-dry.json"), JSON.stringify({ ...data, startedAt: "2026-12-26T00:00:00Z", dryRun: "D" }));
+      writeFileSync(join(dir, "chaos-open.json"), JSON.stringify({ ...data, startedAt: "2026-12-27T00:00:00Z", result: "INCOMPLETE", finishedAt: null }));
+      writeFileSync(join(dir, "chaos-broken.json"), JSON.stringify({ ...data, startedAt: "2026-12-28T00:00:00Z", result: "FAIL", error: "gone" }));
       writeFileSync(join(dir, "chaos-new.manifest.json"), "{}");
       const { latestReport } = await load("scripts/stats.mjs");
       expect(latestReport(dir)?.name).toBe("chaos-new.md");

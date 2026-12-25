@@ -106,7 +106,24 @@ export function checkVerdict(data) {
   if (data.result !== "PASS") return [];
   const runs = data.scenarios.flatMap((s) => s.runs).filter((r) => r.protected);
   if (!runs.length) return ["the report says PASS, but no protected sender was tested"];
+  if (runs.some((r) => !(r.payments > 0))) return ["the report says PASS, but a protected sender had no payments to make"];
   return runs.filter((r) => recount(r).counted.paidOnce !== r.payments).map((r) => `the report says PASS, but ${r.group} did not pay everyone exactly once`);
+}
+
+/** The manifest names the payers. Without it nobody could tell whether a payment was left out. */
+export function checkManifest({ data, manifest }) {
+  if (!manifest) return ["its manifest is missing"];
+  const problems = [];
+  if (manifest.runId !== data.runId) problems.push("its manifest belongs to another run");
+  if (manifest.complete !== true) problems.push("its manifest is not complete");
+  if (!manifest.payers?.length) problems.push("its manifest names no payers");
+  const planned = tally((manifest.expected ?? []).map((e) => e.group));
+  for (const run of data.scenarios.flatMap((s) => s.runs)) {
+    if (planned.get(run.group) !== run.payments) problems.push(`${run.group}: the manifest plans ${planned.get(run.group) ?? 0} payments, the report counts ${run.payments}`);
+    planned.delete(run.group);
+  }
+  for (const group of planned.keys()) problems.push(`${group} is in the manifest, but not in the report`);
+  return problems;
 }
 
 // ---------- 3. The public ledger agrees ----------
@@ -141,7 +158,8 @@ async function inParallel(items, work) {
 async function readAccount(get, account, into) {
   for (let cursor = ""; ; ) {
     const page = await get(`${HORIZON_URL}/accounts/${account}/transactions?order=asc&limit=200&include_failed=true${cursor && `&cursor=${cursor}`}`);
-    const records = page?._embedded?.records ?? [];
+    const records = page?._embedded?.records;
+    if (!records) throw new Error(`payer ${account} is not on Horizon`);
     for (const r of records) into.set(r.hash, r);
     const next = records.at(-1)?.paging_token;
     if (records.length < 200 || next === cursor) return;
@@ -157,14 +175,15 @@ function expiredHashes(value) {
   return [...own, ...Object.values(value).flatMap(expiredHashes)];
 }
 
-/** Compares claims with Horizon. A claim is { hash, successful, ledger }; ledger null means "not recorded". */
+/** Compares claims with Horizon. A claim is { hash, successful, ledger, payers }; ledger null means "not recorded", and payers, if given, holds the accounts that may have sent it. */
 function compare(claims, onLedger) {
   const problems = [];
-  for (const { hash, successful, ledger } of claims) {
+  for (const { hash, successful, ledger, payers } of claims) {
     const found = onLedger.get(hash);
     if (!found) problems.push(`${hash} is not on Horizon`);
     else if (found.successful !== successful) problems.push(`${hash} is recorded as ${successful ? "successful" : "failed"}, but Horizon says ${found.successful ? "successful" : "failed"}`);
     else if (ledger !== null && found.ledger !== ledger) problems.push(`${hash} is recorded in ledger ${ledger}, but Horizon says ${found.ledger}`);
+    else if (payers && !payers.has(found.source_account)) problems.push(`${hash} was not sent by a payer of this run`);
   }
   return problems;
 }
@@ -177,10 +196,13 @@ function compare(claims, onLedger) {
  */
 export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = getJson, say = console.log } = {}) {
   let failed = false;
+  // Names and hashes come from files and from a server. None of them may start a new line or move the cursor.
+  // eslint-disable-next-line no-control-regex -- they are what this removes
+  const print = (line) => say(line.replace(/[\u0000-\u001f\u007f-\u009f]/g, "?"));
   const result = (label, problems) => {
-    say(`${problems.length ? "FAIL" : "ok  "}  ${label}`);
-    for (const p of problems.slice(0, 10)) say(`        ${p}`);
-    if (problems.length > 10) say(`        and ${problems.length - 10} more`);
+    print(`${problems.length ? "FAIL" : "ok  "}  ${label}`);
+    for (const p of problems.slice(0, 10)) print(`        ${p}`);
+    if (problems.length > 10) print(`        and ${problems.length - 10} more`);
     failed ||= problems.length > 0;
   };
   /** A check that cannot even be made has failed. */
@@ -202,14 +224,15 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
   for (const [folder, kind] of [["reports", "chaos"], ["demo", "demo"]]) {
     await attempt(`${kind} report`, () => {
       const { report, unfinished } = latestChaosReport(evidenceRoot, folder);
-      for (const f of unfinished) say(`note  ${f} did not finish and is not checked`);
+      for (const f of unfinished) print(`note  ${f} did not finish and is not checked`);
       if (!report) throw new Error(`evidence/${folder}/ has no finished ${kind} report`);
       reports.push(report);
-      say(`      ${report.file}, result ${report.data.result}`);
+      print(`      ${report.file}, result ${report.data.result}`);
       for (const run of report.data.scenarios.flatMap((s) => s.runs)) {
         const { counted: c, problems } = recount(run);
         result(`counts ${kind} ${run.group}: ${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing`, problems);
       }
+      result(`the ${kind} report's manifest is complete and fits it`, checkManifest(report));
       result(`the ${kind} report's verdict fits its counts`, checkVerdict(report.data));
     });
   }
@@ -229,7 +252,7 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
   async function checkLedger() {
     const onLedger = new Map();
     /** Makes sure Horizon was asked about each of these hashes. */
-    const readAll = (hashes) => inParallel(new Set(hashes.filter((h) => !onLedger.has(h))), async (hash) => {
+    const readAll = (hashes) => inParallel(new Set(hashes.filter((h) => HASH.test(h) && !onLedger.has(h))), async (hash) => {
       const found = await get(`${HORIZON_URL}/transactions/${hash}`);
       if (found) onLedger.set(hash, found);
     });
@@ -238,20 +261,18 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
       await attempt(`ledger, ${report.file}`, async () => {
         const { data, manifest } = report;
         const recorded = data.scenarios.flatMap((s) => s.runs).flatMap((r) => r.transactions);
+        const payers = new Set(manifest?.payers ?? []);
         const claims = [
           ...data.setup.map((hash) => ({ hash, successful: true, ledger: null })),
-          ...recorded.map((t) => ({ hash: t.hash, successful: isPaid(t), ledger: t.ledger })),
+          ...recorded.map((t) => ({ hash: t.hash, successful: isPaid(t), ledger: t.ledger, payers })),
         ];
-        const payers = new Set(manifest?.payers ?? []);
         await inParallel(payers, (account) => readAccount(get, account, onLedger));
         const byPayers = [...onLedger.values()];
         await readAll(claims.map((c) => c.hash));
         result(`ledger, ${report.file}: ${claims.length} transactions, same result and ledger on Horizon`, compare(claims, onLedger));
-        if (manifest?.complete) {
-          const known = new Set([...claims.map((c) => c.hash), ...data.unexpected.map((u) => u.hash)]);
-          const left = byPayers.filter((t) => t.successful && payers.has(t.source_account) && !known.has(t.hash));
-          result(`ledger, ${report.file}: no payment by its ${payers.size} payers was left out`, left.map((t) => `${t.hash} is on Horizon but not in the report`));
-        }
+        const known = new Set([...claims.map((c) => c.hash), ...data.unexpected.map((u) => u.hash)]);
+        const left = byPayers.filter((t) => t.successful && payers.has(t.source_account) && !known.has(t.hash));
+        result(`ledger, ${report.file}: no payment by its ${payers.size} payers was left out`, left.map((t) => `${t.hash} is on Horizon but not in the report`));
       });
     }
 

@@ -53,7 +53,7 @@ export function headline(data) {
   const kills = runs.filter((r) => r.protected).reduce((n, r) => n + r.crashes, 0);
   const lines = [
     `**PayOnce: ${plural(kept.payments, "payment")}, ${plural(kept.doubles, "double payment")}, ${kept.missing} missing**${kills ? `, through ${plural(kills, "process kill")}` : ""} (scenarios ${[...new Set(runs.filter((r) => r.protected).map((r) => r.scenario))].join(", ")}).`,
-    `Under the same seeded faults, a ${LABEL.split(",")[0]} (${LABEL.split(", ")[1]}) made ${plural(naive.payments, "payment")} and paid ${naive.doubles} of them more than once (${plural(naive.extra, "extra payment")}; ${naive.missing} missing).`,
+    `Over the whole run, a ${LABEL.split(",")[0]} (${LABEL.split(", ")[1]}) made ${plural(naive.payments, "payment")} and paid ${naive.doubles} of them more than once (${plural(naive.extra, "extra payment")}; ${naive.missing} missing).`,
   ];
   for (const r of unsafe) {
     lines.push(`Documented limit, ${r.scenario}: two workers with separate stores in classic mode are not protected; ${r.audit.paidMoreThanOnce} of ${plural(r.audit.expected, "payment")} landed more than once. Use receipt mode or a shared store there.`);

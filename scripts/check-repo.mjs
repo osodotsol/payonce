@@ -16,13 +16,27 @@ import { parseArgs } from "node:util";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
-// A secret seed is 56 characters of base32. Its first byte is fixed, so it starts with SA, SB, SC or SD.
-const SEED = /(?<![A-Za-z0-9])S[A-D][A-Z2-7]{54}(?![A-Za-z0-9])/;
+// A secret seed is 56 characters of base32: a fixed first byte, the key and a CRC16 checksum. Looks from every S,
+// so that a seed inside a longer run of letters is found too. The checksum tells a seed from other text.
+const SEED = /(?=(S[A-D][A-Z2-7]{54}))/g;
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function isSeed(text) {
+  const bits = [...text].map((c) => BASE32.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const bytes = bits.match(/.{8}/g).map((b) => parseInt(b, 2));
+  let crc = 0;
+  for (const byte of bytes.slice(0, 33)) {
+    crc ^= byte << 8;
+    for (let i = 0; i < 8; i++) crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+  }
+  return bytes[33] === (crc & 0xff) && bytes[34] === crc >> 8;
+}
+const hasSeed = (line) => [...line.matchAll(SEED)].some((m) => isSeed(m[1]));
 const HYPE = /\b(seamless(?:ly)?|robust(?:ly|ness)?|revolutionary|guaranteed|game[- ]chang(?:ing|er)|cutting[- ]edge)\b/i;
 const OPEN = "TODO" + "(M5)"; // in two parts, so that this file does not find itself
 
 const baseName = (path) => path.split("/").at(-1);
-const isEnvFile = (path) => baseName(path).startsWith(".env") && baseName(path) !== ".env.example";
+const isEnvFile = (path) => /^\.env/i.test(baseName(path)) && baseName(path) !== ".env.example";
 const isPlanningFile = (path) => /^(HANDOFF|PLAN)/.test(baseName(path)) && !/^docs\/(internal\/)?[^/]+$/.test(path);
 const isPublicDoc = (path) => path === "README.md" || path === "JUDGES.md" || (/^docs\/[^/]+\.md$/.test(path) && path !== "docs/DECISIONS.md");
 
@@ -38,7 +52,7 @@ export function checkFile(path, read, { final = false } = {}) {
   if (isPlanningFile(path)) problems.push(`${path}: planning files belong in docs/ or docs/internal/`);
   read().split("\n").forEach((line, i) => {
     const at = `${path}:${i + 1}`;
-    if (SEED.test(line)) problems.push(`${at}: a Stellar secret key`);
+    if (hasSeed(line)) problems.push(`${at}: a Stellar secret key`);
     const hype = isPublicDoc(path) && HYPE.exec(line);
     if (hype) problems.push(`${at}: hype word "${hype[1]}"`);
     if (final && line.includes(OPEN)) problems.push(`${at}: ${OPEN} is still open`);

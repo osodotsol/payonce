@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
 import { headerLines, makeHeader, scriptHeader } from "../../chaos/header.mjs";
+import { assertNoSecret } from "../../chaos/secrets.mjs";
 
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -167,11 +168,7 @@ export function assertTestnet(passphrase, source) {
   if (passphrase !== PASSPHRASE) throw new Error(`refusing to run: ${source} is not the testnet passphrase`);
 }
 
-/** Throws if `text` holds the secret, or anything else that is a valid Stellar secret key. */
-export function assertNoSecret(text, secret) {
-  const seeds = (text.match(/S[A-Z2-7]{55}/g) ?? []).some((s) => StrKey.isValidEd25519SecretSeed(s));
-  if ((secret && text.includes(secret)) || seeds) throw new Error("refusing to output: the text contains a secret key");
-}
+export { assertNoSecret };
 
 // ---------- Live network ----------
 

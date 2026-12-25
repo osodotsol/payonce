@@ -35,7 +35,7 @@ export function latestReport(reportsDir = REPORTS) {
   const reports = readdirSync(reportsDir)
     .filter((f) => /^chaos-.*\.json$/.test(f) && !f.endsWith(".manifest.json"))
     .map((f) => ({ file: f, data: JSON.parse(readFileSync(join(reportsDir, f), "utf8")) }))
-    .filter((r) => !r.data.dryRun)
+    .filter((r) => !r.data.dryRun && r.data.finishedAt && ["PASS", "FAIL"].includes(r.data.result) && !r.data.error)
     .sort((a, b) => String(b.data.startedAt).localeCompare(String(a.data.startedAt)));
   if (!reports.length) return null;
   const { file, data } = reports[0];

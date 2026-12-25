@@ -19,15 +19,15 @@ async function check(path: string, text: string, options = {}): Promise<string[]
 describe("checkFile", () => {
   it("finds a secret key without repeating it", async () => {
     const seed = Keypair.random().secret();
-    for (const text of [seed, `a\nKEY="${seed}"`, `x=${seed};`]) {
+    for (const text of [seed, `a\nKEY="${seed}"`, `x=${seed};`, `A${seed}`, `${seed}A`, `S${seed}${seed}`]) {
       const problems = await check("src/a.ts", text);
       expect(problems).toHaveLength(1);
       expect(problems[0]).toMatch(/^src\/a\.ts:\d: a Stellar secret key$/);
     }
   });
-  it("leaves addresses, contracts, hashes and longer runs of letters alone", async () => {
+  it("leaves addresses, contracts, hashes and letters without a valid checksum alone", async () => {
     const seed = Keypair.random().secret();
-    for (const text of [Keypair.random().publicKey(), `C${"A".repeat(55)}`, "ab".repeat(32), `A${seed}`, `${seed}A`, seed.slice(0, -1)]) {
+    for (const text of [Keypair.random().publicKey(), `C${"A".repeat(55)}`, "ab".repeat(32), `S${"A".repeat(55)}`, seed.slice(0, -1)]) {
       expect(await check("a.md", text)).toEqual([]);
     }
   });
@@ -35,7 +35,7 @@ describe("checkFile", () => {
   it("refuses .env files by name, without reading them", async () => {
     const { checkFile } = await load();
     const read = () => { throw new Error("must not be read"); };
-    for (const path of [".env", ".env.local", "apps/site/.env.production"]) expect(checkFile(path, read)).toHaveLength(1);
+    for (const path of [".env", ".env.local", ".ENV", "apps/site/.env.production"]) expect(checkFile(path, read)).toHaveLength(1);
     expect(await check(".env.example", "PAYER_SECRET=")).toEqual([]);
   });
 

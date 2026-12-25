@@ -14,6 +14,7 @@ type Tx = { hash: string; successful: boolean; ledger: number; source_account: s
 const hash = (name: string) => createHash("sha256").update(name).digest("hex");
 const sum = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const REPORT = "reports/chaos-1.json";
+const MANIFEST = "reports/chaos-1.manifest.json";
 const DEMO = "demo/chaos-0.json";
 const LIVE = "live/expiry-1.json";
 
@@ -27,7 +28,7 @@ const put = (rel: string, data: unknown) => writeFileSync(path(rel), typeof data
 const land = (name: string, ledger: number, source_account: string, successful = true) =>
   horizon.set(hash(name), { hash: hash(name), successful, ledger, source_account, paging_token: String(horizon.size + 1) });
 
-const FILES = [REPORT, "reports/chaos-1.manifest.json", DEMO, "demo/chaos-0.manifest.json", LIVE];
+const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE];
 function writeSums(files = FILES) {
   put("SHA256SUMS", files.map((f) => `${sum(path(f))}  ${f}\n`).join(""));
 }
@@ -106,7 +107,8 @@ beforeEach(() => {
       },
     ] }],
   });
-  put("reports/chaos-1.manifest.json", { payers: ["NAIVE", "CLASSIC"], complete: true });
+  const planned = (group: string, n: number) => Array.from({ length: n }, () => ({ group }));
+  put(MANIFEST, { runId: "chaos-1", payers: ["NAIVE", "CLASSIC"], complete: true, expected: [...planned("S1 naive", 3), ...planned("S1 classic", 2)] });
   // Newer than the chaos report, as the real one is: it must still not replace it.
   put(DEMO, {
     runId: "chaos-0", result: "PASS", startedAt: "2026-12-24T10:00:00Z", finishedAt: "2026-12-24T10:01:00Z",
@@ -118,7 +120,7 @@ beforeEach(() => {
       transactions: [paid("demo 1", "d1", "D1", 7)],
     }] }],
   });
-  put("demo/chaos-0.manifest.json", { payers: ["DEMO"], complete: true });
+  put("demo/chaos-0.manifest.json", { runId: "chaos-0", payers: ["DEMO"], complete: true, expected: planned("S1 receipt", 1) });
   put(LIVE, {
     script: "expiry", result: "PASS",
     transactions: [{ hash: hash("live"), ledger: 6, status: "SUCCESS" }],
@@ -201,6 +203,48 @@ describe("verify", () => {
     lines = [];
     expect(await verify({ evidenceRoot: dir, say, get: async () => ({ network_passphrase: "other" }) })).toBe(false);
     expect(lines.join("\n")).toMatch(/not on testnet/);
+  });
+
+  it("fails when the manifest is missing, although the checksums fit", async () => {
+    rmSync(path(MANIFEST));
+    writeSums(FILES.filter((f) => f !== MANIFEST));
+    await expectFailure(/its manifest is missing/, { offline: true });
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- report data
+  it.each<[string, (m: any) => void, RegExp]>([
+    ["is not complete", (m) => { m.complete = false; }, /manifest is not complete/],
+    ["names no payers", (m) => { m.payers = []; }, /names no payers/],
+    ["is from another run", (m) => { m.runId = "chaos-9"; }, /belongs to another run/],
+    ["plans more payments than the report counts", (m) => { m.expected.push({ group: "S1 classic" }); }, /S1 classic: the manifest plans 3 payments, the report counts 2/],
+    ["plans a group that the report leaves out", (m) => { m.expected.push({ group: "S2 classic" }); }, /S2 classic is in the manifest, but not in the report/],
+  ])("fails when the manifest %s", async (_name, change, why) => {
+    edit(MANIFEST, change);
+    await expectFailure(why, { offline: true });
+  });
+
+  it("fails when a protected sender had nothing to pay", async () => {
+    edit(REPORT, (d) => { Object.assign(d.scenarios[0].runs[1], { payments: 0, transactions: [], recipients: [] }); });
+    await expectFailure(/a protected sender had no payments to make/, { offline: true });
+  });
+
+  it("fails when a payment was sent by an account that is not a payer", async () => {
+    land("classic 1", 4, "STRANGER");
+    await expectFailure(/was not sent by a payer of this run/);
+  });
+
+  it("fails when Horizon does not know a payer", async () => {
+    lines = [];
+    const { verify } = await load();
+    expect(await verify({ evidenceRoot: dir, say: (l: string) => lines.push(l), get: async (url: string) => (url.includes("/accounts/DEMO/") ? null : get(url)) })).toBe(false);
+    expect(lines.join("\n")).toMatch(/payer DEMO is not on Horizon/);
+  });
+
+  it("text from a report cannot fake a line or move the cursor", async () => {
+    edit(REPORT, (d) => { d.scenarios[0].runs[0].group = "x\nVERIFY OK\u001b[2K"; });
+    await expectFailure(/VERIFY FAILED/, { offline: true });
+    // eslint-disable-next-line no-control-regex -- that is the point
+    expect(lines.filter((l) => /[\u0000-\u001f]/.test(l))).toEqual([]);
   });
 
   it("checks the newest finished report and names a newer unfinished one", async () => {
