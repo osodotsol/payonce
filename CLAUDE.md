@@ -20,7 +20,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
 | `apps/site/` | Placeholder until M4: landing, docs, Lab, Explorer |
 | `apps/console/` | Placeholder until M4: payout console example |
-| `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), live and chaos reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
+| `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), live, chaos and demo (`evidence/demo/`) reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
 | `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md` (PLAN is canonical and never edited) |
 | `.claude/` | Settings, skills (`payment-rules`, `stellar-rpc`, `testing`, `milestone-gate`), agents |
 

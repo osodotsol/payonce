@@ -69,8 +69,9 @@ decision (D10).
 - [x] Evidence-first docs (D11): report headers, `npm run evidence:sums` (generated `evidence/README.md`, `evidence/COSTS.md`, `evidence/SHA256SUMS`), `npm run stats` replaces the manual README headline
 - [x] Demo uses one Friendbot call; other accounts funded with createAccount multi-op transactions; Friendbot retries with backoff and exits 1 on failure
 - [x] Flake hunt: 10 × `npm test`; found and fixed test timeouts under load (F-48) and a race-receipt lookup race (F-49); 10 of 10 passed after the fixes (517 tests each)
-- [ ] Samuel runs the chaos set and the demo on testnet; first proof report in `evidence/reports/`
-- [ ] README stats filled from that report (`npm run stats`)
+- [x] Samuel ran the chaos set and the demo on testnet; reports in `evidence/reports/` and `evidence/demo/`
+- [x] README stats filled from the full run (`npm run stats`)
+- [x] `npm run verify` also checks the demo report; test time limits raised after load failures (F-50)
 
 ## [ ] M4 — Site and console (27 Dec)
 

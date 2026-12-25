@@ -1,6 +1,6 @@
 # Market evidence: other projects with this problem
 
-Found by search on 23 Dec 2026. **Each link is still to be re-checked before submission.** The summaries
+Found by search on 23 Dec 2026. **All links are to be re-checked in M5, before submission.** The summaries
 say what the text of each issue or pull request describes, in our words. They do not say whether an issue
 is open, fixed or confirmed by its maintainers, and nobody listed here has endorsed PayOnce.
 
@@ -17,10 +17,13 @@ is open, fixed or confirmed by its maintainers, and nobody listed here has endor
 | Neziahtech/streampay | A request for an SDK retry policy in which a retry cannot submit the same thing twice | [issue #497](https://github.com/Neziahtech/streampay/issues/497) | checked: TODO(M5) |
 | stellar-star | A hand-written fix: submissions are deduplicated by signed transaction, because a retry or a double tap could charge the payer twice | [PR #300](https://github.com/Soumen1080/stellar-star/pull/300) | checked: TODO(M5) |
 | stellar-goal-vault | A hand-written fix: a retry resumes the same signed transaction instead of signing a new one | [PR #1320](https://github.com/ritik4ever/stellar-goal-vault/pull/1320) | checked: TODO(M5) |
-| Fortexa | Not summarised: the pull request could not be found under the repository names we tried | PR #261, link: TODO(M5) | checked: TODO(M5) |
+| Fortexa | Not summarised, and not counted | PR #261 | link not publicly reachable (PRs disabled) |
 
 The repository owners of `stellar-star` and `stellar-goal-vault` were matched by name and pull request
 number. Confirm them during the re-check.
+
+The README counts 10 projects: every project above except Fortexa, whose link cannot be opened. `stellar-docs` has
+two rows and counts once.
 
 ## What the list shows, and what it does not
 

@@ -271,6 +271,12 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   to hit it). The script did one lookup, got NOT_FOUND and failed "the blocked duplicate reached the ledger
   and FAILED". It now waits for the transaction to appear, up to 20 ledgers (its validity window is 15), so
   a transaction that really never landed still fails. Script fix only; no library change.
+- **F-50 — More tests at their time limits on a busy machine (tests only, fixed).** After the live runs one
+  `npm test` had 6 failures in 3 files, and a later one had 1, in `proxy.test.ts`. Cause shown by experiment: the
+  unchanged suite passed 540 of 540 on an idle machine, and with 24 CPU-bound processes on 12 cores it failed 12
+  tests in `chaos-run`, `chaos-scripts` and `demo`, every one of them "Test timed out". The proxy test failed
+  because its own client gave up after 5 s. Fix: limits of 180 to 300 s in those three files; in `proxy.test.ts`
+  60 s for a call that should be answered and 120 s for a test. No library or chaos code changed.
 
 ## D10 — Add-ons: feasibility (nothing built; Samuel decides)
 
@@ -348,6 +354,10 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
   It is loaded only by that command, and it is not exported.
 - The demo's RPC client gives up after 2.5 s instead of 4 s, to stay short. Its report says so.
 - `npm run demo` writes to `demo-reports/` (gitignored), not to `evidence/`. A demo run counts as evidence only if its files are copied to `evidence/reports/` with its command.
+- The recorded demo run of 24 Dec is in `evidence/demo/`, not in `evidence/reports/` as `PROTOCOL-demo.txt` says
+  (Samuel's decision, 25 Dec). It is newer than the full chaos run, so in `evidence/reports/` it would have replaced
+  that run in `stats` and `verify`. The protocol file is fixed and was not edited; the pass rules are unaffected.
+  `verify` checks the demo report in the same way, and `COSTS.md` includes its transactions.
 - Proof files moved from `docs/proof/` (PLAN's path) to `evidence/` (D11). PLAN is not edited; every other reference is updated.
 - `scripts/readme-headline.mjs` is replaced by `npm run stats` (`scripts/stats.mjs`), which fills the README `stats` block from the latest chaos report.
 - The demo makes one Friendbot call (retried with backoff on failure, exit 1); all other demo accounts are funded from that account with `createAccount` operations in multi-operation transactions.

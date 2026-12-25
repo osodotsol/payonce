@@ -18,8 +18,8 @@ yet". An app that believes that builds a new transaction and pays the person twi
 [Record](evidence/spike-2026-12-23.md) ·
 [transaction `87869726…`](https://stellar.expert/explorer/testnet/tx/87869726bffa90553620814977e5701f36035bfdcf22c046df039ec3f38f6ae8)
 
-We are not the only ones to meet this. On the same day we searched public issues and found Stellar projects that
-describe double payments after a retry, and
+We are not the only ones to meet this. On the same day we searched public issues and pull requests and listed 10
+projects that deal with unsafe retries, unclear replies or double counting. One is
 [an issue about the payment example in Stellar's own docs](https://github.com/stellar/stellar-docs/issues/2963).
 The list, with links and its limits: [docs/market-evidence.md](docs/market-evidence.md).
 
@@ -35,16 +35,17 @@ The list, with links and its limits: [docs/market-evidence.md](docs/market-evide
 **Video:** `TODO(M5)` · **Live site:** `TODO(M5)` · **Try it:** [`npm run demo`](#run-it-yourself) ·
 **Verify it:** [`npm run verify`](JUDGES.md#4-verify-the-recorded-evidence)
 
-## Judges: start here (3 minutes)
+## Judges: start here (about 2 minutes of reading, then the demo run)
 
-The minutes are your reading time. The demo itself runs for a few minutes in its own window.
+The demo takes about 7 minutes from start to finish (7 min 6 s measured), plus build
+([demo report](evidence/demo/chaos-2026-12-24T18-25-08-448Z.md), "Started" and "Finished"). It runs in its own window while you read.
 
-1. **Minute 1: start the demo.** Run `npm install`, then `npm run demo`. No account or key is needed. It pays the same
+1. **Start the demo.** Run `npm install`, then `npm run demo`. No account or key is needed. It pays the same
    people with a naive sender and with PayOnce, on testnet, while replies are being lost.
-2. **Minute 2: check the evidence.** In a second window, run `npm run verify`. It compares our recorded results with the
+2. **Check the evidence.** In a second window, run `npm run verify`. It compares our recorded results with the
    public ledger. The last line should be `VERIFY OK`.
-3. **Minute 3: read the receipts table** below and open any file in it. Then go back to the demo and look for `!!`:
-   those are people whom the naive sender paid more than once.
+3. **Read the receipts table** below and open any file in it. Then go back to the demo and look for `!!`: those are
+   people whom the naive sender paid more than once.
 
 The full walkthrough, with what you should see at each step: [JUDGES.md](JUDGES.md).
 
@@ -53,16 +54,34 @@ The full walkthrough, with what you should see at each step: [JUDGES.md](JUDGES.
 The latest chaos run. `npm run stats` copies this block from its report; nobody types it:
 
 <!-- stats:start -->
-**PayOnce: 60 payments, 0 double payments, 0 missing** (scenarios S1, S5b).
+**PayOnce: 1000 payments, 0 double payments, 0 missing**, through 6 process kills (scenarios S1, S2, S3, S4, S5a, S5b).
 
-Under the same seeded faults, a deliberately naive example (not any named project's code) made 40 payments and paid 9 of them more than once (11 extra payments; 0 missing).
+Under the same seeded faults, a deliberately naive example (not any named project's code) made 700 payments and paid 234 of them more than once (244 extra payments; 1 missing).
+
+Documented limit, S5c: two workers with separate stores in classic mode are not protected; 5 of 100 payments landed more than once. Use receipt mode or a shared store there.
 
 Counted from Horizon alone, seed 20261225, 2026-12-24, testnet.
 
 
 
-Result: PASS. Report: [chaos-2026-12-24T15-40-50-044Z.md](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md).
+Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md).
 <!-- stats:end -->
+
+**The naive counts change from run to run,** because they depend on timing. People whom the naive sender paid more than
+once in S5b, where two servers do not know of each other:
+
+| Run | Naive: paid more than once | PayOnce receipt: paid more than once | PayOnce receipt: missing |
+| --- | --- | --- | --- |
+| [Quick run](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) | 6 of 20 | 0 of 20 | 0 |
+| [Full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) | 68 of 100 | 0 of 100 | 0 |
+| [Demo](evidence/demo/chaos-2026-12-24T18-25-08-448Z.md) | 1 of 20 | 0 of 20 | 0 |
+
+What did not change in any of these runs: in every setup PayOnce supports, 0 people were paid twice and 0 were missing.
+The setup it does not support is S5c, under [limits](#limits-and-safety).
+
+How far this goes: the full run used one seed and 100 payments per sender in each scenario. The quick run and the demo
+used the same seed. The naive sender is our own construction ([source](chaos/naive/naive-sender.mjs)), not a
+measurement of any real project.
 
 Other results, each from one file:
 
@@ -174,7 +193,10 @@ Mainnet is refused.
 
 - **Classic mode protects one machine.** Several workers are safe if they share one SQLite file. Servers with
   **separate stores** can pay twice in classic mode; they need receipt mode. The full chaos run includes this unsafe
-  setup (S5c) and reports what happened; see [evidence/README.md](evidence/README.md).
+  setup (S5c): classic mode paid 5 of 100 people twice ([report](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md)). S5c does not count towards PASS.
+- **Receipt mode is slower.** In the full run it took longer than the naive sender in every scenario both ran, most of
+  all in S1 (485 s against 153 s) and S3 (529 s against 166 s). That is wall time on testnet with injected faults, for
+  100 payments ([report](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), "Seconds").
 - **Receipts do not live for ever.** The contract keeps a receipt for about 31 days of ledgers
   ([source](contracts/receipt/src/lib.rs)). PayOnce does not extend it, and we have not tested what happens later. Do
   not count on a receipt to stop a retry that comes after that.

@@ -14,6 +14,9 @@ root of the repo.
 | 4 | `npm run verify` | testnet, read only | The recorded evidence is unchanged and matches the public ledger |
 | 5 | open `evidence/reports/` | browser | Every transaction, with a link |
 
+**Time:** about 2 minutes of reading, then the demo run. The demo takes about 7 minutes from start to finish
+(7 min 6 s measured), plus build ([demo report](evidence/demo/chaos-2026-12-24T18-25-08-448Z.md), "Started" and "Finished").
+
 Short of time? Do step 4, then step 5. Step 4 works even without `npm install`.
 
 ## 1. Install
@@ -46,7 +49,7 @@ It makes throwaway testnet accounts and pays people twice over: first with a **d
 - **S1:** 30% of all replies from the network are lost.
 - **S5b:** two servers that do not know of each other pay the same list.
 
-**You should see,** after a few minutes, a table for each situation with one line per recipient:
+**You should see,** as each situation finishes, a table for each situation with one line per recipient:
 
 ```text
 times paid, per recipient                          naive   PayOnce classic   PayOnce receipt
@@ -67,14 +70,19 @@ S5b  PayOnce receipt                 …         …         0         0
 PASS demo
 ```
 
-The naive numbers change from run to run, because they depend on timing. They can even be zero. For
-PayOnce, `twice+` and `missing` must be 0; otherwise the run ends in `FAIL`. The pass rules were written
-before any live run: [evidence/PROTOCOL-demo.txt](evidence/PROTOCOL-demo.txt).
+The naive numbers change from run to run, because they depend on timing. They can even be zero. In S5b the naive
+sender paid 6 of 20 people more than once in our [quick run](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md), 68 of 100 in the
+[full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) and 1 of 20 in the [demo](evidence/demo/chaos-2026-12-24T18-25-08-448Z.md).
+
+The claim that does not change is PayOnce's: `twice+` and `missing` must be 0; otherwise the run ends in `FAIL`.
+Both were 0 in all three runs. The pass rules were written before any live run:
+[evidence/PROTOCOL-demo.txt](evidence/PROTOCOL-demo.txt).
 
 If Friendbot, testnet's free faucet, is busy, the demo says so and stops. Try again later, or run
 `npm run demo -- --dry-run`. That uses a fake ledger on your machine and is not proof.
 
-Your report is written to `demo-reports/`, a folder that git ignores.
+Your report is written to `demo-reports/`, a folder that git ignores. Our own recorded demo run is in
+[evidence/demo/](evidence/demo/).
 
 ## 4. Verify the recorded evidence
 
@@ -86,8 +94,9 @@ It checks three things and prints a line for each check:
 
 1. **Files.** Every file in `evidence/` still has the checksum in
    [evidence/SHA256SUMS](evidence/SHA256SUMS).
-2. **Counts.** The totals in the newest finished chaos report are counted again from the transactions it lists.
-3. **Ledger.** Every transaction in that report and in the live reports is read from Horizon, Stellar's
+2. **Counts.** The totals in the newest finished chaos report and in the demo report are counted again from the
+   transactions they list.
+3. **Ledger.** Every transaction in those reports and in the live reports is read from Horizon, Stellar's
    public server, and compared: same result, same ledger number.
 
 **You should see** lines that start with `ok`, and at the end:
@@ -138,7 +147,12 @@ its source is one short file, [contracts/receipt/src/lib.rs](contracts/receipt/s
   transaction. Everything else in it is done with care
   ([source](chaos/naive/naive-sender.mjs)). It is not a measurement of any real project.
 - **S5c is a documented limit.** Two servers with separate stores in classic mode are not protected. A report
-  that includes S5c shows what happened, and S5c does not count towards PASS.
+  that includes S5c shows what happened, and S5c does not count towards PASS. In the
+  [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), classic mode paid 5 of 100 people twice there.
+- **How far the full run goes.** It used one seed and 100 payments per sender in each scenario.
+- **Receipt mode is slower.** In the full run it took longer than the naive sender in every scenario both ran, most of
+  all in S1 (485 s against 153 s) and S3 (529 s against 166 s): wall time on testnet with injected faults
+  ([full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), "Seconds").
 
 ## What we do not claim
 
