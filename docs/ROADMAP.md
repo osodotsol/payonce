@@ -99,7 +99,7 @@ hashes; DoraHacks submission. Testnet is the primary proof.
 - [x] Deploy steps written down, build commands tried on a clean clone (`docs/DEPLOY.md`)
 - [ ] First push, Vercel deploy, one recorded run of the deployed Lab (Samuel)
 - [ ] npm publish (Samuel)
-- [ ] Every open `TODO(M5)` closed: `npm run check-repo:final`
+- [ ] Every open M5 mark closed: `npm run check-repo:final`
 - [ ] Optional: a small mainnet run (capped, with approval), only if everything else is done by 28 Dec, 12:00 (D3)
 
 ## Cut list (in order, if time runs short)
