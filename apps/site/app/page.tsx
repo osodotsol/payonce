@@ -21,7 +21,7 @@ export default function Home() {
       <section className="hero">
         <h1>Retry anything.<br />Pay once.</h1>
         <p className="lead">PayOnce is a TypeScript library with a small Soroban contract. Each payment your Stellar app sends lands once, through timeouts, crashes and restarts, and, in receipt mode, with two servers retrying at the same time.</p>
-        <div className="actions"><a className="button primary" href="/docs/">Read the quickstart</a><a className="button" href="/explorer/">Check the evidence</a></div>
+        <div className="actions"><a className="button primary" href="/docs/">Read the quickstart</a><a className="button" href="/lab/">Watch it live</a><a className="button" href="/explorer/">Check the evidence</a></div>
       </section>
 
       <section aria-labelledby="proof">

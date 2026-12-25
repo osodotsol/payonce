@@ -170,7 +170,7 @@ npm run lint
 npm run build
 npm run test:contract       # contract tests (cargo)
 npm run console:dry-run     # the example payout app on a pretend ledger
-npm run site:build          # the site, as static files in apps/site/out
+npm run site:build          # the site; then npm start -w payonce-site
 stellar contract build
 ```
 

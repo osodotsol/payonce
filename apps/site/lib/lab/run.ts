@@ -2,8 +2,8 @@
 // each through a fault proxy that loses replies. Then the payments are counted on Horizon.
 //
 // The store lives only as long as the request, so this run cannot show a crash and a restart. Receipt mode
-// makes the ledger the guard. Every recipient's amount carries the number of the run, so a payment of an
-// earlier run that lands late is never counted here.
+// makes the ledger the guard. Only payments after the run began are counted, and the amount carries the number
+// of the run, so that a payment of an earlier run that lands late is not counted either.
 
 import { createHmac } from "node:crypto";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
@@ -84,6 +84,8 @@ export async function runLab({ config, endpoints, timing, runNumber, missing, em
     emit({ type: "note", text: `Creating ${missing.length} recipient accounts. This is only needed once.` });
     await createAccounts({ client: direct, funder: config.payonce, pollMs: timing.pollMs }, missing.map((address) => ({ address, amount: "1" })));
   }
+  // Payments up to here belong to earlier runs. The amounts alone would not tell, if the run numbers ever start again.
+  const startLedger = await direct.latestLedger();
   emit({ type: "start", runId, seed, startedAt: startedAt.toISOString(), amount, recipients, payers, receiptContract: config.receiptContract, lostReplies: LOST_REPLIES });
 
   // Both senders wait only through this, so both stop when the time is up or the visitor has gone.
@@ -178,7 +180,10 @@ export async function runLab({ config, endpoints, timing, runNumber, missing, em
     await pause(timing.pollMs);
   }
   const operations = new Map<string, object[]>();
-  for (const payer of Object.values(payers)) operations.set(payer, await readOperations(endpoints.horizonUrl, payer, { tries: 3 }));
+  for (const payer of Object.values(payers)) {
+    const all = (await readOperations(endpoints.horizonUrl, payer, { tries: 3 })) as { transaction: { ledger: number } }[];
+    operations.set(payer, all.filter((o) => o.transaction.ledger > startLedger));
+  }
   const audit = auditOperations(
     {
       runId, network: "testnet", payers: Object.values(payers), complete: false,

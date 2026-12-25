@@ -2,12 +2,13 @@
   "name": "payonce-site",
   "version": "0.0.0",
   "private": true,
-  "description": "PayOnce landing page, docs and evidence explorer. Static: no server and no keys.",
+  "description": "PayOnce landing page, docs, Lab and evidence explorer. Only the Lab needs a server and keys.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "start": "next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

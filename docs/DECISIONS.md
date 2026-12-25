@@ -308,6 +308,11 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
   two others ("Hook timed out in 10000ms", in `site` and `verify`, whose setup copies `evidence/`). Run alone, the
   `check-repo` file takes 3 s. Fix: 120 s for setup steps, 180 s for that test.
 
+- **F-57 — The Lab could count an earlier run's payments (fixed before any live use).** It told runs apart by the
+  amount, which carries the number of the run. When the counter store was emptied, the numbers began again, and the
+  naive sender was shown as paying 5 of 5 twice although it had sent each payment once. Found in a browser check on the
+  pretend ledger. Now only payments in ledgers after the start of the run count, and the amount still differs.
+
 **Settled in M4b (Samuel, 25 Dec): additive changes only.** The engine's steps, the state machine, the stores' behaviour
 and the contract are as they were.
 - F-52: `payBatch(payments, { onItem })` calls back once for each payment, as soon as its result or error is known. It
@@ -415,9 +420,16 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
   mode), streamed, ending in the count from Horizon. It cannot show a crash and restart, because the store lives only as
   long as the request; the page says so and replays recorded crash runs. PLAN has 20 recipients and chaos controls.
   Limits per IP, payments and XLM per day, and the lock on the payer are counted in Upstash Redis: 3 runs per IP per
-  hour, 300 payments and 100 XLM a day, 0.1 XLM for each payment. When a limit or the lock stops a run, the Lab shows a
+  hour, 300 payments and 100 XLM a day, 0.1 XLM for each payment. Each run is counted at its worst case, 20 payments, so
+  300 a day is 15 runs. The lock comes first and only its holder touches the counters. The two senders have an account
+  each, because one account can send only one transaction at a time and the audit tells them apart by it. When a limit or the lock stops a run, the Lab shows a
   recorded run and says so; it does not show an error.
-- M4 is split: M4a needs no server, and the Lab is M4b. The site is a static export until then.
+- M4 is split: M4a needs no server, and the Lab is M4b. The site was a static export until
+  then. Now `app/api/lab/` needs a server; every page is still made at build time.
+- The Lab has no chaos controls (first on the cut list): the fault is fixed, half of the replies to a send are lost.
+- The Explorer looks up any payment live, from the visitor's browser: by transaction hash at Horizon, and by payment ID
+  at the RPC server, which allows browsers. By ID works in receipt mode only: in classic mode the ledger holds no ID.
+  It shows the receipt or the result, not the states on the way, which only the sender's own store knows.
 - The Explorer shows the recorded runs, with a search over their hashes and recipients. Looking up any payment
   live, as PLAN describes, moves to M4b.
 - The console has PLAN's proof file but no button that makes 20 testnet recipients: that means creating funded

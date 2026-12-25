@@ -12,8 +12,7 @@ export const latest = reports.find((r) => r.kind === "chaos")!;
 export const report = (id: string) => reports.find((r) => r.id === id)!;
 
 export const raw = (name: string) => `/raw/${name}`;
-export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
-export const contractUrl = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
+export * from "./links";
 export const number = (n: number) => n.toLocaleString("en-US");
 export const when = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 

@@ -197,6 +197,18 @@ describe("a live run on a pretend testnet", () => {
     expect(redis.data.get(`lab:payments:${new Date().toISOString().slice(0, 10)}`)).toBe("20");
   }, 120_000);
 
+  it("never counts an earlier run's payments, even if the counter store was emptied and the numbers start again", async () => {
+    const counts = [];
+    for (let i = 0; i < 2; i++) {
+      redis.data.clear();
+      const { lines } = await start();
+      counts.push(lines.find((l) => l.type === "count") as unknown as { recipients: { naive: string[]; payonce: string[] }[] });
+    }
+    const [first, second] = counts.map((c) => c!.recipients.flatMap((r) => [...r.naive, ...r.payonce]));
+    expect(second!.filter((h) => first!.includes(h))).toEqual([]);
+    expect(first!.length + second!.length).toBe(fake.history().filter((t) => t.status === "SUCCESS").length);
+  }, 180_000);
+
   it.each<[string, Record<string, string | undefined>, string]>([
     ["the day's payments are used up", { LAB_PAYMENTS_PER_DAY: "19" }, "daily-limit"],
     ["the day's XLM is used up", { LAB_XLM_PER_DAY: "1" }, "daily-limit"],

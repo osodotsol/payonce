@@ -76,6 +76,18 @@ tbody th { font-weight: 600; min-width: 9rem; }
 .diagram .notes text[text-anchor="start"] { text-anchor: start; }
 .diagram .notes text[text-anchor="end"] { text-anchor: end; }
 footer { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 1rem; padding-bottom: 2rem; color: var(--quiet); }
+.quiet { color: var(--quiet); }
+.badge { display: inline-block; padding: .05rem .5rem; margin-right: .35rem; border: 1px solid var(--ink); border-radius: 4px; font-weight: 700; font-size: .85rem; }
+.badge.on { background: var(--good); border-color: var(--good); color: #fff; }
+.recorded { border-left: 4px solid var(--line); padding-left: 1rem; }
+.live { border-left: 4px solid var(--good); padding-left: 1rem; margin-bottom: 2rem; }
+.tally { margin: .5rem 0; }
+.tally strong { font-size: 1.2rem; }
+.button:disabled { background: var(--shade); color: var(--quiet); border-color: var(--line); cursor: default; }
+.search form > input { display: block; width: 100%; margin-bottom: 1rem; }
+.search details { margin-bottom: 1rem; }
+.search details input { width: 100%; margin-bottom: .75rem; }
+summary { cursor: pointer; padding: .3rem 0; }
 @media (max-width: 48rem) {
   .docs { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .toc ul { position: static; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding-top: 1rem; }

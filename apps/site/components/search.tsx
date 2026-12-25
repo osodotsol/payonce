@@ -17,7 +17,7 @@ export function Search() {
       const { pages, entries } = await index.current;
       const hits = entries.filter(([value]) => value.toLowerCase().startsWith(text.toLowerCase()));
       setFound({
-        text: hits.length ? `${hits.length} found` : "Not in our recorded runs. This search does not look at the live network; use stellar.expert for that.",
+        text: hits.length ? `${hits.length} found` : "Not in our recorded runs. To ask testnet itself, use the live lookup further down.",
         total: hits.length,
         hits: hits.slice(0, 20).map(([value, page, note, row]) => {
           const p = pages[page]!;

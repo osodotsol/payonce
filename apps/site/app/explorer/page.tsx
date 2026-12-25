@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Code, Scroll } from "@/components/parts";
+import { LiveLookup } from "@/components/live-lookup";
 import { Search } from "@/components/search";
 import { totals } from "@/lib/evidence";
-import { number, raw, reports, when } from "@/lib/site";
+import { latest, number, raw, reports, when } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Evidence" };
 
@@ -32,6 +33,11 @@ export default function Explorer() {
           </table>
         </Scroll>
         <p>The naive sender is our own example, not any project&apos;s code. Its counts change from run to run. The pass rules were written before the live runs: <a href={raw("PROTOCOL-chaos.txt")}>chaos run</a>, <a href={raw("PROTOCOL-demo.txt")}>demo</a>.</p>
+      </section>
+      <section aria-labelledby="lookup">
+        <h2 id="lookup">Look up any payment, live</h2>
+        <p>Your browser asks Stellar&apos;s public testnet servers directly, now. It is not one of our records. Testnet is reset from time to time: after a reset, old payments cannot be found here, ours included.</p>
+        <LiveLookup contract={latest.data.receiptContract} />
       </section>
       <section aria-labelledby="verify">
         <h2 id="verify">How to verify it yourself</h2>
