@@ -15,8 +15,8 @@ export class KeyConflict extends Error {
     const same = JSON.stringify(intentParams(existing)) === JSON.stringify(intentParams(incoming));
     super(
       same
-        ? `intent ${keyToHex(existing.key)} already exists with the same parameters`
-        : `intent ${keyToHex(existing.key)} already exists with different parameters`,
+        ? `payment ${JSON.stringify(existing.businessKey)} already exists with the same parameters (intent ${keyToHex(existing.key)})`
+        : `payment ${JSON.stringify(existing.businessKey)} already exists with different parameters (intent ${keyToHex(existing.key)})`,
     );
     this.name = "KeyConflict";
     this.existing = existing;

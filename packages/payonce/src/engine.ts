@@ -96,6 +96,30 @@ export interface BatchItem {
   error?: unknown;
 }
 
+/** What status() returns: the result so far, and what the payment is. */
+export interface PaymentStatus extends PayResult {
+  to: string;
+  asset: string;
+  /** Decimal string, e.g. "25". Trailing zeros are not kept. */
+  amount: string;
+  /**
+   * The transaction that settled a final payment, or the newest one built for an open payment, which may
+   * or may not have landed. Null if there is none, e.g. another server's receipt settled it.
+   */
+  txHash: string | null;
+}
+
+export interface BatchOptions {
+  /** Payments worked on at once. Default 4. */
+  concurrency?: number;
+  /**
+   * Called once for each payment, as soon as its result or error is known. For showing progress only: it is
+   * not waited for, and an error in it is ignored, so it can never disturb a payment.
+   * `index` is the place in the list, because a key may be in it twice.
+   */
+  onItem?: (item: BatchItem, index: number) => void;
+}
+
 export interface PayOnce {
   /**
    * Pay once. For a key that is already stored this never sends: it returns the stored result,
@@ -103,10 +127,11 @@ export interface PayOnce {
    */
   pay(payment: Payment): Promise<PayResult>;
   /** Pay a list. Every payment is saved before the first is sent, so resume() can finish it. */
-  payBatch(payments: Payment[], opts?: { concurrency?: number }): Promise<BatchItem[]>;
+  payBatch(payments: Payment[], opts?: BatchOptions): Promise<BatchItem[]>;
   /** Drive every open payment to a final state. Call it at startup. */
   resume(): Promise<BatchItem[]>;
-  status(key: string): PayResult | null;
+  /** What the store knows about a payment, or null. Asks no server. */
+  status(key: string): PaymentStatus | null;
 }
 
 export class MainnetRefused extends Error {
@@ -132,6 +157,22 @@ interface Memory {
   firstSeenAt: number | null;
   /** Times simulation said AlreadyPaid while the receipt could not be found. */
   contradictions: number;
+}
+
+/** Smallest units as a decimal string without trailing zeros: "255000000" is "25.5". */
+function plainAmount(units: string): string {
+  const digits = units.padStart(8, "0");
+  return `${digits.slice(0, -7)}.${digits.slice(-7)}`.replace(/\.?0+$/, "");
+}
+
+/** Tell the app about a finished item. Whatever its callback does, payments go on. */
+function report(onItem: BatchOptions["onItem"], item: BatchItem, index: number): void {
+  try {
+    // An async callback fits the type too, so its rejection must not go unhandled.
+    Promise.resolve(onItem?.({ ...item }, index)).catch(() => {});
+  } catch {
+    // Only progress is lost: the item is still in the list that payBatch returns.
+  }
 }
 
 const newMemory = (): Memory => ({ firstSeenAt: null, contradictions: 0 });
@@ -183,8 +224,9 @@ class Engine implements PayOnce {
     return (await this.untilFree(() => this.save(intent, owner))) ? this.drive(intent.key, owner) : this.waitForStored(intent.key);
   }
 
-  async payBatch(payments: Payment[], opts: { concurrency?: number } = {}): Promise<BatchItem[]> {
+  async payBatch(payments: Payment[], opts: BatchOptions = {}): Promise<BatchItem[]> {
     const items: BatchItem[] = payments.map((p) => ({ key: p.key }));
+    const done = (item: BatchItem) => report(opts.onItem, item, items.indexOf(item));
     const mine: [BatchItem, Uint8Array][] = [];
     const stored: [BatchItem, Uint8Array][] = [];
     for (const [i, p] of payments.entries()) {
@@ -194,10 +236,11 @@ class Engine implements PayOnce {
         ((await this.untilFree(() => this.save(intent, null))) ? mine : stored).push([item, intent.key]);
       } catch (e) {
         item.error = e;
+        done(item);
       }
     }
-    await this.each(mine, opts.concurrency ?? 4, (key) => this.drive(key, this.newOwner()));
-    await this.each(stored, 1, (key) => this.waitForStored(key));
+    await this.each(mine, opts.concurrency ?? 4, (key) => this.drive(key, this.newOwner()), done);
+    await this.each(stored, 1, (key) => this.waitForStored(key), done);
     return items;
   }
 
@@ -218,9 +261,13 @@ class Engine implements PayOnce {
     return items;
   }
 
-  status(key: string): PayResult | null {
+  status(key: string): PaymentStatus | null {
     const intent = this.store.get(this.keyFor(key));
-    return intent && this.toResult(intent);
+    if (!intent) return null;
+    const result = this.toResult(intent);
+    const { to, asset, amount } = intent;
+    const txHash = result.evidence ? result.evidence.txHash : (this.store.attemptsOf(intent.key).at(-1)?.txHash ?? null);
+    return { ...result, to, asset, amount: plainAmount(amount), txHash };
   }
 
   // ---------- Intents ----------
@@ -304,6 +351,7 @@ class Engine implements PayOnce {
     work: [BatchItem, Uint8Array][],
     limit: number,
     job: (key: Uint8Array, index: number) => Promise<PayResult>,
+    done: (item: BatchItem) => void = () => {},
   ): Promise<void> {
     if (!Number.isInteger(limit) || limit < 1) throw new Error("concurrency must be a positive integer");
     let nextIndex = 0;
@@ -316,6 +364,7 @@ class Engine implements PayOnce {
         } catch (e) {
           item.error = e;
         }
+        done(item);
       }
     };
     await Promise.all(Array.from({ length: limit }, worker));

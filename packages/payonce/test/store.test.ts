@@ -74,6 +74,7 @@ describe.each(stores)("%s", (_name, make) => {
     const kc = caught as KeyConflict;
     expect(kc.sameParams).toBe(false);
     expect(kc.existing.to).toBe("GPAYEE");
+    expect(kc.message).toContain(`payment ${JSON.stringify(intent.businessKey)} already exists with different parameters`);
     // The original is untouched and the conflicting one was not stored.
     expect(store.get(intent.key)?.to).toBe("GPAYEE");
     expect(store.get(intent.key)?.amount).toBe("10000000");
@@ -91,6 +92,7 @@ describe.each(stores)("%s", (_name, make) => {
     }
     expect(caught).toBeInstanceOf(KeyConflict);
     expect((caught as KeyConflict).sameParams).toBe(true);
+    expect((caught as KeyConflict).message).toContain(`payment ${JSON.stringify(intent.businessKey)} already exists with the same parameters`);
   });
 
   it("accepts the same business key under a different namespace", () => {

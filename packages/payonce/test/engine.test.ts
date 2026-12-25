@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
-import { MainnetRefused, SpendCapExceeded, createPayOnce } from "../src/engine.js";
+import { MainnetRefused, SpendCapExceeded, createPayOnce, type BatchItem } from "../src/engine.js";
 import { State } from "../src/model.js";
 import { SqliteStore } from "../src/sqlite-store.js";
 import { KeyConflict, StoreBusy, type Store } from "../src/store.js";
@@ -522,6 +522,43 @@ describe.each(STORES)("payBatch and resume on %s", (kind) => {
     expect([w.paid("p1"), w.paid("p2"), w.sent()]).toEqual([1, 1, 2]);
   });
 
+  it.each(MODES)("onItem reports each item once, as soon as it is known (%s)", async (mode) => {
+    const w = new World(mode, kind);
+    const seen: { item: BatchItem; index: number; paid: number }[] = [];
+    const list = [payment(), payment({ amount: "9" }), payment(), payment({ key: "p2" })];
+    const items = await w.start().payBatch(list, {
+      concurrency: 1,
+      onItem: (item, index) => seen.push({ item, index, paid: w.paid("p1") + w.paid("p2") }),
+    });
+    // The refused one first, before anything is paid; then the two new ones; then the repeat of p1.
+    expect(seen.map((s) => [s.index, s.paid])).toEqual([[1, 0], [0, 1], [3, 2], [2, 2]]);
+    for (const { item, index } of seen) expect(item).toEqual(items[index]);
+  });
+
+  it("an onItem that throws, rejects or edits its item changes nothing", async () => {
+    const w = new World("classic", kind);
+    let calls = 0;
+    const items = await w.start().payBatch(payments, {
+      onItem: (item) => {
+        delete item.result;
+        if (++calls % 2) throw new Error("broken screen");
+        return Promise.reject(new Error("broken async screen"));
+      },
+    });
+    expect(calls).toBe(payments.length);
+    for (const item of items) {
+      expect(item).toMatchObject({ result: CONFIRMED });
+      expect(w.paid(item.key)).toBe(1);
+    }
+  });
+
+  it("onItem reports a payment that stays open after a crash as an error", async () => {
+    const w = new World("classic", kind);
+    const seen: BatchItem[] = [];
+    await w.start(new Proc().killAt("after:rpc.send", 1)).payBatch([payment()], { onItem: (item) => void seen.push(item) });
+    expect(seen).toMatchObject([{ key: "p1", error: expect.any(Killed) }]);
+  });
+
   it("rejects a bad concurrency", async () => {
     await expect(new World("classic", kind).start().payBatch(payments, { concurrency: 0 })).rejects.toThrow(/concurrency/);
   });
@@ -671,6 +708,41 @@ describe("engine details", () => {
     w.rpc.failNextLanding("somethingNew");
     await w.start().pay(payment());
     expect(w.start().status("p1")?.reason).toContain("somethingNew");
+  });
+
+  it.each(MODES)("status tells what is paid, and the hash while it is open (%s)", async (mode) => {
+    const w = new World(mode);
+    const p = payment({ amount: "25.50" });
+    await w.start(new Proc().killAt("after:rpc.send", 1)).payBatch([p]);
+    const open = w.start().status("p1");
+    const attempt = w.store.attemptsOf(w.store.listOpen()[0]!.key).at(-1)!;
+    expect(open).toMatchObject({ to: p.to, asset: p.asset, amount: "25.5", txHash: attempt.txHash, evidence: null });
+    await w.start().resume();
+    const paid = w.start().status("p1");
+    expect(paid).toMatchObject({ ...CONFIRMED, to: p.to, asset: p.asset, amount: "25.5", txHash: attempt.txHash });
+    expect(paid?.txHash).toBe(paid?.evidence?.txHash);
+  });
+
+  it.each([["1", "1"], ["10", "10"], ["100.0000000", "100"], ["0.0000001", "0.0000001"], ["0.1", "0.1"], ["1200.0300", "1200.03"]])(
+    "status gives the amount %s as %s",
+    async (amount, shown) => {
+      const w = new World();
+      await w.start().pay(payment({ amount }));
+      expect(w.start().status("p1")?.amount).toBe(shown);
+    },
+  );
+
+  it("status has no hash before a transaction is built, or when another server paid", async () => {
+    const down = new World();
+    down.rpc.chaos = () => lost;
+    await expect(down.start(undefined, { maxRpcFailures: 1 }).pay(payment())).rejects.toThrow();
+    expect(down.start().status("p1")).toMatchObject({ state: State.INTENT_SAVED, to: payment().to, txHash: null });
+
+    const w = new World("receipt");
+    await w.start().pay(payment());
+    const elsewhere = w.start(undefined, { store: w.newStore() });
+    await elsewhere.pay(payment());
+    expect(elsewhere.status("p1")).toMatchObject({ ...CONFIRMED, amount: "1", txHash: null });
   });
 
   it("works with real timers and a SQLite file, across two connections", async () => {

@@ -63,9 +63,9 @@ export default function Docs() {
               <thead><tr><th scope="col">Function</th><th scope="col">What it does</th></tr></thead>
               <tbody>
                 <tr><th scope="row"><code>pay(payment)</code></th><td>Pays once and waits for the end. For a key that is already stored it sends nothing and returns the stored result</td></tr>
-                <tr><th scope="row"><code>payBatch(payments, {"{ concurrency }"})</code></th><td>Saves the whole list first, then pays it. Gives one entry for each payment, with a <code>result</code> or an <code>error</code></td></tr>
+                <tr><th scope="row"><code>payBatch(payments, {"{ concurrency }"})</code></th><td>Saves the whole list first, then pays it. Gives one entry for each payment, with a <code>result</code> or an <code>error</code>. The option <code>onItem(item, index)</code> is called as each one is done, for showing progress</td></tr>
                 <tr><th scope="row"><code>resume()</code></th><td>Drives every open payment to an end. Call it at startup</td></tr>
-                <tr><th scope="row"><code>status(key)</code></th><td>The stored result, or <code>null</code>. It asks no server</td></tr>
+                <tr><th scope="row"><code>status(key)</code></th><td>The stored result with the address, asset, amount and transaction hash, or <code>null</code>. It asks no server</td></tr>
               </tbody>
             </table>
           </Scroll>
