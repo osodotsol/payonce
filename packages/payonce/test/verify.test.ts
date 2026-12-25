@@ -17,9 +17,11 @@ const REPORT = "reports/chaos-1.json";
 const MANIFEST = "reports/chaos-1.manifest.json";
 const DEMO = "demo/chaos-0.json";
 const LIVE = "live/expiry-1.json";
+const KILL = "live/console-kill-1.json";
 
 let dir: string;
 let horizon: Map<string, Tx>;
+let received: Record<string, object[]>; // what Horizon lists under /accounts/<recipient>/payments
 let requests: string[];
 let lines: string[];
 
@@ -28,7 +30,7 @@ const put = (rel: string, data: unknown) => writeFileSync(path(rel), typeof data
 const land = (name: string, ledger: number, source_account: string, successful = true) =>
   horizon.set(hash(name), { hash: hash(name), successful, ledger, source_account, paging_token: String(horizon.size + 1) });
 
-const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE];
+const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE, KILL];
 function writeSums(files = FILES) {
   put("SHA256SUMS", files.map((f) => `${sum(path(f))}  ${f}\n`).join(""));
 }
@@ -51,6 +53,8 @@ async function get(url: string) {
     const after = Number(searchParams.get("cursor") ?? 0);
     return { _embedded: { records: [...horizon.values()].filter((t) => t.source_account === account && Number(t.paging_token) > after).slice(0, 200) } };
   }
+  const recipient = /^\/accounts\/(\w+)\/payments$/.exec(pathname)?.[1];
+  if (recipient) return received[recipient] ? { _embedded: { records: received[recipient] } } : null;
   return horizon.get(pathname.split("/").at(-1) as string) ?? null;
 }
 
@@ -125,6 +129,27 @@ beforeEach(() => {
     script: "expiry", result: "PASS",
     transactions: [{ hash: hash("live"), ledger: 6, status: "SUCCESS" }],
     observations: { attempts: [{ n: 1, txHash: hash("expired"), result: { code: "expired", ledger: 9 } }] },
+  });
+  // A console kill run: one of three was paid before the restart, the others after it.
+  land("before the run", 15, "PAYER");
+  land("kill setup", 20, "PAYER");
+  land("k1", 21, "PAYER");
+  land("k2", 25, "PAYER");
+  land("k3", 26, "PAYER");
+  land("after the run", 40, "PAYER");
+  const people = [["K1", "k1", "0.1000001"], ["K2", "k2", "0.1000002"], ["K3", "k3", "0.1000003"]] as const;
+  received = Object.fromEntries(people.map(([to, tx, amount]) => [to, [
+    { type: "create_account", transaction_successful: true, transaction_hash: hash("kill setup") },
+    { type: "payment", from: "PAYER", to, amount, asset_type: "native", transaction_successful: true, transaction_hash: hash(tx) },
+  ]]));
+  put(KILL, {
+    script: "console-kill", result: "PASS", payer: "PAYER",
+    transactions: [["kill setup", 20], ["k1", 21], ["k2", 25], ["k3", 26]].map(([name, ledger]) => ({ hash: hash(name as string), ledger, status: "SUCCESS" })),
+    observations: {
+      "Horizon before the restart": { atLedger: 23, expected: 3, paidOnce: 1, paidMoreThanOnce: 0, missing: 2 },
+      "Horizon after paying the same list again": { atLedger: 30, expected: 3, paidOnce: 3, paidMoreThanOnce: 0, missing: 0 },
+      "per recipient": people.map(([recipient, tx, amount]) => ({ recipient, amount, timesPaid: 1, hashes: [hash(tx)], consoleSays: { state: "CONFIRMED", txHash: hash(tx) } })),
+    },
   });
   writeSums();
 });
@@ -276,6 +301,47 @@ describe("verify", () => {
   it("fails when there is no finished demo report", async () => {
     edit(DEMO, (d) => { d.finishedAt = null; });
     await expectFailure(/evidence\/demo\/ has no finished demo report/, { offline: true });
+  });
+
+  it("counts the console kill run from its transactions, and again from Horizon", async () => {
+    expect(await run()).toBe(true);
+    const text = lines.join("\n");
+    expect(text).toContain(`counts ${KILL}: 3 payments, 3 once, 0 more than once, 0 missing; 1 landed before the restart`);
+    expect(text).toContain(`ok    recount, ${KILL}: Horizon lists the same payments for each of the 3 recipients`);
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- report data
+  it.each<[string, (d: any) => void, RegExp]>([
+    ["a wrong total", (d) => { d.observations["Horizon after paying the same list again"].missing = 1; }, /at the end: missing is 1 in the report, but the transactions give 0/],
+    ["a wrong count before the restart", (d) => { d.observations["Horizon before the restart"].paidOnce = 2; }, /before the restart: paidOnce is 2 in the report, but the transactions give 1/],
+    ["a hash that is not among its transactions", (d) => { d.transactions.pop(); }, /is counted as a payment, but is not a successful transaction/],
+    ["one transaction for two people", (d) => { d.observations["per recipient"][1].hashes = [hash("k1")]; }, /counted for two payments/],
+    ["PASS although one was missed", (d) => {
+      Object.assign(d.observations["per recipient"][2], { timesPaid: 0, hashes: [] });
+      Object.assign(d.observations["Horizon after paying the same list again"], { paidOnce: 2, missing: 1 });
+    }, /says PASS, but not everyone was paid exactly once/],
+    ["PASS although the kill came after the last payment", (d) => { Object.assign(d.observations["Horizon before the restart"], { atLedger: 30, paidOnce: 3, missing: 0 }); }, /not killed in the middle/],
+    ["PASS although the console named another hash", (d) => { d.observations["per recipient"][0].consoleSays.txHash = hash("k2"); }, /named another transaction/],
+    ["PASS without its counts", (d) => { delete d.observations["per recipient"]; }, /says PASS, but its counts are missing/],
+  ])("fails when the console kill report has %s", async (_name, change, why) => {
+    edit(KILL, change);
+    await expectFailure(why, { offline: true });
+  });
+
+  it.each([
+    ["a second payment to a recipient", () => received.K1?.push({ type: "payment", from: "PAYER", to: "K1", amount: "0.1000001", asset_type: "native", transaction_successful: true, transaction_hash: hash("again") }), /K1: Horizon shows 2 payment\(s\) from the payer, the report lists 1/],
+    ["another amount", () => Object.assign(received.K2?.[1] ?? {}, { amount: "9.0000000" }), /K2: Horizon shows another amount/],
+    ["another transaction by the payer during the run", () => land("extra", 28, "PAYER"), /was sent by the payer during the run, but is not in the report/],
+    ["no such recipient", () => { delete received.K3; }, /recipient K3 is not on Horizon/],
+  ])("fails when Horizon has, for the console kill run, %s", async (_name, change, why) => {
+    change();
+    await expectFailure(why);
+  });
+
+  it("does not hold a failed console kill run against the evidence", async () => {
+    edit(KILL, (d) => { d.result = "FAIL"; d.observations = {}; });
+    expect(await run()).toBe(true);
+    expect(lines.join("\n")).toContain("the run ended before its counts");
   });
 
   it("fails when there is no finished report", async () => {

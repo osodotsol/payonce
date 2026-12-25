@@ -4,6 +4,8 @@
 //
 //   node scripts/check-repo.mjs            every file git tracks, plus new files it does not ignore
 //   node scripts/check-repo.mjs --staged   what is about to be committed (.githooks/pre-commit)
+//   node scripts/check-repo.mjs --history  every version of every file in git, on all branches, and the commit
+//                                          messages: secret keys and .env files only. For the first push
 //   node scripts/check-repo.mjs --final    also refuses open to-do marks, for the submission
 //
 // It only reads. It never prints the secret it found, only where it is.
@@ -81,9 +83,42 @@ export function checkRepo({ root = ROOT, staged = false, final = false } = {}) {
   return { files: unique.length, problems: unique.flatMap((path) => checkFile(path, () => read(path), { final })) };
 }
 
+/** Looks for secret keys and .env files in everything git has ever committed, on every branch, tag and stash. */
+export function checkHistory({ root = ROOT } = {}) {
+  const problems = [];
+  const paths = new Map(); // object id -> path
+  for (const line of git(root, "rev-list", "--objects", "--all").split("\n").filter(Boolean)) {
+    const [id, path] = [line.slice(0, 40), line.slice(41)];
+    paths.set(id, path);
+  }
+  // Git lists a content once, under one of its names, so the names are read from the commits instead.
+  for (const path of new Set(names(git(root, "log", "--all", "-m", "--root", "--format=", "--name-only", "-z")).map((p) => p.trim()))) {
+    if (isEnvFile(path)) problems.push(`${path}: an .env file was committed`);
+  }
+  // "<id> <type> <size>\n<content>\n" for each object. Read as bytes, because sizes are in bytes.
+  const out = execFileSync("git", ["cat-file", "--batch"], { cwd: root, input: [...paths.keys()].join("\n"), maxBuffer: 1024 * 1024 * 1024 });
+  let files = 0;
+  for (let at = 0; at < out.length; ) {
+    const end = out.indexOf(10, at);
+    const [id, type, size] = out.toString("latin1", at, end).split(" ");
+    const from = end + 1;
+    at = from + Number(size) + 1;
+    if (type === "tree") continue;
+    if (type === "blob") files++;
+    if (hasSeed(out.toString("latin1", from, from + Number(size)))) problems.push(`${type} ${id.slice(0, 12)} ${paths.get(id)}: a Stellar secret key`);
+  }
+  return { files, problems };
+}
+
 if (import.meta.main) {
   try {
-    const { values } = parseArgs({ options: { staged: { type: "boolean" }, final: { type: "boolean" } } });
+    const { values } = parseArgs({ options: { staged: { type: "boolean" }, final: { type: "boolean" }, history: { type: "boolean" } } });
+    if (values.history) {
+      const { files, problems } = checkHistory();
+      for (const p of problems) console.error(p);
+      console.log(problems.length ? `check-repo --history: ${problems.length} problem(s)` : `check-repo --history: OK (${files} file versions)`);
+      process.exit(problems.length ? 1 : 0);
+    }
     const { files, problems } = checkRepo(values);
     for (const p of problems) console.error(p);
     console.log(problems.length ? `check-repo: ${problems.length} problem(s) in ${files} files` : `check-repo: OK (${files} files)`);

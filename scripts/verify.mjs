@@ -126,6 +126,38 @@ export function checkManifest({ data, manifest }) {
   return problems;
 }
 
+const CONSOLE_KILL = "console-kill";
+
+/** The console kill report: what it says about each recipient must follow from its transactions, and PASS from that. */
+export function checkConsoleKill(data) {
+  const rows = data.observations?.["per recipient"] ?? [];
+  const before = data.observations?.["Horizon before the restart"];
+  const final = data.observations?.["Horizon after paying the same list again"];
+  const passed = data.result === "PASS";
+  if (!rows.length || !before || !final) return { rows, counted: null, problems: passed ? ["the report says PASS, but its counts are missing"] : [] };
+
+  const problems = [];
+  const landed = new Map(data.transactions.filter((t) => t.status === "SUCCESS").map((t) => [t.hash, t.ledger]));
+  const hashes = rows.flatMap((r) => r.hashes);
+  if (new Set(rows.map((r) => r.recipient)).size !== rows.length) problems.push("a recipient is listed twice");
+  if (new Set(hashes).size !== hashes.length) problems.push("a transaction is counted for two payments");
+  for (const h of hashes) if (!HASH.test(h) || !landed.has(h)) problems.push(`${h} is counted as a payment, but is not a successful transaction of the report`);
+  for (const r of rows) if (r.timesPaid !== r.hashes.length) problems.push(`${r.recipient} is said to have been paid ${r.timesPaid} time(s), but ${r.hashes.length} transaction(s) are listed`);
+
+  const count = (list) => ({ expected: list.length, paidOnce: list.filter((h) => h.length === 1).length, paidMoreThanOnce: list.filter((h) => h.length > 1).length, missing: list.filter((h) => !h.length).length });
+  const counted = count(rows.map((r) => r.hashes));
+  const early = count(rows.map((r) => r.hashes.filter((h) => landed.get(h) <= before.atLedger)));
+  for (const [when, said, found] of [["before the restart", before, early], ["at the end", final, counted]]) {
+    for (const [name, n] of Object.entries(found)) if (said[name] !== n) problems.push(`${when}: ${name} is ${said[name]} in the report, but the transactions give ${n}`);
+  }
+  if (passed) {
+    if (counted.paidOnce !== rows.length) problems.push("the report says PASS, but not everyone was paid exactly once");
+    if (early.paidOnce < 1 || early.paidOnce >= rows.length || early.paidMoreThanOnce) problems.push("the report says PASS, but the process was not killed in the middle of the list");
+    if (rows.some((r) => r.consoleSays?.txHash !== r.hashes[0])) problems.push("the report says PASS, but the console named another transaction than the ledger");
+  }
+  return { rows, counted: { ...counted, paidBeforeRestart: early.paidOnce }, problems };
+}
+
 // ---------- 3. The public ledger agrees ----------
 
 /** GET with patience: Horizon limits requests, and a failed read says nothing about a payment. 404 gives null. */
@@ -188,6 +220,31 @@ function compare(claims, onLedger) {
   return problems;
 }
 
+/** Counts the payments of a console kill run again, from what Horizon lists for each recipient and for the payer. */
+async function recountConsoleKill(get, data, rows) {
+  const problems = [];
+  await inParallel(rows, async (row) => {
+    const page = await get(`${HORIZON_URL}/accounts/${row.recipient}/payments?order=asc&limit=200`);
+    if (!page?._embedded?.records) throw new Error(`recipient ${row.recipient} is not on Horizon`);
+    const received = page._embedded.records
+      .filter((o) => o.transaction_successful)
+      .flatMap((o) => (o.type === "payment" ? [o] : (o.asset_balance_changes ?? []).filter((c) => c.type === "transfer")).map((p) => ({ ...p, hash: o.transaction_hash })))
+      .filter((p) => p.from === data.payer && p.to === row.recipient);
+    if (received.map((p) => p.hash).sort().join() !== [...row.hashes].sort().join()) problems.push(`${row.recipient}: Horizon shows ${received.length} payment(s) from the payer, the report lists ${row.hashes.length}, or other ones`);
+    else if (received.some((p) => p.asset_type !== "native" || p.amount !== row.amount)) problems.push(`${row.recipient}: Horizon shows another amount or asset than the report`);
+  });
+  // The payer has a history. Only what it did between the first transaction and the last count belongs to this run.
+  const sent = new Map();
+  await readAccount(get, data.payer, sent);
+  const known = new Set(data.transactions.map((t) => t.hash));
+  const first = Math.min(...data.transactions.map((t) => t.ledger));
+  const last = data.observations["Horizon after paying the same list again"].atLedger;
+  for (const t of sent.values()) {
+    if (t.source_account === data.payer && t.ledger >= first && t.ledger <= last && !known.has(t.hash)) problems.push(`${t.hash} was sent by the payer during the run, but is not in the report`);
+  }
+  return problems;
+}
+
 // ---------- All of it ----------
 
 /**
@@ -237,6 +294,19 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
     });
   }
 
+  const dir = join(evidenceRoot, "live");
+  const live = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
+  const kills = [];
+  for (const file of live) {
+    await attempt(`counts live/${file}`, () => {
+      const data = readJson(join(dir, file));
+      if (data.script !== CONSOLE_KILL) return;
+      const { rows, counted: c, problems } = checkConsoleKill(data);
+      if (c) kills.push({ file, data, rows });
+      result(`counts live/${file}: ${c ? `${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing; ${c.paidBeforeRestart} landed before the restart` : "the run ended before its counts"}`, problems);
+    });
+  }
+
   if (offline) {
     say("skip  ledger checks (--offline)");
   } else {
@@ -276,8 +346,6 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
       });
     }
 
-    const dir = join(evidenceRoot, "live");
-    const live = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
     if (!live.length) result("live reports", ["evidence/live/ has no reports"]);
     for (const file of live) {
       await attempt(`ledger, live/${file}`, async () => {
@@ -287,6 +355,11 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         await readAll([...claims.map((c) => c.hash), ...expired]);
         const landed = expired.filter((h) => onLedger.has(h)).map((h) => `${h} was declared expired, but it is on Horizon`);
         result(`ledger, live/${file}: ${claims.length} transactions${expired.length ? `, and ${expired.length} expired ones that never landed` : ""}`, [...(claims.length ? [] : ["it records no transaction"]), ...compare(claims, onLedger), ...landed]);
+      });
+    }
+    for (const { file, data, rows } of kills) {
+      await attempt(`recount, live/${file}`, async () => {
+        result(`recount, live/${file}: Horizon lists the same payments for each of the ${rows.length} recipients, and no other transaction by the payer`, await recountConsoleKill(get, data, rows));
       });
     }
   }

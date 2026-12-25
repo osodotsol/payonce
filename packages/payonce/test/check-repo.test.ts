@@ -56,6 +56,39 @@ describe("checkFile", () => {
   });
 });
 
+describe("checkHistory", () => {
+  it("finds a key and an .env file that were committed and deleted again, and a key in a message", async () => {
+    const { checkHistory } = await load();
+    const root = mkdtempSync(join(tmpdir(), "payonce-check-history-test-"));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=none", ...args], { cwd: root, env, stdio: "ignore" });
+    const [inFile, inMessage] = [Keypair.random().secret(), Keypair.random().secret()];
+    try {
+      git("init");
+      writeFileSync(join(root, "ok.txt"), `é ${Keypair.random().publicKey()}`);
+      git("add", ".");
+      git("commit", "-m", "first");
+      expect(checkHistory({ root })).toEqual({ files: 1, problems: [] });
+
+      writeFileSync(join(root, "key.txt"), `é ${inFile}`);
+      writeFileSync(join(root, ".env.local"), "A=1");
+      git("add", "-f", ".");
+      git("commit", "-m", "second");
+      git("rm", "key.txt", ".env.local");
+      git("commit", "-m", `third ${inMessage}`);
+      const { problems } = checkHistory({ root });
+      const text = problems.join("\n");
+      expect(problems).toHaveLength(3);
+      expect(text).toMatch(/^\.env\.local: an \.env file was committed$/m);
+      expect(text).toMatch(/^blob \w{12} key\.txt: a Stellar secret key$/m);
+      expect(text).toMatch(/^commit \w{12} .*: a Stellar secret key$/m);
+      for (const seed of [inFile, inMessage]) expect(text).not.toContain(seed);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }, 180_000);
+});
+
 describe("checkRepo", () => {
   it("reads what is staged, not what is in the folder, and skips ignored files", async () => {
     const { checkRepo } = await load();

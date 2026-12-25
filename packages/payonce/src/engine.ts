@@ -113,8 +113,10 @@ export interface BatchOptions {
   /** Payments worked on at once. Default 4. */
   concurrency?: number;
   /**
-   * Called once for each payment, as soon as its result or error is known. For showing progress only: it is
-   * not waited for, and an error in it is ignored, so it can never disturb a payment.
+   * Called once for each payment, as soon as its result or error is known. For showing progress only: a promise
+   * it returns is not waited for, and an error in it is ignored. Keep it short: while it blocks, every payment in
+   * this process stands still. If that outlasts the lock (`lockTtlMs`), another worker may take the payment over.
+   * The lock is checked again before every state change, so the stalled worker then changes nothing.
    * `index` is the place in the list, because a key may be in it twice.
    */
   onItem?: (item: BatchItem, index: number) => void;
@@ -165,7 +167,7 @@ function plainAmount(units: string): string {
   return `${digits.slice(0, -7)}.${digits.slice(-7)}`.replace(/\.?0+$/, "");
 }
 
-/** Tell the app about a finished item. Whatever its callback does, payments go on. */
+/** Tell the app about a finished item. An error in its callback, thrown or rejected, stops no payment. */
 function report(onItem: BatchOptions["onItem"], item: BatchItem, index: number): void {
   try {
     // An async callback fits the type too, so its rejection must not go unhandled.
