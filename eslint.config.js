@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/.test-build/**", "**/.dry-run/**", "**/node_modules/**", "**/target/**", "evidence/spike.mjs"],
+    ignores: ["**/dist/**", "**/.test-build/**", "**/.dry-run/**", "**/node_modules/**", "**/target/**", "**/.next/**", "apps/site/out/**", "**/next-env.d.ts", "evidence/spike.mjs"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -18,4 +18,5 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },
+  { files: ["apps/console/public/**"], languageOptions: { globals: { ...globals.browser } } },
 );

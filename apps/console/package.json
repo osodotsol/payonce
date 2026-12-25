@@ -1,0 +1,15 @@
+{
+  "name": "payonce-console",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Example payout app built on the public PayOnce API. Testnet only.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "payonce": "0.0.0"
+  }
+}

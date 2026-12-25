@@ -15,3 +15,8 @@ target/
 coverage/
 
 .test-runs/
+.next/
+apps/site/out/
+next-env.d.ts
+*.tsbuildinfo
+console-data/

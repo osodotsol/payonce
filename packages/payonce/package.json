@@ -2,6 +2,7 @@
   "name": "payonce",
   "version": "0.0.0",
   "description": "Retry anything. Pay once. Exactly-once payments for Stellar.",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
