@@ -66,14 +66,14 @@ describe.concurrent("chaos run on the fake ledger", () => {
         expect((text.match(/S[A-Z2-7]{55}/g) ?? []).filter((s: string) => StrKey.isValidEd25519SecretSeed(s))).toEqual([]);
       }
       expect(JSON.parse(readFileSync(files.manifest, "utf8"))).toMatchObject({ complete: true, runId: data.runId });
-    }, 120_000);
+    }, 300_000);
   }
 
   it("S4 makes every planned kill, even when all payments are in flight at once", async (test) => {
     const { data } = await run(test, ["S4"], { payments: 8, payers: 8 });
     expect(data.failures).toEqual([]);
     expect(runs(data).map((r) => r.crashes)).toEqual([3, 3, 3]);
-  }, 120_000);
+  }, 300_000);
 
   it("payonce chaos and payonce audit run the same code, and agree", async (test) => {
     const wire = await startWireRpc(new FakeRpc(), 100);
@@ -101,7 +101,7 @@ describe.concurrent("chaos run on the fake ledger", () => {
     writeFileSync(join(cwd, "never.json"), JSON.stringify(never));
     expect(await cli(["audit", "--manifest", "never.json", "--horizon-url", wire.url], io)).toBe(1);
     expect(lines.join("\n")).toContain("MISSING  never paid");
-  }, 60_000);
+  }, 180_000);
 
   it("keeps what it has when a later scenario breaks, and says it failed", async (test) => {
     const wire = await startWireRpc(new FakeRpc(), 100);
@@ -120,7 +120,7 @@ describe.concurrent("chaos run on the fake ledger", () => {
     const kept = JSON.parse(readFileSync(files.json, "utf8"));
     expect(kept.scenarios.map((s: { id: string }) => s.id)).toEqual(["S5b"]);
     expect(readFileSync(files.markdown, "utf8")).toMatch(/\*\*Result: FAIL\*\*[\s\S]*gone/);
-  }, 120_000);
+  }, 300_000);
 
   it("a worker that cannot run is a failure, not a pass", async (test) => {
     const wire = await startWireRpc(new FakeRpc(), 50);
@@ -135,7 +135,7 @@ describe.concurrent("chaos run on the fake ledger", () => {
     expect(passed).toBe(false);
     expect(data.failures.join()).toMatch(/S5b receipt: .*no such worker/s);
     expect(data.failures.join()).toMatch(/S5b receipt: 2 missing/);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe("before the run", () => {

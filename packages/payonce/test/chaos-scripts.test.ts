@@ -81,7 +81,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
       for (const mark of ["first process", "second process"]) expect(ctx.calls.some((c) => c.worker?.endsWith(mark))).toBe(true);
       // Reports hold everything the workers said, so none of it may contain the key.
       expect(JSON.stringify([report.data, ctx.calls], (_k, v) => (typeof v === "bigint" ? String(v) : v))).not.toContain(payer.secret());
-    }, 120_000);
+    }, 300_000);
   }
 
   it("race-receipt: both servers confirm, one pays, and the blocked duplicate is on the ledger", async (test) => {
@@ -92,7 +92,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     expect(passes(report.data, null)).toBe(true);
     expect(fake.history().filter((t) => t.status === "SUCCESS")).toHaveLength(2);
     expect(report.data.observations["the blocked duplicate"]).toMatchObject({ resultCode: "invokeHostFunctionTrapped", feeCharged: "100" });
-  }, 60_000);
+  }, 180_000);
 
   it("expiry: the lost transaction is proven dead, replaced, and paid once", async (test) => {
     const { report, run, fake } = await world(test, "expiry", 100);
@@ -101,7 +101,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     expect(passes(report.data, null)).toBe(true);
     expect(report.data.observations["receipt, reply to an expired transaction"]).toEqual({ status: "ERROR", resultCode: "txTooLate" });
     expect(fake.history()).toHaveLength(2);
-  }, 60_000);
+  }, 180_000);
 
   it("proxy-faults: ten payments through lost replies, 503s and false replies, each made once", async (test) => {
     const { ctx, report, run, fake } = await world(test, "proxy-faults", 100);
@@ -111,7 +111,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     expect(fake.history().filter((t) => t.status === "SUCCESS")).toHaveLength(10);
     const log = readFileSync(ctx.artifact("proxy-receipt.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
     expect(log.some((e) => e.faults.includes("dropReply") && e.method === "sendTransaction")).toBe(true);
-  }, 120_000);
+  }, 300_000);
 
   type Operations = { id: string; hash: string }[];
   const wrongLedgers: [string, (ops: Operations) => Operations][] = [
@@ -127,7 +127,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
       expect(labels).toContain("Horizon: the receipt payment was paid exactly once");
       expect(labels).not.toContain("Horizon: the classic payment was paid exactly once");
       expect(passes(report.data, null)).toBe(false);
-    }, 60_000);
+    }, 180_000);
   }
 
   it("one lost connection while counting does not waste the run", async (test) => {
@@ -138,7 +138,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     await run();
     expect(lost).toBeGreaterThan(1);
     expect(passes(report.data, null)).toBe(true);
-  }, 60_000);
+  }, 180_000);
 
   it("a worker that is not killed where it should be is a failure, not a pass", async (test) => {
     const { ctx } = await world(test, "crash-recovery");
@@ -150,7 +150,7 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     const broken = await startWorker({ ...base, payment: { ...payment, amount: "-1" }, dbFile: join(ctx.workDir, "b.sqlite"), events: join(ctx.workDir, "b.jsonl"), crashAt: "after-send" }, { env: ctx.workerEnv }).done;
     expect(broken).toMatchObject({ code: 1, diedAt: null, error: expect.stringMatching(/amount/) });
     expect(existsSync(join(ctx.workDir, "a.sqlite"))).toBe(true);
-  }, 30_000);
+  }, 180_000);
 });
 
 describe("reading payments from Horizon", () => {

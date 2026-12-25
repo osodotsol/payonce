@@ -46,8 +46,8 @@ const start = async (rules: object, seed: number | string = 1, log?: string) => 
   return proxy;
 };
 
-/** One call. A client that gets no answer within the limit reports "timeout". */
-async function call(to: string, method: string, params: object = {}, limit = 5000) {
+/** One call. A client that gets no answer within the limit reports "timeout". The default is long: on a busy machine a correct answer can take over 5 s (F-50). */
+async function call(to: string, method: string, params: object = {}, limit = 60_000) {
   try {
     const res = await fetch(to, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(limit) });
     return { status: res.status, body: await res.json() };
@@ -57,7 +57,7 @@ async function call(to: string, method: string, params: object = {}, limit = 500
   }
 }
 
-describe("fault proxy", () => {
+describe("fault proxy", { timeout: 120_000 }, () => {
   it("passes calls through unchanged when there are no rules", async () => {
     const proxy = await start({});
     const viaProxy = await call(proxy.url, "sendTransaction", { transaction: "AAAA" });

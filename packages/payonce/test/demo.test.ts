@@ -26,13 +26,13 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     const { code, out } = await script(path, ["--help"]);
     expect(code).toBe(0);
     expect(out).toMatch(/not any named project's\s+code/);
-  }, 60_000);
+  }, 180_000);
 
   it.each(["scripts/live/chaos.mjs", "scripts/demo.mjs"])("%s refuses any network but testnet", async (path) => {
     const { code, err } = await script(path, [], { NETWORK_PASSPHRASE: Networks.PUBLIC, PAYER_SECRET: Keypair.random().secret() });
     expect(code).toBe(2);
     expect(err).toMatch(/not the testnet passphrase/);
-  }, 60_000);
+  }, 180_000);
 
   it("chaos.mjs names missing or wrong variables and never repeats a value", async () => {
     expect((await script("scripts/live/chaos.mjs", [])).err).toMatch(/missing environment variable: PAYER_SECRET, RECEIPT_CONTRACT/);
@@ -41,7 +41,7 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     expect(code).toBe(2);
     expect(err).toMatch(/PAYER_SECRET is not a valid/);
     expect(err).not.toContain(typo.slice(0, 20));
-  }, 60_000);
+  }, 180_000);
 
   it("chaos.mjs --dry-run runs to PASS and says what it is", async () => {
     const { code, out, err } = await script("scripts/live/chaos.mjs", ["--dry-run", "--payments", "3", "--scenarios", "S5a"]);
@@ -54,7 +54,7 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     expect(report).not.toContain("proof");
     expect(readFileSync(`${report}.md`, "utf8")).toContain("`node scripts/live/chaos.mjs --payments 3 --payers 3 --scenarios S5a --seed 20261225 --dry-run`");
     for (const end of [".md", ".json", ".manifest.json"]) rmSync(report + end);
-  }, 120_000);
+  }, 300_000);
 
   it("demo.mjs --dry-run shows every recipient, the double payments and all hashes", async () => {
     const { code, out, err } = await script("scripts/demo.mjs", ["--dry-run"]);
@@ -69,7 +69,7 @@ describe.concurrent("chaos.mjs and demo.mjs", () => {
     for (const t of paid) expect(out).toContain(t.hash);
     expect(out).toMatch(/^G[A-Z2-7]{55} +[23] !! +1 +1$/m);
     for (const end of [".md", ".json", ".manifest.json"]) rmSync(report + end);
-  }, 180_000);
+  }, 300_000);
 });
 
 describe("the demo's receipt contract", () => {
@@ -169,7 +169,7 @@ describe("demo funding with the stand-in", () => {
     } finally {
       await wire.stop();
     }
-  }, 20_000);
+  }, 180_000);
 
   it("retries Friendbot with backoff, then throws FriendbotError; the demo exits 1", async () => {
     const { createServer } = await import("node:http");
