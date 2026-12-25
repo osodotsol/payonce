@@ -9,7 +9,7 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 | --- | --- | --- | --- |
 | D1 | Name PayOnce; tagline “Retry anything. Pay once.” | Decided 23 Dec | — |
 | D2 | Build a TypeScript library and a Soroban receipt contract, not a hosted service | Decided 23 Dec | — |
-| D3 | Networks: build and demo on testnet; one small mainnet proof run in M5 (receipt contract on mainnet plus a few payments between Samuel’s own accounts; about 15–20 XLM; spending cap in code; each mainnet step only with Samuel’s approval) | Decided 24 Dec | Testnet cost measurements in `evidence/testnet-costs.md` feed the budget |
+| D3 | Networks: build, demo and prove on testnet, which is the primary proof. A small mainnet run is **optional**: only if everything else is done by 28 Dec, 12:00 (receipt contract on mainnet plus a few payments between Samuel’s own accounts; about 15–20 XLM; spending cap in code; each mainnet step only with Samuel’s approval) | Decided 24 Dec; **updated 25 Dec (Samuel):** optional. The official rules (9 Dec) accept testnet or mainnet and give no points for mainnet | Testnet cost measurements in `evidence/testnet-costs.md` feed the budget |
 | D4 | Judge expiry by ledger bounds (the ledger number), not the local clock | **Confirmed on testnet** 24 Dec (classic payment) | `evidence/spike-ledgerbounds.md`: maxLedger 6412915, submitted at ledger 6412916 → ERROR `tx_too_late` / `txTooLate`, lookup NOT_FOUND, payee balance unchanged |
 | D5 | Default store: Node’s built-in `node:sqlite`; a store interface for others | Proposed; **confirmed by the M0 spike** | `evidence/spike-sqlite.md`: 4 processes racing one key, exactly 1 winner, losers `ERR_SQLITE_ERROR` (UNIQUE constraint) |
 | D6 | Publish to npm at the final stage | Approved 24 Dec, for 28 Dec | — |
@@ -321,6 +321,16 @@ and the contract are as they were.
   that lists stored payments.
 - F-54: the `KeyConflict` message names the payment ID first, and still gives the hash.
 - F-55: left as it is.
+
+- **F-58 — The `onItem` comment promised too much (comment only, fixed).** It said that a callback "can never disturb a
+  payment". An error in it cannot, but a callback that blocks stalls every payment in its process. If that outlasts the
+  lock, another worker may take the payment over. The lock is checked again before every state change, so the stalled
+  worker then changes nothing. No test covers a callback that outlasts the lock.
+
+**Console kill run on testnet (25 Dec, PASS).** All six rules held. The kill landed between payments: 5 `CONFIRMED`, 15
+`INTENT_SAVED`, none `SENT`. So this run says nothing about a kill with a payment in flight; S4 and `crash-recovery` do.
+`verify` now counts this run again, from its transactions and from Horizon. `check-repo --history` looks for secret keys
+and `.env` files in everything ever committed, for the first push.
 
 ## D10 — Add-ons: feasibility and decision
 

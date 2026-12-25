@@ -90,7 +90,7 @@ Your report is written to `demo-reports/`, a folder that git ignores. Our own re
 npm run verify
 ```
 
-It checks three things and prints a line for each check:
+It checks four things and prints a line for each check:
 
 1. **Files.** Every file in `evidence/` still has the checksum in
    [evidence/SHA256SUMS](evidence/SHA256SUMS).
@@ -98,6 +98,8 @@ It checks three things and prints a line for each check:
    transactions they list.
 3. **Ledger.** Every transaction in those reports and in the live reports is read from Horizon, Stellar's
    public server, and compared: same result, same ledger number.
+4. **Console kill run.** Its counts are made again from its transactions, and then once more from what Horizon lists
+   for each of the 20 recipients and for the payer.
 
 **You should see** lines that start with `ok`, and at the end:
 
@@ -112,6 +114,25 @@ If anything differs, that line starts with `FAIL`, says what differs, and the la
 Checksums alone prove little, since whoever changes a file can also change its checksum. The ledger check is
 the stronger one, because it reads a public server that we do not control. Two limits: testnet is reset from time to time, and after a reset the old
 transactions are gone and this step fails for that reason. And if Horizon does not answer, the step fails and says so.
+
+### The console kill run
+
+On 25 Dec our [payout console](apps/console/README.md) paid a list of 20 people on testnet in classic mode. Its process
+was killed after the fifth payment, and a new process finished the list by itself. Horizon shows each of the 20 paid
+exactly once, also after the same list was paid again ([report](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json),
+[pass rules, written before the run](evidence/PROTOCOL-console.txt)).
+
+What it does not show: the kill landed between payments. At that moment 5 were `CONFIRMED`, 15 were `INTENT_SAVED` and
+none was `SENT`. Kills with a payment in flight are covered by the
+[crash recovery run](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), which kills a process at five named
+points, and by S4 in the [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md).
+
+**You should see,** in the output of `npm run verify`:
+
+```text
+ok    counts live/console-kill-….json: 20 payments, 20 once, 0 more than once, 0 missing; 5 landed before the restart
+ok    recount, live/console-kill-….json: Horizon lists the same payments for each of the 20 recipients, …
+```
 
 ## 5. Read a report and follow a link
 

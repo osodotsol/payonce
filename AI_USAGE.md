@@ -1,6 +1,6 @@
 # How AI was used
 
-Disclosure wording: TODO(M5): match DoraHacks rules.
+The hackathon rules (9 Dec 2026) do not ask for this. We disclose it voluntarily.
 
 ## In the build
 

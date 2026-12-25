@@ -91,6 +91,7 @@ Other results, each from one file:
 | 9 of 40 | Payments that the naive sender made more than once in the first, small chaos run | [chaos run, 24 Dec](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
 | 0 of 60 | Payments that PayOnce made more than once in that same run. None was missing | [chaos run, 24 Dec](evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
 | 10 of 10 | Payments made exactly once although the process was killed in the middle | [crash recovery](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
+| 20 of 20 | Payments made exactly once although the [payout console](apps/console/README.md) was killed and started again (classic mode). The kill landed between payments: 5 were `CONFIRMED`, 15 `INTENT_SAVED` and none `SENT`. Kills with a payment in flight are covered by crash recovery, one row up, and by S4 in the chaos run | [console kill](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | 10 of 10 | Payments made exactly once through lost replies, 503 errors and false replies | [proxy faults](evidence/live/proxy-faults-2026-12-24T12-56-12-060Z.json) |
 | 9,296 stroops | What a duplicate cost when the contract blocked it. It moved no money | [race](evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) |
 | 45,269 and 100 stroops | Network fee of one payment in receipt mode and in classic mode | [costs](evidence/COSTS.md) |
@@ -183,6 +184,8 @@ otherwise shows a recorded run. All other results come from `evidence/` when the
 `payonce/agent` is a small layer for tool calls of AI agents: a repeated call pays once, with a cap for each run and an
 approval. It has not run on testnet.
 
+**Agent wallet with real limits:** [`payonce/agent`](packages/payonce/src/agent.ts) is our extension in that direction, tested offline only.
+
 ### Command line
 
 Not on npm yet. After `npm run build`, run it as `node packages/payonce/dist/cli.js`:
@@ -245,8 +248,9 @@ same override to your own `package.json`.
 
 ## Built during the hackathon
 
-From the git log. Everything in this repo was committed from 24 Dec 2026 on; the feasibility spike was run the day
-before. `TODO(M5)`: check these dates against the official hackathon window.
+The submission window is 14 to 29 Dec 2026, and all of the work falls inside it. The first work was the feasibility
+spike on 23 Dec, dated by its [record](evidence/spike-2026-12-23.md) and its transactions on testnet. The first commit
+is from 24 Dec, and the dates from then on come from the git log.
 
 | Date | What was built |
 | --- | --- |
@@ -254,9 +258,10 @@ before. `TODO(M5)`: check these dates against the official hackathon window.
 | 24 Dec, morning | The repo, the contract with tests, then the core library: stores, state machine, API, fuzz |
 | 24 Dec, midday | New contract that records the token; first live payments; fault proxy; crash, race and expiry scripts; command line tool |
 | 24 Dec, afternoon | Naive sender, chaos run, ledger audit, demo, evidence index, first chaos run on testnet |
-| 25 Dec | Stricter `verify`, the site (landing, docs, evidence Explorer) and the payout console |
+| 25 Dec | Stricter `verify`, the site (landing, docs, evidence Explorer), the payout console and its kill run on testnet, the Lab, `payonce/agent` |
 
-Not done yet: a live run of the Lab on testnet (built, tested on a pretend ledger only), the mainnet proof run, the npm package and the deploy (M5). See
+Not done yet: a live run of the Lab on testnet (built, tested on a pretend ledger only), the npm package and the deploy
+(M5). Testnet is where our proof is. Nothing has run on mainnet; a small run there is optional. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Engineering decisions and hard problems

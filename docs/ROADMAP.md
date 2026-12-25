@@ -85,16 +85,22 @@ example; all run with one command.
 - [ ] M4b, begun 25 Dec
   - [x] Additive library changes: `onItem` in `payBatch()`, more in `status()`, clearer `KeyConflict` (F-52 to F-54)
   - [x] Console kill script, tested offline; pass rules fixed first in `evidence/PROTOCOL-console.txt`
-  - [ ] Console kill run on testnet (Samuel): `node scripts/live/console-kill.mjs`
+  - [x] Console kill run on testnet (Samuel, 25 Dec): PASS, 20 of 20 paid once. The kill landed between payments (5 `CONFIRMED`, 15 `INTENT_SAVED`, none `SENT`); `evidence/live/console-kill-2026-12-25T13-06-56-544Z.json`
   - [x] Lab server side: caps, lock, network refusal, recorded run when blocked; tested on a pretend testnet
   - [x] Lab page and live lookup in the Explorer, looked at in a browser at 1280 and 390 px
-  - [ ] Lab live on testnet (Samuel): needs two funded testnet keys and an Upstash database, see `apps/site/README.md`
+  - [ ] Lab live on testnet (Samuel): needs two funded testnet keys and an Upstash database, see `docs/DEPLOY.md`
 - [x] Stretch (D10): agent-safe payments, `payonce/agent`, a separate entry point on the public API. Tested offline only
 
 ## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)
 
-Done when: Mainnet proof run (capped, with approval); npm publish and Vercel deploy
-(approved); README, AGENTS.md, contract IDs and hashes; DoraHacks submission.
+Done when: npm publish and Vercel deploy (approved); README, AGENTS.md, contract IDs and
+hashes; DoraHacks submission. Testnet is the primary proof.
+
+- [x] Deploy steps written down, build commands tried on a clean clone (`docs/DEPLOY.md`)
+- [ ] First push, Vercel deploy, one recorded run of the deployed Lab (Samuel)
+- [ ] npm publish (Samuel)
+- [ ] Every open `TODO(M5)` closed: `npm run check-repo:final`
+- [ ] Optional: a small mainnet run (capped, with approval), only if everything else is done by 28 Dec, 12:00 (D3)
 
 ## Cut list (in order, if time runs short)
 
