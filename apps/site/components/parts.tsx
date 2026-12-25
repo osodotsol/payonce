@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+import { txUrl } from "@/lib/site";
+import type { Transaction, scenarioRows } from "@/lib/evidence";
+import { SENDER_NAMES } from "@/lib/evidence";
+import { number } from "@/lib/site";
+
+export const TxLink = ({ hash, short = true }: { hash: string; short?: boolean }) => (
+  <a className="mono" href={txUrl(hash)} aria-label={`Transaction ${hash} on stellar.expert`}>{short ? `${hash.slice(0, 8)}…` : hash}</a>
+);
+
+export const Code = ({ children, label }: { children: string; label: string }) => (
+  <pre tabIndex={0} aria-label={label}><code>{children}</code></pre>
+);
+
+/** A wide table scrolls inside its own box, and the keyboard can reach it. */
+export const Scroll = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="scroll" role="region" aria-label={label} tabIndex={0}>{children}</div>
+);
+
+export function ScenarioTable({ rows, caption }: { rows: ReturnType<typeof scenarioRows>; caption: string }) {
+  return (
+    <Scroll label={caption}>
+      <table>
+        <caption>{caption}</caption>
+        <thead><tr><th scope="col">Sender</th><th scope="col">Payments</th><th scope="col">Paid once</th><th scope="col">Paid more than once</th><th scope="col">Extra payments</th><th scope="col">Missing</th><th scope="col">Failed transactions</th><th scope="col">Seconds</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.sender}>
+              <th scope="row">{SENDER_NAMES[r.sender]}{r.sender !== "naive" && !r.protected && <span className="tag">not protected here</span>}</th>
+              <td>{number(r.payments)}</td><td>{number(r.once)}</td>
+              <td className={r.more ? "wrong" : "right"}>{number(r.more)}</td>
+              <td>{number(r.extra)}</td><td className={r.missing ? "wrong" : ""}>{number(r.missing)}</td><td>{number(r.failed)}</td><td>{number(r.seconds)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
+
+export const PaidCell = ({ txs }: { txs: Transaction[] | undefined }) => (
+  <td className={txs && txs.length !== 1 ? "wrong" : ""}>
+    {txs ? <><strong>{txs.length}×</strong> {txs.map((t) => <span key={t.hash} className="tx"><TxLink hash={t.hash} /></span>)}</> : "not run"}
+  </td>
+);

@@ -1,0 +1,85 @@
+:root { --ink: #14213a; --quiet: #53607a; --line: #d3dae5; --paper: #fff; --shade: #f1f4f8; --link: #1f4fa3; --good: #0b6b52; --bad: #a81543; --focus: #e08a00; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+.top, main, footer { max-width: 70rem; margin: 0 auto; padding: 0 1.25rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; padding-bottom: 1rem; }
+.name { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+nav[aria-label="Main"] { display: flex; gap: 1.5rem; }
+nav a { padding: .4rem 0; }
+a { color: var(--link); text-underline-offset: .15em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: -99rem; background: #fff; padding: .5rem 1rem; z-index: 1; }
+.skip:focus { left: .5rem; top: .5rem; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 1.2rem + 2.4vw, 2.6rem); margin: 1rem 0; }
+h2 { font-size: clamp(1.35rem, 1.1rem + 1vw, 1.7rem); margin: 0 0 .75rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .5rem; }
+p, li, dd { max-width: 68ch; }
+section { margin: 3.5rem 0; }
+.lead { font-size: 1.2rem; color: var(--quiet); max-width: 60ch; }
+code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; }
+.hero { margin: 3rem 0 3.5rem; }
+.hero h1 { font-size: clamp(2.8rem, 1.6rem + 6.5vw, 5.5rem); line-height: 1; letter-spacing: -0.045em; margin: 0 0 1.25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.button { display: inline-block; padding: .65rem 1.1rem; border: 1px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--shade); }
+.primary { background: var(--ink); color: #fff; }
+.primary:hover { background: #263a63; }
+.grids { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem; }
+figure { margin: 0; }
+.people { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
+.people span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 2px; font: 600 clamp(.55rem, 1.1vw, .75rem) ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.people .one { background: #dcebe6; color: var(--good); }
+.people .many { background: var(--bad); color: #fff; }
+figcaption { margin-top: .75rem; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 2rem; margin-top: 2rem; }
+.pair > div { min-width: 0; }
+pre { background: var(--shade); border: 1px solid var(--line); border-radius: 4px; padding: 1rem; overflow-x: auto; font-size: .875rem; line-height: 1.55; margin: .5rem 0 1rem; }
+pre code { font-size: inherit; }
+.scroll { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .97rem; }
+caption { text-align: left; color: var(--quiet); padding-bottom: .5rem; }
+th, td { text-align: left; vertical-align: top; padding: .6rem 1.25rem .6rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+thead th { color: var(--quiet); font-weight: 600; font-size: .9rem; }
+tbody th { font-weight: 600; min-width: 9rem; }
+.wrong { color: var(--bad); font-weight: 700; }
+.right { color: var(--good); font-weight: 700; }
+.tag { display: block; color: var(--bad); font-weight: 400; font-size: .88rem; }
+.tx { display: inline-block; margin-right: .6rem; font-weight: 400; }
+.recipients tr:target { background: #fff3d6; }
+.plain { padding-left: 1.2rem; }
+.plain li { margin: .6rem 0; }
+.search { background: var(--shade); border: 1px solid var(--line); border-radius: 4px; padding: 1.25rem; }
+.search label { display: block; font-weight: 600; margin-bottom: .5rem; }
+.search input { flex: 1 1 16rem; min-width: 0; padding: .6rem .75rem; border: 1px solid #6b7890; border-radius: 4px; background: #fff; color: var(--ink); }
+.search ul { padding-left: 1.2rem; }
+.search li { overflow-wrap: anywhere; margin: .5rem 0; }
+.about div { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.about dt { color: var(--quiet); }
+.about dd { margin: 0; overflow-wrap: anywhere; }
+.file { display: block; }
+.docs { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 3rem; }
+.toc ul { list-style: none; margin: 0; padding: 0; position: sticky; top: 1.5rem; }
+.toc li { margin: .4rem 0; }
+.docs ol { padding-left: 1.4rem; }
+.docs ol li { margin-bottom: 1.5rem; max-width: none; }
+.diagram { min-width: 44rem; width: 100%; font: 600 13px ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.diagram rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+.diagram text { text-anchor: middle; fill: var(--ink); }
+.diagram .good rect { stroke: var(--good); fill: #dcebe6; }
+.diagram .bad rect { stroke: var(--bad); fill: #f9e6ec; }
+.diagram .lines path { fill: none; stroke: var(--quiet); stroke-width: 1.5; marker-end: url(#tip); }
+.diagram marker path { fill: var(--quiet); }
+.diagram .notes text { font: 400 13px "Segoe UI", system-ui, sans-serif; fill: var(--quiet); }
+.diagram .notes text[text-anchor="start"] { text-anchor: start; }
+.diagram .notes text[text-anchor="end"] { text-anchor: end; }
+footer { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 1rem; padding-bottom: 2rem; color: var(--quiet); }
+@media (max-width: 48rem) {
+  .docs { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .toc ul { position: static; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding-top: 1rem; }
+  .about div { grid-template-columns: 1fr; gap: 0; }
+  section { margin: 2.5rem 0; }
+}
+@media (max-width: 36rem) { .people { grid-template-columns: repeat(10, 1fr); } .people span { font-size: .8rem; } }
