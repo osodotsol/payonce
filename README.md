@@ -2,9 +2,9 @@
 
 [![CI: workflow in the repo](https://img.shields.io/badge/CI-workflow%20in%20the%20repo-blue)](.github/workflows/ci.yml)
 [![Tests: vitest and cargo](https://img.shields.io/badge/tests-vitest%20%2B%20cargo-blue)](JUDGES.md#2-run-the-tests)
-![Licence: to be chosen](https://img.shields.io/badge/licence-to%20be%20chosen-lightgrey)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-<!-- TODO(M5): live CI badge once the repo has a remote; licence badge once a licence is chosen -->
+<!-- TODO(M5): live CI badge once the repo has a remote -->
 
 **Retry anything. Pay once.** PayOnce is a TypeScript library with a small Soroban contract. It makes each payment
 your Stellar app sends land once, through timeouts, crashes and restarts, and with two servers retrying at the same
@@ -258,4 +258,4 @@ The network fee of every transaction in our reports, as Horizon gives it, and th
 
 ## Licence
 
-`TODO(M5)`: no licence file yet; the owner has to choose one.
+[MIT](LICENSE).
