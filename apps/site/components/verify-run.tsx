@@ -39,7 +39,7 @@ export function VerifyRun({ folder, children }: { folder: string; children?: Rea
 
   return (
     <div>
-      <div className="actions"><button type="button" className="button primary" onClick={run} disabled={busy}>{busy ? "Checking…" : "Re-check every run now"}</button>{children}</div>
+      <div className="actions"><button type="button" className="button primary" onClick={run} disabled={busy}>{busy ? "Checking…" : "Re-check the full run now"}</button>{children}</div>
       {busy && progress && (
         <div>
           <p className="small" style={{ margin: "1rem 0 0" }}>{progress.doing}{progress.total > 0 && `: ${progress.done.toLocaleString("en-US")} of ${progress.total.toLocaleString("en-US")} found`}</p>

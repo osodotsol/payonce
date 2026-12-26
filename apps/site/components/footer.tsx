@@ -2,8 +2,8 @@ import { Columns, ColumnsKey } from "@/components/marks";
 import { recipientRows } from "@/lib/evidence";
 import { REPO, contractUrl, dayOf, latest, runUrl } from "@/lib/site";
 
-const race = latest.data.scenarios.find((s) => s.id === "S5b")!;
-const people = recipientRows(race);
+const lost = latest.data.scenarios.find((s) => s.id === "S1")!;
+const people = recipientRows(lost);
 
 export function Footer() {
   return (
@@ -16,11 +16,11 @@ export function Footer() {
         </nav>
         <figure className="bars">
           <figcaption className="small">
-            Two servers paid the same {people.length} people on {dayOf(latest.data.startedAt)}, once with a naive sender, once with PayOnce in receipt mode. One bar is one person. <ColumnsKey /> <a href={runUrl(latest.id, "S5b")}>Every transaction</a>
+            Scenario S1, {dayOf(latest.data.startedAt)}: {lost.title}. The same {people.length} people, paid by a naive sender (top) and by PayOnce in receipt mode (bottom). One bar is one person. <ColumnsKey /> <a href={runUrl(latest.id, "S1")}>Every transaction</a>
           </figcaption>
           {(["naive", "receipt"] as const).map((sender) => {
             const times = people.map((p) => p.paid[sender]?.length ?? 0);
-            return <Columns key={sender} who={sender === "naive" ? "Naive sender" : "PayOnce, receipt mode"} times={times} tallest={Math.max(...times)} step={sender === "naive" ? 58 : 40} />;
+            return <Columns key={sender} who={sender === "naive" ? "Naive sender" : "PayOnce, receipt mode"} times={times} tallest={Math.max(...times)} step={sender === "naive" ? 44 : 40} />;
           })}
         </figure>
       </div>

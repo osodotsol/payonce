@@ -1,4 +1,4 @@
-// "Re-check every run now": the newest full chaos report, checked in the visitor's browser. It counts every sender's
+// "Re-check the full run now": the newest full chaos report, checked in the visitor's browser. It counts every sender's
 // payments again and compares every recorded transaction with Horizon, as `npm run verify` does in the repo.
 // It only reads. A check that cannot be made counts as failed, because nothing was shown to be right.
 

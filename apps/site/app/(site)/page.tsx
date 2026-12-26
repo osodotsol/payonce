@@ -40,7 +40,7 @@ export default function Home() {
           <p className="tag">BUILT ON <b>Stellar</b></p>
           <p className="uses">For payout apps · For AI agents · Check any account</p>
           <h1 id="hero">Retries happen.<br />Double payments shouldn&rsquo;t.</h1>
-          <p className="lead">PayOnce makes every Stellar payment land exactly once: no double payments, no missing payments, even when replies get lost, apps crash or two servers retry at the same time.</p>
+          <p className="lead">PayOnce makes every Stellar payment land exactly once: no double payments, no missing payments, even when replies get lost, apps crash or, in receipt mode, two servers retry at the same time.</p>
           <div className="actions"><a className="button primary" href="/app/live/">Watch it live</a><a className="button" href="#check">Check your account</a></div>
           <p className="proofline"><a href={run}>{number(payonce.more)} paid twice in {number(payonce.payments)} testnet payments · {number(payonce.missing)} missing · every transaction checkable on Stellar</a></p>
           <p className="small">Full run of {dayOf(latest.data.startedAt)}. Not counted: classic mode with two separate stores, see <a href="#limits">Limits</a>.</p>
@@ -84,7 +84,7 @@ export default function Home() {
           <ol className="failures fade">
             {FAILURES.map(([cause, effect, why], i) => <li key={cause}><span className="no" aria-hidden="true">0{i + 1}</span><h3>{cause} <span className="arrow">→</span> {effect}</h3><p>{why}</p></li>)}
           </ol>
-          <h3>Who has this bug</h3>
+          <h3>Stellar teams dealing with this problem</h3>
           <ul className="chips">{entries.map((e) => <li key={e.url}><a href={e.url} title={e.about}>{e.project} <span className="quiet">{e.label.replace("issue ", "")}</span></a></li>)}</ul>
           <p className="small">Public issues and pull requests about unsafe retries, unclear replies or double counting, found on {found}. Some are fixes or requests, and some may be closed by now. None of these projects endorses PayOnce.</p>
         </div>
@@ -160,7 +160,7 @@ export default function Home() {
             <h2>Judges: start here (3 minutes)</h2>
             <ol className="steps">
               <li><a href="/app/live/">Watch it live</a></li>
-              <li><a href="/app/verify/">Re-check every run now</a></li>
+              <li><a href="/app/verify/">Re-check the full run now</a></li>
               <li><a href="/app/runs/">Open the evidence</a></li>
             </ol>
             <p style={{ marginTop: "1.5rem" }}>Or in the repo, with Node 24:</p>
