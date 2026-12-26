@@ -1,0 +1,62 @@
+date (UTC): 2026-12-26T15:18:24.124Z
+command: npm run test
+exit code: 1
+seconds: 122
+commit: 13d31ec51d39655b604203554cebf1c53cb44730
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 test
+> npm run test -w payonce
+
+
+> payonce@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ❯ test/cli.test.ts (46 tests | 1 failed) 25351ms
+   ❯ payonce status and resume (5)
+     × resume finishes an open payment once, and status shows it without a secret key 8142ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/cli.test.ts > payonce status and resume > resume finishes an open payment once, and status shows it without a secret key
+AssertionError: expected { code: 1, …(1) } to match object { code: +0, out: StringMatching{…} }
+
+- Expected
++ Received
+
+  {
+-   "code": 0,
+-   "out": StringMatching /nothing to resume/,
++   "code": 1,
++   "out": "payonce: fetch failed",
+  }
+
+ ❯ test/cli.test.ts:153:43
+    151|     const [landed] = fake.history();
+    152|     expect((await cli(["status", "order-1"])).out).toContain(`explorer…
+    153|     expect(await cli(["resume"], secret)).toMatchObject({ code: 0, out…
+       |                                           ^
+    154|     expect(fake.history()).toHaveLength(1);
+    155|   }, 60_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 29 passed (30)
+      Tests  1 failed | 763 passed (764)
+   Start at  16:18:27
+   Duration  117.99s (tests 88%, import 9%, transform 1%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path c:\Users\USER\payonce\packages\payonce
+npm error workspace payonce@0.0.0
+npm error location c:\Users\USER\payonce\packages\payonce
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c vitest run
