@@ -14,7 +14,7 @@ Written 25 Dec 2026. Vercel's and Upstash's limits are from their own pages on t
 - [ ] 5. Vercel project set up, Node.js version set to 24.x
 - [ ] 6. Environment variables set, for Production only
 - [ ] 7. Deployed; the pages open in a private window
-- [ ] 8. One recorded run of the Lab (`node scripts/live/lab-hosted.mjs`)
+- [x] 8. One recorded run of the Lab (`node scripts/live/lab-hosted.mjs`)
 - [ ] 9. Live URL (done, 26 Dec) and repo URL put into the README and the landing page
 
 ## 1. Secret check before the first push
@@ -244,7 +244,7 @@ Keep the whole file, whatever the result. `demo-reports/` is ignored by git. Wri
 A failed run is recorded too, and a second run does not replace it. After that, press the button on `/lab/` once to see
 the page itself work. That is a second run, and three an hour are allowed for each visitor.
 
-Until such a run is in `evidence/`, the README must go on saying that no hosted run is recorded there.
+The recorded run is `evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json` (26 Dec, PASS).
 
 ## Going back
 

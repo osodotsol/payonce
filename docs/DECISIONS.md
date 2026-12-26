@@ -435,6 +435,15 @@ Decided by Samuel on 26 Dec 2026.
 - **F-60: `npm install` crashes in an older `node_modules` (npm 11.21.3, "edgesOut").** Seen on 26 Dec in this folder after
   the new package was added. The lockfile is sound: `npm ci` in a fresh clone works, and so do `site:build` and `build:mcp`
   there. Nothing in the repo was changed for it; `npm ci` makes a clean `node_modules`.
+- **F-61: the hosted Lab pays the same accounts in every run.** The first version of the new check in `verify` counted all
+  payments between them and failed, because Horizon also lists the run of 13:54 UTC. The recount now looks only at the
+  time between the start and the end of the recorded run.
+- **Live results, 26 Dec (Samuel ran the scripts):** the account check, the MCP server and one hosted Lab run each ended in
+  PASS (`evidence/live/`). Both add-ons are now labelled "tested live on testnet" (D12). `verify` counts all three again.
+- **npm:** the name `payonce` was free on 26 Dec (Samuel's check). `payonce-mcp` belongs to another project, so that package stays private.
+- **Site design, 26 Dec:** black for what was owed, red only for what was paid again or never paid, blue for links. Two fonts, Besley and
+  Public Sans, are files in `apps/site/fonts/` (SIL Open Font License), so a build needs no font server. A drawing shows
+  one column for each recipient, from the same rows as the tables.
 
 ## M2a deviations from PLAN
 

@@ -40,8 +40,10 @@ Read the row for this milestone in PLAN and check each clause against evidence:
 - M2: classic and receipt modes on testnet; crash recovery; fault proxy; CLI.
 - M3: chaos scenarios + naive baseline; ledger audit; first proof report; D10 decision.
 - M4: site (landing, docs, Lab, Explorer) and payout console; one command.
-- M5: mainnet proof run (capped, with Samuel’s approval); npm publish and Vercel deploy
-  (approved); README, AGENTS.md, contract IDs and hashes; DoraHacks submission.
+- M5: npm publish and Vercel deploy (approved); README, AGENTS.md, contract IDs and hashes;
+  DoraHacks submission. Testnet is the primary proof. A small mainnet run is optional: only if
+  everything else is done by 28 Dec, 12:00, capped, with Samuel’s approval (D3). Without it M5 can
+  still pass, and no text may suggest that anything ran on mainnet.
 
 Every proof claim must point to a file in `evidence/` with hashes. No invented numbers.
 

@@ -3,8 +3,9 @@
 Tools for an AI agent that pays on Stellar **testnet**: if a tool call is repeated, it pays once. A thin layer on
 [`payonce/agent`](../payonce/src/agent.ts), with the official MCP TypeScript SDK.
 
-**Status: experimental.** Tested offline. It has no recorded live testnet run yet; the pass rules for that run are in
-[evidence/PROTOCOL-mcp.txt](../../evidence/PROTOCOL-mcp.txt).
+**Status: tested live on testnet**, 26 Dec 2026: the same tool call was sent three times, once after a restart, and the
+ledger shows one payment ([record](../../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json),
+[pass rules](../../evidence/PROTOCOL-mcp.txt)). That is one run with one payment.
 
 **Not on npm.** The npm package called `payonce-mcp` belongs to another project. Do not install it for this.
 

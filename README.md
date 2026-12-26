@@ -14,7 +14,7 @@ time.
 
 **23 Dec 2026, Stellar testnet.** We sent a payment and it landed. We then sent the same signed transaction again,
 as an app does when it never got an answer. The last two replies were `TRY_AGAIN_LATER`, which reads like "not sent
-yet". An app that believes that builds a new transaction and pays the person twice.
+yet". If an app believes that reply, it builds a new transaction and pays the person twice.
 [Record](evidence/spike-2026-12-23.md) ·
 [transaction `87869726…`](https://stellar.expert/explorer/testnet/tx/87869726bffa90553620814977e5701f36035bfdcf22c046df039ec3f38f6ae8)
 
@@ -94,6 +94,9 @@ Other results, each from one file:
 | 20 of 20 | Payments made exactly once although the [payout console](apps/console/README.md) was killed and started again (classic mode). The kill landed between payments: 5 were `CONFIRMED`, 15 `INTENT_SAVED` and none `SENT`. Kills with a payment in flight are covered by crash recovery, one row up, and by S4 in the chaos run | [console kill](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | 10 of 10 | Payments made exactly once through lost replies, 503 errors and false replies | [proxy faults](evidence/live/proxy-faults-2026-12-24T12-56-12-060Z.json) |
 | 9,296 stroops | What a duplicate cost when the contract blocked it. It moved no money | [race](evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) |
+| 5 of 5 | People whom PayOnce paid exactly once in a recorded run of the [hosted Lab](https://payonce-lemon.vercel.app/lab/), with about half of the replies thrown away. The naive sender paid 1 of 5 more than once | [hosted Lab](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| 1 payment | What a payment tool call from an MCP client made on testnet, although it was sent three times, once after a restart of the server | [MCP server](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
+| 234 of 234 | Repeats of the naive sender that the account check found from public history alone. It lists them as *possible duplicates* | [account check](evidence/live/check-account-2026-12-26T14-48-08-886Z.json) |
 | 45,269 and 100 stroops | Network fee of one payment in receipt mode and in classic mode | [costs](evidence/COSTS.md) |
 
 All files, with the command that made each: [evidence/README.md](evidence/README.md). The pass rules were written
@@ -187,12 +190,13 @@ the naive sender may pay nobody twice on some runs, because that depends on timi
 ### Add-ons
 
 Added on 26 Dec ([scope change](docs/PLAN.md#addendum-26-dec-2026-scope-change)). They change nothing in the engine, the
-stores or the contract. **Experimental** means: tested offline, no live testnet PASS in `evidence/live/` yet.
+stores or the contract. Both are **tested live on testnet**; each row links the recorded run and the pass rules that were
+written before it. `npm run verify` counts both runs again.
 
 | Add-on | What it does | Evidence |
 | --- | --- | --- |
-| **Check your account:** `payonce check-account <G...>`, [`payonce/check-account`](packages/payonce/src/check-account.ts), and a [page in the Explorer](https://payonce-lemon.vercel.app/explorer/check/) | Lists *possible duplicates* among an account's past payments, strong or weak, with the reason and every hash. Reads Horizon only, on testnet or mainnet; needs no key. It cannot know what was intended: a monthly salary looks the same | **Experimental.** [Pass rules](evidence/PROTOCOL-audit-account.txt) |
-| **MCP server for AI agents:** [packages/payonce-mcp](packages/payonce-mcp/README.md) on [`payonce/agent`](packages/payonce/src/agent.ts) | A repeated tool call pays once, with a cap for each run and an approval. Testnet only. A model that decides to pay again under a new ID makes a new payment; the cap and the approval are for that | **Experimental.** [Pass rules](evidence/PROTOCOL-mcp.txt) |
+| **Check your account:** `payonce check-account <G...>`, [`payonce/check-account`](packages/payonce/src/check-account.ts), and a [page in the Explorer](https://payonce-lemon.vercel.app/explorer/check/) | Lists *possible duplicates* among an account's past payments, strong or weak, with the reason and every hash. Reads Horizon only, on testnet or mainnet; needs no key. It cannot know what was intended: a monthly salary looks the same | **Tested live on testnet:** [PASS, 26 Dec](evidence/live/check-account-2026-12-26T14-48-08-886Z.json). [Pass rules](evidence/PROTOCOL-audit-account.txt) |
+| **MCP server for AI agents:** [packages/payonce-mcp](packages/payonce-mcp/README.md) on [`payonce/agent`](packages/payonce/src/agent.ts) | A repeated tool call pays once, with a cap for each run and an approval. Testnet only. A model that decides to pay again under a new ID makes a new payment; the cap and the approval are for that | **Tested live on testnet:** [PASS, 26 Dec](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json), one payment. [Pass rules](evidence/PROTOCOL-mcp.txt) |
 
 ### Command line
 
@@ -204,7 +208,7 @@ payonce status <key>                       show one payment; needs no secret key
 payonce resume                             finish every open payment
 payonce deploy-receipt --network testnet   put the receipt contract on testnet
 payonce audit --manifest <file>            count on Horizon how often each payment landed
-payonce check-account <G...>               list possible duplicates among an account's payments (experimental)
+payonce check-account <G...>               list possible duplicates among an account's payments
 payonce chaos --quick                      the chaos run, on throwaway testnet accounts
 ```
 
@@ -268,10 +272,9 @@ is from 24 Dec, and the dates from then on come from the git log.
 | 24 Dec, midday | New contract that records the token; first live payments; fault proxy; crash, race and expiry scripts; command line tool |
 | 24 Dec, afternoon | Naive sender, chaos run, ledger audit, demo, evidence index, first chaos run on testnet |
 | 25 Dec | Stricter `verify`, the site (landing, docs, evidence Explorer), the payout console and its kill run on testnet, the Lab, `payonce/agent` |
-| 26 Dec | The site and the Lab deployed; account check and MCP server for agents (both experimental) |
+| 26 Dec | The site and the Lab deployed; account check and MCP server for agents, both with a live run on testnet; one recorded run of the hosted Lab |
 
-Not done yet: a run of the hosted Lab recorded in `evidence/` (it runs live, but nothing here is counted from it), live
-runs of the two add-ons, and the npm package. Testnet is where our proof is. Nothing has run on mainnet; a small run there is optional. See
+Not done yet: the npm package. Testnet is where our proof is. Nothing has run on mainnet; a small run there is optional. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Engineering decisions and hard problems

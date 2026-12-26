@@ -90,7 +90,7 @@ Your report is written to `demo-reports/`, a folder that git ignores. Our own re
 npm run verify
 ```
 
-It checks four things and prints a line for each check:
+It checks five things and prints a line for each check:
 
 1. **Files.** Every file in `evidence/` still has the checksum in
    [evidence/SHA256SUMS](evidence/SHA256SUMS).
@@ -100,6 +100,9 @@ It checks four things and prints a line for each check:
    public server, and compared: same result, same ledger number.
 4. **Console kill run.** Its counts are made again from its transactions, and then once more from what Horizon lists
    for each of the 20 recipients and for the payer.
+5. **Hosted Lab, account check and MCP runs.** The Lab's counts are made again from its transactions and from Horizon. The
+   account check must list the same repeats as the chaos report. The MCP run must have one payment for its three equal
+   calls, on Horizon too.
 
 **You should see** lines that start with `ok`, and at the end:
 
@@ -139,8 +142,11 @@ ok    recount, live/console-kill-….json: Horizon lists the same payments for e
 [payonce-lemon.vercel.app](https://payonce-lemon.vercel.app) shows the same evidence, and its
 [Lab](https://payonce-lemon.vercel.app/lab/) pays on testnet when you press the button. **You should see** PayOnce with 5 of 5
 paid exactly once. The naive sender may show 0 paid twice on some runs, because that depends on timing; PayOnce must
-always show 0. If a limit is reached you see a recorded run, and the page says so. A run there is a demonstration: none
-of our figures comes from one.
+always show 0. If a limit is reached you see a recorded run, and the page says so.
+
+One run of it is recorded ([report](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json)): on 26 Dec PayOnce paid 5 of 5
+people exactly once, and the naive sender paid 1 of 5 more than once. Your own run is not recorded, and none of our other
+figures comes from the Lab.
 
 ## 5. Read a report and follow a link
 
@@ -158,12 +164,13 @@ The contract on testnet:
 Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/receipt-contract-token.md), and
 its source is one short file, [contracts/receipt/src/lib.rs](contracts/receipt/src/lib.rs).
 
-## Two add-ons, both experimental
+## Two add-ons, both tested live on testnet
 
-They were added on 26 Dec. Both are tested offline (`npm test`) and have no live testnet PASS in `evidence/live/` yet.
-Their pass rules were written first.
+They were added on 26 Dec. Their pass rules were written first, then each was run once on testnet, and both runs ended in
+PASS. `npm test` covers them offline, and `npm run verify` counts both runs again.
 
-**Check an account** ([pass rules](evidence/PROTOCOL-audit-account.txt)). It needs no key and only reads. Take any testnet
+**Check an account** ([live run](evidence/live/check-account-2026-12-26T14-48-08-886Z.json), [pass rules](evidence/PROTOCOL-audit-account.txt)).
+In the live run it read the naive payers of our full chaos run and found the same 234 repeats that the report counts. It needs no key and only reads. Take any testnet
 account, or the page [Check any testnet account](https://payonce-lemon.vercel.app/explorer/check/):
 
 ```powershell
@@ -175,8 +182,9 @@ node packages/payonce/dist/cli.js check-account G...
 the reason and every transaction hash. The tool does not call them mistakes, because the ledger does not show intent: a
 salary paid every month looks the same.
 
-**MCP server for AI agents** ([README](packages/payonce-mcp/README.md), [pass rules](evidence/PROTOCOL-mcp.txt)). A repeated
-tool call pays once. It cannot stop a model that decides to pay again under a new ID; the spending cap and the approval
+**MCP server for AI agents** ([README](packages/payonce-mcp/README.md), [live run](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json),
+[pass rules](evidence/PROTOCOL-mcp.txt)). A repeated tool call pays once: in the live run the same call was sent three
+times, and the ledger shows one payment. It cannot stop a model that decides to pay again under a new ID; the spending cap and the approval
 are for that.
 
 ## How to read the naive and PayOnce table
