@@ -1,9 +1,9 @@
 # Decisions
 
-`docs/PLAN.md` is canonical and is never edited. Deviations, confirmations and new
+`docs/PLAN.md` is canonical and is never edited (one appended addendum: D12). Deviations, confirmations and new
 findings are recorded here. Statuses copied from PLAN → "Status and decisions".
 
-## Decisions D1–D11
+## Decisions D1–D12
 
 | # | Decision | Status | Notes |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ findings are recorded here. Statuses copied from PLAN → "Status and decisions"
 | D9 | Build orchestration moves to a separate Claude chat (handoff prompt); the research chat stays for research | Decided 24 Dec | — |
 | D10 | Add-ons (wallet signer, no-trustline fallback, agent-safe payments) | **Decided 25 Dec (Samuel).** Agent-safe payments: yes, as a stretch item at the end of M4. Wallet signer: not for now. No-trustline fallback: no | Capped at about 2 hours and the first thing to be cut. Add-ons never touch the proven core |
 | D11 | Evidence-first documentation: proof lives in `evidence/`; every script and report writes a header (date UTC, command, what it proves); pass rules are fixed in `evidence/PROTOCOL-*.txt` before live runs; `evidence/README.md` and `evidence/COSTS.md` are generated from the files; `evidence/SHA256SUMS` is written by `npm run evidence:sums` (the chaos runner runs it at the end); the README stats block is filled by `npm run stats` from the latest chaos report; failed runs and any rerun are reported | Decided 24 Dec | Replaces `docs/proof/` (moved with `git mv`; history kept). `docs/PLAN.md` still says `docs/proof/`; not edited, deviation logged below |
+| D12 | Scope change: "check your account" and an MCP server, additive only, cutoff 27 Dec 12:00 WAT; commits without a co-author line; Node 24 on Vercel | Decided 26 Dec (Samuel) | See "D12" below and the addendum in `docs/PLAN.md` |
 
 ## M0 findings
 
@@ -385,6 +386,29 @@ Recommendation: none before M4 is done. If there is time then, agent-safe paymen
   file under `evidence/` except itself. The chaos runner calls it at the end of a live run.
 - `npm run stats` fills `<!-- stats:start -->` … `<!-- stats:end -->` in the README from the latest
   finished chaos report in `evidence/reports/`. It replaces the manual `scripts/readme-headline.mjs` step.
+
+## D12 — Scope change, 26 Dec: two add-ons, authorship, Node 24
+
+Decided by Samuel on 26 Dec 2026.
+
+- **Two add-ons:** A1, check an account for possible duplicates; A2, an MCP server for AI agents. Goals, non-goals,
+  done-when and cut rules are in the addendum at the end of `docs/PLAN.md`. Appending it was a one-time exception to the
+  rule that PLAN is never edited; nothing above it was changed.
+- **Cutoff:** 27 Dec 2026, 12:00 WAT (11:00 UTC). What is not green then is removed or marked experimental.
+- **Additive only:** no change to the engine, the stores, the state machine or the receipt contract.
+- **Pass rules first:** `evidence/PROTOCOL-audit-account.txt` and `evidence/PROTOCOL-mcp.txt` are committed before the code.
+- **Authorship:** from this commit on, commits have Samuel as their only author and carry no `Co-Authored-By` line
+  (`attribution` in `.claude/settings.json`). History is not rewritten: earlier commits keep theirs. That AI writes code
+  here has not changed, and `AI_USAGE.md` goes on saying so.
+- **Node 24 on Vercel:** the project's Node.js version is 24.x, the version everything here is tested on. Vercel's default
+  for new projects is newer and untested by us (`docs/DEPLOY.md`, section 4).
+- **The naive sender of the full chaos run is ten accounts, not one.** The live check of A1 therefore reads all ten and
+  compares each of them with the report.
+- **"Same memo" counts as strong** by Samuel's rule. A deposit address at an exchange, or a salary, may carry the same
+  memo every time, so a strong result is still only a *possible* duplicate, and the output says so.
+- **The npm name `payonce-mcp` is taken** by an unrelated project (seen 26 Dec 2026, version 0.3.0; it is about Concordium
+  and calls itself PayOnce too). Our package keeps the name inside this repo only and is `private`, so that it cannot be
+  published by mistake. Nothing may tell people to run `npx payonce-mcp`.
 
 ## M2a deviations from PLAN
 

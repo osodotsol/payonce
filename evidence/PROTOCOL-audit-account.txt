@@ -1,0 +1,36 @@
+Check an account for possible duplicates (scripts/live/check-account.mjs) — pass rules
+Written 2026-12-26 (UTC), before the code and before any live run. Fixed in advance; not edited after seeing a result.
+Applies to: node scripts/live/check-account.mjs on Stellar testnet.
+
+What the run does
+1. Reads the full chaos run of 24 Dec from this repo: evidence/reports/chaos-2026-12-24T15-57-28-877Z.json and its
+   manifest. The naive sender of that run paid from ten accounts of its own.
+2. Checks each of these ten accounts with the same function that "payonce check-account" uses: Horizon only, the
+   default window of 10 minutes, no other hint. The function is given the address and nothing from the report.
+3. Compares what it found with what the report lists.
+It signs nothing, needs no key and sends no transaction.
+
+What the words mean
+- A possible duplicate is a set of two or more successful payments by the account with the same recipient, asset and
+  amount.
+- Strong: some of them have the same memo, or the same PayOnce receipt key, or lie within the window of each other.
+  Weak: the same recipient, asset and amount, and none of these.
+- In that run every payment had a recipient of its own, so a repeated recipient is a repeated payment. This is known
+  from the run, not from the ledger. On any other account the function cannot know it.
+
+Rules. PASS means every one of them holds; a run that fails any rule is a FAIL.
+R1  All ten accounts were read to the end: no account was cut off by a limit or an error.
+R2  For each account, the number of possible duplicates is the number of payments that the report lists as paid more
+    than once from it, and the number of extra payments is the same too.
+R3  For each account, the transaction hashes in the possible duplicates are exactly the ones in the report: none
+    missing, none added.
+R4  Every one of them is reported as strong, because the naive sender repeats a payment within minutes.
+R5  Over all ten accounts the totals are the report's own totals for the naive sender (paidMoreThanOnce, extraPayments).
+
+General rules
+- Not a pass rule, only reported: how many operations were read, and how long it took.
+- Failed runs are reported: the FAIL result, its reasons and its file stay as written. A rerun is allowed only if both
+  reports stay in evidence/live/.
+- If testnet was reset, or Horizon does not answer, the run is a FAIL with its error and says nothing about the function.
+- What a PASS does not show: that the function finds duplicates in other accounts, or that a possible duplicate there was
+  a mistake. Recurring payments look the same on the ledger.

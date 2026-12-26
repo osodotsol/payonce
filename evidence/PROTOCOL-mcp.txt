@@ -1,0 +1,31 @@
+An agent's repeated tool call through the MCP server (scripts/live/mcp-agent.mjs) — pass rules
+Written 2026-12-26 (UTC), before the code and before any live run. Fixed in advance; not edited after seeing a result.
+Applies to: node scripts/live/mcp-agent.mjs on Stellar testnet, in classic mode.
+
+What the run does
+1. Starts our MCP server (packages/payonce-mcp) as a process of its own, with a new store, a run ID, a spending cap and
+   the payer's key in its environment, and connects the official MCP client to it.
+2. Calls payonce_pay, and then calls it again with the same tool call ID.
+3. Simulates a retry after a lost connection: closes the server, starts a new process on the same store and run ID, and
+   calls payonce_pay once more with the same tool call ID.
+4. Calls payonce_pay with a new tool call ID and an amount above the cap.
+5. Waits until Horizon has caught up, at least 2 ledgers later than the RPC server's latest ledger, and counts the
+   payer's payments since the start.
+There is no AI model in this run. The client is a script that does what an agent's host does when it repeats a call.
+
+Rules. PASS means every one of them holds; a run that fails any rule is a FAIL.
+R1  All three calls with the same ID answer CONFIRMED, with the same transaction hash.
+R2  Horizon shows exactly one payment from the payer to the payee since the start, with that hash and that amount, and the
+    payer made no other transaction.
+R3  The person or rule that approves was asked once, for the first call only.
+R4  The call above the cap is refused, and nobody is asked to approve it.
+R5  payonce_status gives the same hash. payonce_check_account, asked about the payer since the start of the run, reports
+    no possible duplicate.
+R6  The payer's secret key is in no answer of the server and in nothing it writes to its error output.
+
+General rules
+- Failed runs are reported: the FAIL result, its reasons and its file stay as written. A rerun is allowed only if both
+  reports stay in evidence/live/.
+- What a PASS does not show: that a model which asks to pay again under a new ID is stopped. That is a new payment for
+  PayOnce; only the cap and the approval stand in its way.
+- Testnet only.

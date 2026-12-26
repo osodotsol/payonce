@@ -91,6 +91,14 @@ example; all run with one command.
   - [ ] Lab live on testnet (Samuel): needs two funded testnet keys and an Upstash database, see `docs/DEPLOY.md`
 - [x] Stretch (D10): agent-safe payments, `payonce/agent`, a separate entry point on the public API. Tested offline only
 
+## [ ] Add-ons (D12, 26 Dec) — cutoff 27 Dec, 12:00 WAT
+
+- [x] Scope change written down, pass rules fixed first (`docs/PLAN.md` addendum, `evidence/PROTOCOL-audit-account.txt`, `evidence/PROTOCOL-mcp.txt`)
+- [ ] A1: `payonce check-account`, library function, Explorer page, tests
+- [ ] A1 live on testnet (Samuel): `scripts/live/check-account.mjs`
+- [ ] A2: `packages/payonce-mcp`, tests
+- [ ] A2 live on testnet (Samuel): `scripts/live/mcp-agent.mjs`
+
 ## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)
 
 Done when: npm publish and Vercel deploy (approved); README, AGENTS.md, contract IDs and

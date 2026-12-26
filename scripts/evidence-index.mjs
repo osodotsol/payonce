@@ -31,6 +31,8 @@ const LEGACY = {
   "PROTOCOL-chaos.txt": ["Pass rules for the chaos run, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-demo.txt": ["Pass rules for the demo, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-console.txt": ["Pass rules for the payout console being killed in the middle of a list, fixed before any live run.", "read only (fixed before the run)"],
+  "PROTOCOL-audit-account.txt": ["Pass rules for checking an account for possible duplicates, fixed before the code and any live run.", "read only (fixed before the run)"],
+  "PROTOCOL-mcp.txt": ["Pass rules for a repeated tool call through the MCP server, fixed before the code and any live run.", "read only (fixed before the run)"],
 };
 
 function walk(dir, base = dir) {

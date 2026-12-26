@@ -10,7 +10,9 @@ The hackathon rules (9 Dec 2026) do not ask for this. We disclose it voluntarily
 - **Two read-only review agents** in [.claude/agents/](.claude/agents/) compared the changes with the plan and
   looked for security problems. What they found is recorded in [docs/DECISIONS.md](docs/DECISIONS.md), for
   example F-27, F-39 and F-46.
-- Commits made with Claude carry a `Co-Authored-By` line. We keep those lines.
+- Commits made with Claude up to 26 Dec 2026 carry a `Co-Authored-By` line, and we keep those lines. From then on Samuel
+  is named as the only author ([D12](docs/DECISIONS.md)). Claude Code goes on writing code, tests and documents, so a
+  commit without the line does not mean that it was written without AI.
 
 ## In the product
 

@@ -339,3 +339,43 @@ Six milestones from 24 Dec morning to submission on 28 Dec, with feature freeze 
 - Feasibility spike, 23 Dec: contract `CDYQCQVNX2ZEUZWPIHVRBALDIKAQ4MOMTERBLMG5KGSCTJDGXV5JTVSI` on testnet; race transactions [9a51e5e2…](https://stellar.expert/explorer/testnet/tx/9a51e5e231cfbfdc46b8455cbd1be5c481fe2852470559a81a04dba273dd5b29) (succeeded) and [375ff1c3…](https://stellar.expert/explorer/testnet/tx/375ff1c3d91bddc6749adb405680ce627fd254eff822111718ab7bd702b8563f) (failed as expected)
 - Stellar docs: [Send and receive payments](https://developers.stellar.org/docs/build/guides/transactions/send-and-receive-payments), [Disbursement Platform](https://developers.stellar.org/docs/platforms/stellar-disbursement-platform)
 - Related work: [RetryProof](https://github.com/RafalW3bCraft/RetryProof), [stellar-payments (npm, legacy)](https://www.npmjs.com/package/stellar-payments), [OpenZeppelin Relayer](https://www.openzeppelin.com/news/expanding-stellar-support-with-relayer-service)
+
+## Addendum, 26 Dec 2026: scope change
+
+Approved by Samuel on 26 Dec 2026. Nothing above this line was changed; appending this section is a one-time exception
+to the rule that this file is not edited. Two small add-ons join the scope. Reasons and details: `docs/DECISIONS.md`, D12.
+
+**Hard cutoff: 27 Dec 2026, 12:00 WAT (11:00 UTC).** An add-on is green when its tests, typecheck and lint pass. It may
+be described as proven only with a live testnet PASS in `evidence/live/`. At the cutoff, whatever is not green is removed,
+and whatever is green without a live PASS is marked "experimental" everywhere it is named.
+
+**Additive only.** No change to the engine, the stores, the state machine or the receipt contract.
+
+### A1. Check your account
+
+`payonce check-account <G...>`, a library function and a page in the Explorer: which payments of an account look like the
+same payment made more than once?
+
+- **Goals:** let a team look at its own past payments without installing anything into its app. Read Horizon only, on
+  testnet or mainnet. Report *possible duplicates*, each with its reason, a strength (strong or weak), asset, amount,
+  count, dates and every transaction hash.
+- **Non-goals:** deciding whether a payment was a mistake; the ledger does not show intent, and recurring payments look
+  the same. No signing, no refunds, no monitoring, no accounts other than the one asked about. The page is testnet only.
+- **Done when:** tests pass, including a recurring salary that is reported as weak, and `scripts/live/check-account.mjs`
+  finds on testnet exactly the repeated payments of the naive sender that the full chaos report of 24 Dec lists
+  (`evidence/PROTOCOL-audit-account.txt`).
+- **Cut rule:** the page goes first, then the mainnet option, then the whole add-on.
+
+### A2. MCP server for AI agents
+
+`packages/payonce-mcp`: a small server for the Model Context Protocol, so that an agent's repeated tool call pays once.
+
+- **Goals:** three tools, `payonce_pay`, `payonce_status` and `payonce_check_account`, built on the public API only
+  (`payonce/agent`). The payment key is made from a run ID and a tool call ID. A spending cap is required, and a payment is
+  asked about before it is made. The key is read from the environment only, and is never logged or returned.
+- **Non-goals:** mainnet payments, a hosted server, holding keys for others, other tools, recognising a model that decides
+  to pay again under a new ID (the cap and the approval are for that). Not published to npm.
+- **Done when:** tests pass, and `scripts/live/mcp-agent.mjs` calls `payonce_pay` twice with one key and once more after a
+  simulated retry, and Horizon shows one payment (`evidence/PROTOCOL-mcp.txt`).
+- **Cut rule:** without a live PASS it is "experimental"; if its tests are not green at the cutoff, the package is removed.
+  A1 comes first if there is time for only one.
