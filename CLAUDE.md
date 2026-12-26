@@ -13,6 +13,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | Path | What it is |
 | --- | --- |
 | `packages/payonce/` | The library: model, transitions, key, store, stellar helpers ; state machine and API; CLI in `src/cli/` |
+| `packages/payonce-mcp/` | MCP server for AI agents, on the public API only (D12). Private; tests in `packages/payonce/test/mcp.test.ts` |
 | `contracts/receipt/` | Soroban receipt contract `pay` / `receipt` + Rust tests |
 | `bench/` | Feasibility spike scripts (sqlite, ledgerbounds) |
 | `scripts/live/` | Live testnet scripts. **Samuel runs these, not the agent** (agent: `--dry-run` only); reports go to `evidence/live/` and `evidence/reports/` |
@@ -20,7 +21,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
 | `apps/site/` | Next.js site: landing, docs, Lab, evidence Explorer. Pages read `evidence/` at build time; only `app/api/lab/` needs a server (`lib/lab/`, testnet only) |
 | `apps/console/` | Payout console: example app on the public API only. Agent: `npm run console:dry-run` only |
-| `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), live, chaos and demo (`evidence/demo/`) reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
+| `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), full output of our checks (`runs/`), live, chaos and demo (`evidence/demo/`) reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
 | `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md` (PLAN is canonical and never edited) |
 | `.claude/` | Settings, skills (`payment-rules`, `stellar-rpc`, `testing`, `milestone-gate`), agents |
 
@@ -51,6 +52,8 @@ npm run test:contract # cargo test (Rust contract tests)
 npm run evidence:sums # refresh evidence/README.md, COSTS.md and SHA256SUMS
 npm run site:build    # library, then the site in apps/site/.next
 npm run console:dry-run # payout console on a pretend ledger
+npm run build:mcp     # library, then packages/payonce-mcp/dist
+npm run record -- test typecheck verify check-repo  # keep full outputs in evidence/runs/
 npm run stats         # fill README stats block from the latest chaos report
 stellar contract build  # builds target\wasm32v1-none\release\receipt.wasm
 ```

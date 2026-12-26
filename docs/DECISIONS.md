@@ -410,6 +410,23 @@ Decided by Samuel on 26 Dec 2026.
   and calls itself PayOnce too). Our package keeps the name inside this repo only and is `private`, so that it cannot be
   published by mistake. Nothing may tell people to run `npx payonce-mcp`.
 
+- **First run of the hosted Lab, as Samuel reports it:** 26 Dec 2026, 13:54:02 UTC, <https://payonce-lemon.vercel.app/lab/>,
+  counted at ledger 6453927, about 2 minutes. Naive sender: 1 of 5 paid twice. PayOnce: 5 of 5 paid once. Its output was
+  not kept, so it is not evidence, and the README, JUDGES.md and the site do not quote it. `scripts/live/lab-hosted.mjs`
+  records a run with the rules of `docs/DEPLOY.md`, section 7, which were written on 25 Dec.
+- **Output of our own checks** is kept in `evidence/runs/` (`npm run record -- test typecheck verify check-repo`). The files
+  are written after the last check has ended, and the checksums after that. So a recorded `verify` was made just before its own
+  file was added; run `npm run verify` to check the state with it.
+- **How a tool call gets its ID (A2):** the host sends it as `_meta["payonce/toolCallId"]`; without that the model gives
+  `callId`. MCP itself has no tool call ID that survives a retry: its request ID is new each time. The run ID comes from
+  whoever starts the server, and the model never sees it as an input.
+- **Limits of A1:** only payments made in transactions that Horizon lists for the account. Payments that a contract makes
+  from the account inside somebody else's transaction may be missing. Self-payments (swaps) are left out. At most 10,000
+  operations are read by default, newest first, and the output says when that was not all. Memo texts are never shown,
+  because they are free text by strangers and one reader is an AI agent.
+- **`payonce/agent` is not changed.** Each payment is asked about after the cap for one payment has been checked. The rest
+  of the run's cap is counted after the approval, so a person can be asked about a payment that is then refused.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).

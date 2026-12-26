@@ -1,6 +1,6 @@
-import { Code, Scroll, TxLink } from "@/components/parts";
+import { Code, Proof, Scroll, TxLink } from "@/components/parts";
 import { feeOf, recipientRows, scenarioRows, totals } from "@/lib/evidence";
-import { fact, latest, number, raw, receiptTtl, reports, snippet, when } from "@/lib/site";
+import { addOns, fact, latest, number, raw, receiptTtl, reports, snippet, when } from "@/lib/site";
 
 const plural = (n: number, one: string, many: string) => `${number(n)} ${n === 1 ? one : many}`;
 
@@ -21,6 +21,7 @@ export default function Home() {
       <section className="hero">
         <h1>Retry anything.<br />Pay once.</h1>
         <p className="lead">PayOnce is a TypeScript library with a small Soroban contract. Each payment your Stellar app sends lands once, through timeouts, crashes and restarts, and, in receipt mode, with two servers retrying at the same time.</p>
+        <p className="quiet">Live at <a href="https://payonce-lemon.vercel.app">payonce-lemon.vercel.app</a>. The <a href="/lab/">Lab</a> there pays on testnet while you watch.</p>
         <div className="actions"><a className="button primary" href="/docs/">Read the quickstart</a><a className="button" href="/lab/">Watch it live</a><a className="button" href="/explorer/">Check the evidence</a></div>
       </section>
 
@@ -76,6 +77,14 @@ export default function Home() {
           </table>
         </Scroll>
         <p>All {number(reports.length)} recorded runs, with every hash: <a href="/explorer/">Evidence</a>.</p>
+      </section>
+
+      <section aria-labelledby="addons">
+        <h2 id="addons">Add-ons</h2>
+        <div className="pair">
+          <div><h3>Check your account</h3><p>Lists possible duplicates among the payments an account has already sent, with the reason and every transaction. It reads the public ledger and needs no key. It cannot know what was intended. <a href="/explorer/check/">Check any testnet account</a>.</p><p><Proof of={addOns.checkAccount} /></p></div>
+          <div><h3>MCP server for AI agents</h3><p>An agent repeats a tool call, and the payment is still made once. With a spending cap for each run and an approval, on testnet only. If a model decides to pay again under a new ID, that is a new payment; the cap and the approval are for that.</p><p><Proof of={addOns.mcp} /></p></div>
+        </div>
       </section>
 
       <section aria-labelledby="limits">

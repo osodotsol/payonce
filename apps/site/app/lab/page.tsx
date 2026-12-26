@@ -28,6 +28,7 @@ export default function LabPage() {
           <li><strong>Live</strong> means new transactions on testnet, made when you press the button. Test XLM has no value. Open any hash to check it.</li>
           <li><strong>Recorded</strong> means one of our earlier testnet runs, read from <code>evidence/</code> when this site was built. If a limit is reached, or another visitor&apos;s run is going, you see one of those.</li>
           <li>The naive sender is our own example, not any project&apos;s code. It believes that no reply means &ldquo;not sent&rdquo;.</li>
+          <li><strong>The naive sender may pay nobody twice on some runs.</strong> It depends on which replies are lost, and when. PayOnce must always show 0 paid more than once; anything else would be a bug.</li>
           <li>A live run is a demonstration, not part of our evidence. The numbers on the other pages come from the recorded runs.</li>
         </ul>
       </section>

@@ -14,8 +14,8 @@ Written 25 Dec 2026. Vercel's and Upstash's limits are from their own pages on t
 - [ ] 5. Vercel project set up, Node.js version set to 24.x
 - [ ] 6. Environment variables set, for Production only
 - [ ] 7. Deployed; the pages open in a private window
-- [ ] 8. One recorded run of the Lab
-- [ ] 9. Live URL and repo URL put into the README and the landing page
+- [ ] 8. One recorded run of the Lab (`node scripts/live/lab-hosted.mjs`)
+- [ ] 9. Live URL (done, 26 Dec) and repo URL put into the README and the landing page
 
 ## 1. Secret check before the first push
 
@@ -195,6 +195,21 @@ These rules were written before the first live run of the Lab. The run is good i
 
 There is no rule for the naive sender. Its number changes from run to run and may be 0.
 
+**The short way, step 8 of the checklist.** From the root of the repo:
+
+```powershell
+node scripts/live/lab-hosted.mjs https://payonce-lemon.vercel.app
+npm run evidence:sums
+npm run verify
+```
+
+The first command starts one live run, applies the rules above, looks each payment up on Horizon, and writes the whole
+answer to `evidence/live/lab-hosted-<time>.json`, whatever the result. It needs no key: the server pays. If no live run
+could be made (busy, a limit, switched off) it says so and records nothing. The last line should be `PASS lab-hosted`,
+and after that `VERIFY OK`.
+
+**The long way**, to look at the lines yourself:
+
 ```powershell
 New-Item -ItemType Directory -Force demo-reports | Out-Null
 $file = "demo-reports/lab-$(Get-Date -Format yyyyMMdd-HHmmss).ndjson"
@@ -229,7 +244,7 @@ Keep the whole file, whatever the result. `demo-reports/` is ignored by git. Wri
 A failed run is recorded too, and a second run does not replace it. After that, press the button on `/lab/` once to see
 the page itself work. That is a second run, and three an hour are allowed for each visitor.
 
-Until such a run is in `evidence/`, the README must go on saying that the Lab has not run live.
+Until such a run is in `evidence/`, the README must go on saying that no hosted run is recorded there.
 
 ## Going back
 

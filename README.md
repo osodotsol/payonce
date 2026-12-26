@@ -32,7 +32,7 @@ The list, with links and its limits: [docs/market-evidence.md](docs/market-evide
   the reason in plain words.
 - **You can prove it.** In receipt mode, a receipt on the ledger shows who was paid, how much and when.
 
-**Video:** `TODO(M5)` · **Live site:** `TODO(M5)` · **Try it:** [`npm run demo`](#run-it-yourself) ·
+**Video:** `TODO(M5)` · **Live site:** [payonce-lemon.vercel.app](https://payonce-lemon.vercel.app) ([Lab](https://payonce-lemon.vercel.app/lab/)) · **Try it:** [`npm run demo`](#run-it-yourself) ·
 **Verify it:** [`npm run verify`](JUDGES.md#4-verify-the-recorded-evidence)
 
 ## Judges: start here (about 2 minutes of reading, then the demo run)
@@ -181,10 +181,18 @@ stellar contract build
 **Pay all**, kill the process in the middle, and nobody is paid twice. [apps/site](apps/site/README.md) is the landing
 page, the docs, an Explorer for every recorded payment, and a Lab that pays on testnet live when its server has keys, and
 otherwise shows a recorded run. All other results come from `evidence/` when the site is built.
-`payonce/agent` is a small layer for tool calls of AI agents: a repeated call pays once, with a cap for each run and an
-approval. It has not run on testnet.
+The site is live at [payonce-lemon.vercel.app](https://payonce-lemon.vercel.app). In the [Lab](https://payonce-lemon.vercel.app/lab/)
+the naive sender may pay nobody twice on some runs, because that depends on timing. PayOnce must show 0 every time.
 
-**Agent wallet with real limits:** [`payonce/agent`](packages/payonce/src/agent.ts) is our extension in that direction, tested offline only.
+### Add-ons
+
+Added on 26 Dec ([scope change](docs/PLAN.md#addendum-26-dec-2026-scope-change)). They change nothing in the engine, the
+stores or the contract. **Experimental** means: tested offline, no live testnet PASS in `evidence/live/` yet.
+
+| Add-on | What it does | Evidence |
+| --- | --- | --- |
+| **Check your account:** `payonce check-account <G...>`, [`payonce/check-account`](packages/payonce/src/check-account.ts), and a [page in the Explorer](https://payonce-lemon.vercel.app/explorer/check/) | Lists *possible duplicates* among an account's past payments, strong or weak, with the reason and every hash. Reads Horizon only, on testnet or mainnet; needs no key. It cannot know what was intended: a monthly salary looks the same | **Experimental.** [Pass rules](evidence/PROTOCOL-audit-account.txt) |
+| **MCP server for AI agents:** [packages/payonce-mcp](packages/payonce-mcp/README.md) on [`payonce/agent`](packages/payonce/src/agent.ts) | A repeated tool call pays once, with a cap for each run and an approval. Testnet only. A model that decides to pay again under a new ID makes a new payment; the cap and the approval are for that | **Experimental.** [Pass rules](evidence/PROTOCOL-mcp.txt) |
 
 ### Command line
 
@@ -196,12 +204,13 @@ payonce status <key>                       show one payment; needs no secret key
 payonce resume                             finish every open payment
 payonce deploy-receipt --network testnet   put the receipt contract on testnet
 payonce audit --manifest <file>            count on Horizon how often each payment landed
+payonce check-account <G...>               list possible duplicates among an account's payments (experimental)
 payonce chaos --quick                      the chaos run, on throwaway testnet accounts
 ```
 
 `resume` and `deploy-receipt` read the secret key from `PAYONCE_SECRET` only. It is never written.
 `chaos` uses it too if it is set, and otherwise asks Friendbot for a new account.
-Mainnet is refused.
+Mainnet is refused, except by `check-account --network mainnet`, which only reads.
 
 ## Limits and safety
 
@@ -259,9 +268,10 @@ is from 24 Dec, and the dates from then on come from the git log.
 | 24 Dec, midday | New contract that records the token; first live payments; fault proxy; crash, race and expiry scripts; command line tool |
 | 24 Dec, afternoon | Naive sender, chaos run, ledger audit, demo, evidence index, first chaos run on testnet |
 | 25 Dec | Stricter `verify`, the site (landing, docs, evidence Explorer), the payout console and its kill run on testnet, the Lab, `payonce/agent` |
+| 26 Dec | The site and the Lab deployed; account check and MCP server for agents (both experimental) |
 
-Not done yet: a live run of the Lab on testnet (built, tested on a pretend ledger only), the npm package and the deploy
-(M5). Testnet is where our proof is. Nothing has run on mainnet; a small run there is optional. See
+Not done yet: a run of the hosted Lab recorded in `evidence/` (it runs live, but nothing here is counted from it), live
+runs of the two add-ons, and the npm package. Testnet is where our proof is. Nothing has run on mainnet; a small run there is optional. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Engineering decisions and hard problems

@@ -22,6 +22,12 @@ about payments.
   to deploy a contract, it hands its own throwaway key to our CLI in that process's environment. All
   printed lines and reports are checked for secret keys first.
 
+- The MCP server (`packages/payonce-mcp`) reads the key from `PAYONCE_SECRET` only and deletes the variable after reading
+  it. It takes no arguments, refuses mainnet, removes anything that is a valid secret key from every answer and log line,
+  and logs only the kind of an unexpected error. An approval counts only for the exact payment that was asked about. The
+  host and the person's client are trusted; the model is not.
+- `payonce check-account` and its page in the Explorer have no key and cannot sign. They read Horizon.
+
 ## Data
 
 - The store holds public payment data: addresses, amounts, transaction hashes and signed

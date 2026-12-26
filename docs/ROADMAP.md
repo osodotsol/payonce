@@ -88,15 +88,15 @@ example; all run with one command.
   - [x] Console kill run on testnet (Samuel, 25 Dec): PASS, 20 of 20 paid once. The kill landed between payments (5 `CONFIRMED`, 15 `INTENT_SAVED`, none `SENT`); `evidence/live/console-kill-2026-12-25T13-06-56-544Z.json`
   - [x] Lab server side: caps, lock, network refusal, recorded run when blocked; tested on a pretend testnet
   - [x] Lab page and live lookup in the Explorer, looked at in a browser at 1280 and 390 px
-  - [ ] Lab live on testnet (Samuel): needs two funded testnet keys and an Upstash database, see `docs/DEPLOY.md`
+  - [x] Lab live on testnet, on the deployed site (Samuel, 26 Dec). Not recorded in `evidence/` yet, see M5
 - [x] Stretch (D10): agent-safe payments, `payonce/agent`, a separate entry point on the public API. Tested offline only
 
 ## [ ] Add-ons (D12, 26 Dec) — cutoff 27 Dec, 12:00 WAT
 
 - [x] Scope change written down, pass rules fixed first (`docs/PLAN.md` addendum, `evidence/PROTOCOL-audit-account.txt`, `evidence/PROTOCOL-mcp.txt`)
-- [ ] A1: `payonce check-account`, library function, Explorer page, tests
+- [x] A1: `payonce check-account`, library function, Explorer page, tests
 - [ ] A1 live on testnet (Samuel): `scripts/live/check-account.mjs`
-- [ ] A2: `packages/payonce-mcp`, tests
+- [x] A2: `packages/payonce-mcp`, tests
 - [ ] A2 live on testnet (Samuel): `scripts/live/mcp-agent.mjs`
 
 ## [ ] M5 — Proof and ship (28 Dec, freeze 12:00, submit by 21:00)
@@ -105,7 +105,8 @@ Done when: npm publish and Vercel deploy (approved); README, AGENTS.md, contract
 hashes; DoraHacks submission. Testnet is the primary proof.
 
 - [x] Deploy steps written down, build commands tried on a clean clone (`docs/DEPLOY.md`)
-- [ ] First push, Vercel deploy, one recorded run of the deployed Lab (Samuel)
+- [x] First push and Vercel deploy: <https://payonce-lemon.vercel.app> (Samuel, 26 Dec)
+- [ ] One recorded run of the deployed Lab (Samuel): `node scripts/live/lab-hosted.mjs https://payonce-lemon.vercel.app`
 - [ ] npm publish (Samuel)
 - [ ] Every open M5 mark closed: `npm run check-repo:final`
 - [ ] Optional: a small mainnet run (capped, with approval), only if everything else is done by 28 Dec, 12:00 (D3)

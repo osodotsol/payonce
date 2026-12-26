@@ -134,6 +134,14 @@ ok    counts live/console-kill-….json: 20 payments, 20 once, 0 more than once,
 ok    recount, live/console-kill-….json: Horizon lists the same payments for each of the 20 recipients, …
 ```
 
+## The live site
+
+[payonce-lemon.vercel.app](https://payonce-lemon.vercel.app) shows the same evidence, and its
+[Lab](https://payonce-lemon.vercel.app/lab/) pays on testnet when you press the button. **You should see** PayOnce with 5 of 5
+paid exactly once. The naive sender may show 0 paid twice on some runs, because that depends on timing; PayOnce must
+always show 0. If a limit is reached you see a recorded run, and the page says so. A run there is a demonstration: none
+of our figures comes from one.
+
 ## 5. Read a report and follow a link
 
 1. Open [evidence/README.md](evidence/README.md). It lists every evidence file, what it shows and the command
@@ -149,6 +157,27 @@ The contract on testnet:
 [`CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU`](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU).
 Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/receipt-contract-token.md), and
 its source is one short file, [contracts/receipt/src/lib.rs](contracts/receipt/src/lib.rs).
+
+## Two add-ons, both experimental
+
+They were added on 26 Dec. Both are tested offline (`npm test`) and have no live testnet PASS in `evidence/live/` yet.
+Their pass rules were written first.
+
+**Check an account** ([pass rules](evidence/PROTOCOL-audit-account.txt)). It needs no key and only reads. Take any testnet
+account, or the page [Check any testnet account](https://payonce-lemon.vercel.app/explorer/check/):
+
+```powershell
+npm run build
+node packages/payonce/dist/cli.js check-account G...
+```
+
+**You should see** the number of payments read, and then a list of *possible duplicates*, each marked strong or weak with
+the reason and every transaction hash. The tool does not call them mistakes, because the ledger does not show intent: a
+salary paid every month looks the same.
+
+**MCP server for AI agents** ([README](packages/payonce-mcp/README.md), [pass rules](evidence/PROTOCOL-mcp.txt)). A repeated
+tool call pays once. It cannot stop a model that decides to pay again under a new ID; the spending cap and the approval
+are for that.
 
 ## How to read the naive and PayOnce table
 

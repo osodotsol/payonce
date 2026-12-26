@@ -56,6 +56,11 @@ function liveScript(script) {
 function describe(rel, file) {
   const name = rel.split("/").at(-1);
   if (rel === "README.md" || rel === "SHA256SUMS") return null;
+  if (rel.startsWith("runs/") && rel.endsWith(".txt")) {
+    const text = readFileSync(file, "utf8");
+    const field = (label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1] ?? "?";
+    return { shows: `Exit code ${field("exit code")} · ${field("date \\(UTC\\)")} · full output of a check on commit ${field("commit").slice(0, 7)}`, rerun: field("command") };
+  }
   if (rel.endsWith(".jsonl")) {
     const report = name.replace(/-proxy-(classic|receipt)\.jsonl$/, ".json");
     const reportFile = join(dirname(file), report);
