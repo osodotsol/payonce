@@ -1,7 +1,7 @@
 // The MCP server for agents (packages/payonce-mcp): the tools as a client sees them, on the fake ledger, and the
 // program's own settings. The whole process with a restart is in chaos-scripts.test.ts.
 
-import { execFile } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { Keypair, Networks } from "@stellar/stellar-sdk";
@@ -13,6 +13,9 @@ import { PAYEE, Proc, World } from "./support/world.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a module of another workspace
 const { payOnceMcp, withoutSecrets, CALL_ID_META }: any = await import(/* @vite-ignore */ new URL("../../payonce-mcp/src/server.ts", import.meta.url).href);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a module of another workspace
+const { settings }: any = await import(/* @vite-ignore */ new URL("../../payonce-mcp/src/settings.ts", import.meta.url).href);
 
 type Reply = { action: string; content?: Record<string, unknown> };
 interface Setup { w?: World; proc?: Proc; reply?: (message: string) => Reply; canAsk?: boolean; options?: Record<string, unknown> }
@@ -153,18 +156,15 @@ describe("the secret key", () => {
   });
 });
 
-// Each of these is a process of its own, so they run side by side.
-describe.concurrent("the program", () => {
-  const start = (env: Record<string, string>, args: string[] = []) => {
-    const hook = new URL("./support/use-test-build.mjs", import.meta.url).href;
-    const file = fileURLToPath(new URL("../.test-build/mcp.js", import.meta.url));
-    return new Promise<{ status: unknown; stdout: string; stderr: string }>((done) => {
-      const child = execFile(process.execPath, ["--import", hook, file, ...args], { env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, ...env } }, (e, stdout, stderr) => done({ status: e ? e.code : 0, stdout, stderr }));
-      child.stdin?.end();
-    });
-  };
+describe("the settings of the program", () => {
   const seed = Keypair.random().secret();
   const good = { PAYONCE_SECRET: seed, PAYONCE_RUN_ID: "r", PAYONCE_SPEND_CAP: '{"native":"5"}' };
+
+  it("are testnet, classic mode and asking a person unless something else is set, and the key is taken out", () => {
+    const env: Record<string, string> = { ...good };
+    expect(settings(env)).toMatchObject({ runId: "r", cap: { native: "5" }, approval: "ask", receiptContract: undefined, rpcUrl: "https://soroban-testnet.stellar.org", horizonUrl: "https://horizon-testnet.stellar.org" });
+    expect(env).not.toHaveProperty("PAYONCE_SECRET");
+  });
 
   it.each<[string, Record<string, string>, RegExp]>([
     ["no key", { ...good, PAYONCE_SECRET: "" }, /set PAYONCE_SECRET/],
@@ -175,16 +175,36 @@ describe.concurrent("the program", () => {
     ["mainnet", { ...good, PAYONCE_NETWORK: "mainnet" }, /refuses mainnet/],
     ["an unknown approval", { ...good, PAYONCE_APPROVAL: "yes" }, /PAYONCE_APPROVAL/],
     ["a plain http server", { ...good, PAYONCE_RPC_URL: "http://example.com" }, /https/],
-  ])("does not start with %s, and never prints the key", async (_name, env, why) => {
-    const { status, stdout, stderr } = await start(env);
-    expect([status, stdout]).toEqual([2, ""]);
-    expect(stderr).toMatch(why);
-    expect(stderr).not.toContain(seed.slice(0, 20));
+  ])("refuse %s without repeating the key", (_name, env, why) => {
+    let text = "";
+    try {
+      settings({ ...env });
+    } catch (e) {
+      text = (e as Error).message;
+    }
+    expect(text).toMatch(why);
+    expect(text).not.toContain(seed.slice(0, 20));
   });
+});
 
-  it("takes no arguments, so that no key can end up in a process list by habit", async () => {
-    const { status, stderr } = await start(good, [seed]);
+describe("the program", () => {
+  const start = (env: Record<string, string>, args: string[] = []) => {
+    const hook = new URL("./support/use-test-build.mjs", import.meta.url).href;
+    const file = fileURLToPath(new URL("../.test-build/mcp.js", import.meta.url));
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", hook, file, ...args], { env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, ...env }, encoding: "utf8", input: "" });
+    return { status, stdout, stderr };
+  };
+  const seed = Keypair.random().secret();
+  const good = { PAYONCE_SECRET: seed, PAYONCE_RUN_ID: "r", PAYONCE_SPEND_CAP: '{"native":"5"}' };
+
+  it("stops with exit code 2 and one line for the operator, and says nothing on standard output", () => {
+    const { status, stdout, stderr } = start({ ...good, PAYONCE_NETWORK: "mainnet" });
+    expect([status, stdout, stderr.trim()]).toEqual([2, "", "payonce-mcp: only testnet is accepted: this server refuses mainnet"]);
+  }, 60_000);
+
+  it("takes no arguments, and does not repeat a key that was given as one", () => {
+    const { status, stderr } = start(good, [seed]);
     expect(status).toBe(2);
     expect(stderr).not.toContain(seed);
-  });
+  }, 60_000);
 });

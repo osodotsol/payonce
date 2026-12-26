@@ -427,6 +427,11 @@ Decided by Samuel on 26 Dec 2026.
 - **`payonce/agent` is not changed.** Each payment is asked about after the cap for one payment has been checked. The rest
   of the run's cap is counted after the approval, so a person can be asked about a payment that is then refused.
 
+- **F-59: nine processes at once passed the time limit (tests only, fixed).** The first recorded `npm test` failed on
+  26 Dec: the MCP settings tests started nine Node processes side by side while other checks ran, and each took longer than
+  20 s. The settings are now a module that is tested directly, and two tests start the real program. The failed run is kept
+  in `evidence/runs/`.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).
