@@ -18,6 +18,7 @@ npm run site:dev           # while working on it
 - `/raw/` holds the evidence files byte for byte, so their checksums can be compared with `SHA256SUMS`.
 - The Explorer's search box looks through the recorded runs. Its live lookup asks Stellar's public testnet
   servers from the visitor's browser (`lib/lookup.ts`). It only reads.
+- Fonts: Besley and Public Sans, in `fonts/` with their licences. Nothing is loaded from a font server.
 - Tests: `site.test.ts`, `lab.test.ts` and `lookup.test.ts` in `packages/payonce/test/`.
 
 ## The Lab

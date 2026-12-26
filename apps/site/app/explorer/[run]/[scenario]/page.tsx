@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PaidCell, ScenarioTable, Scroll, TxLink } from "@/components/parts";
+import { Badge, Columns, ColumnsKey } from "@/components/marks";
+import { Address, PaidCell, ScenarioTable, Scroll, TxLink } from "@/components/parts";
 import { SENDER_NAMES, failedTransactions, recipientRows, scenarioRows } from "@/lib/evidence";
 import { report, reports, when } from "@/lib/site";
 
@@ -13,21 +14,26 @@ export default async function ScenarioPage({ params }: Props) {
   const { data } = report(run);
   const s = data.scenarios.find((x) => x.id === scenario)!;
   const senders = s.runs.map((r) => r.sender);
+  const people = recipientRows(s);
+  const timesPaid = (x: (typeof senders)[number]) => people.flatMap(({ paid }) => (paid[x] ? [paid[x].length] : []));
+  const tallest = Math.max(1, ...senders.flatMap(timesPaid));
   const failed = failedTransactions(s);
   return (
     <>
-      <p><a href="/explorer/">All runs</a> / <a href={`/explorer/${run}/`}>{when(data.startedAt)}</a></p>
+      <p><a href="/explorer/">All runs</a> / <a href={`/explorer/${run}/`}>{when(data.startedAt)}</a> <Badge /></p>
       <h1>{s.id}: {s.title}</h1>
       <ScenarioTable rows={scenarioRows(s)} caption={`What the ledger shows for ${s.id}`} />
       <h2>Each recipient</h2>
       <p>How many times the ledger shows each person being paid. It should be 1×. The links open the transaction on stellar.expert.</p>
+      {senders.map((x) => <figure key={x} className="tally"><figcaption>{SENDER_NAMES[x]}</figcaption><Columns who={SENDER_NAMES[x]} times={timesPaid(x)} tallest={tallest} /></figure>)}
+      <p>One column is one person. <ColumnsKey missing={senders.flatMap(timesPaid).includes(0)} /></p>
       <Scroll label="Payments to each recipient">
         <table className="recipients">
           <caption>Times paid, for each recipient and sender</caption>
           <thead><tr><th scope="col">Recipient</th>{senders.map((x) => <th scope="col" key={x}>{SENDER_NAMES[x]}</th>)}</tr></thead>
           <tbody>
-            {recipientRows(s).map(({ recipient, paid }) => (
-              <tr key={recipient} id={recipient}><th scope="row" className="mono" title={recipient}>{recipient.slice(0, 6)}…{recipient.slice(-6)}</th>{senders.map((x) => <PaidCell key={x} txs={paid[x]} />)}</tr>
+            {people.map(({ recipient, paid }) => (
+              <tr key={recipient} id={recipient}><th scope="row"><Address value={recipient} /></th>{senders.map((x) => <PaidCell key={x} txs={paid[x]} />)}</tr>
             ))}
           </tbody>
         </table>

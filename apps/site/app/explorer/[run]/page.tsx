@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Badge, Copy } from "@/components/marks";
 import { ScenarioTable } from "@/components/parts";
 import { scenarioRows } from "@/lib/evidence";
 import { contractUrl, raw, report, reports, when } from "@/lib/site";
@@ -15,11 +16,11 @@ export default async function RunPage({ params }: Props) {
       <p><a href="/explorer/">All runs</a></p>
       <h1>{kind === "demo" ? "Demo run" : "Chaos run"}: {data.result}</h1>
       <dl className="about">
-        <div><dt>Date</dt><dd>{when(data.startedAt)} to {when(data.finishedAt!)}</dd></div>
+        <div><dt>Date</dt><dd><Badge />{when(data.startedAt)} to {when(data.finishedAt!)}</dd></div>
         <div><dt>Command</dt><dd><code>{data.header.command}</code></dd></div>
         <div><dt>Seed</dt><dd><code>{data.options.seed}</code></dd></div>
         <div><dt>Network</dt><dd>{data.network}, {data.amount} XLM for each payment</dd></div>
-        <div><dt>Receipt contract</dt><dd><a className="mono" href={contractUrl(data.receiptContract)}>{data.receiptContract}</a></dd></div>
+        <div><dt>Receipt contract</dt><dd><a className="mono" href={contractUrl(data.receiptContract)}>{data.receiptContract}</a><Copy value={data.receiptContract} what="address" /></dd></div>
         <div><dt>Raw files</dt><dd>{files.map((f) => <span key={f} className="file"><a href={raw(f)}>{f.split("/").at(-1)}</a></span>)}</dd></div>
       </dl>
       {data.scenarios.map((s) => (

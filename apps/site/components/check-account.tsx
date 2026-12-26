@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { AccountCheck } from "../../../chaos/audit/check-account.mjs";
-import { txUrl } from "@/lib/links";
+import { Address, Badge, TxLink } from "@/components/marks";
 
 /** Enough to look at on a page. The command line lists all of them. */
 const SHOWN = 50;
@@ -49,7 +49,7 @@ export function CheckAccount() {
       <div role="status">{message && <p><strong>{message}</strong></p>}</div>
       {result && (
         <>
-          <p>{result.payments.toLocaleString("en-US")} payments sent, in {result.operationsRead.toLocaleString("en-US")} operations read from Horizon.</p>
+          <p><Badge live /> {result.payments.toLocaleString("en-US")} payments sent, in {result.operationsRead.toLocaleString("en-US")} operations read from Horizon.</p>
           {!result.complete && <p><strong>Not complete:</strong> only the newest {result.operationsRead.toLocaleString("en-US")} operations were read. Choose a shorter range.</p>}
           {result.possibleDuplicates.length > 0 && (
             <>
@@ -60,11 +60,11 @@ export function CheckAccount() {
                   <tbody>
                     {result.possibleDuplicates.slice(0, SHOWN).map((d) => (
                       <tr key={[d.recipient, d.recipientMuxed, d.asset, d.amount].join()}>
-                        <th scope="row" className="mono" title={d.recipient}>{d.recipient.slice(0, 6)}…{d.recipient.slice(-6)}</th>
+                        <th scope="row"><Address value={d.recipient} /></th>
                         <td><strong>{d.strength}</strong>: {d.reasons.map((r) => r.text).join("; ")}</td>
                         <td>{d.amount} {d.asset === "native" ? "XLM" : <span title={d.asset}>{d.asset.split(":")[0]}</span>}</td>
                         <td>{d.count}</td>
-                        <td>{d.payments.map((p, i) => <div key={`${p.hash}${i}`}>{p.at.slice(0, 19).replace("T", " ")} <a className="mono" href={txUrl(p.hash)} aria-label={`Transaction ${p.hash} on stellar.expert`}>{p.hash.slice(0, 8)}…</a></div>)}</td>
+                        <td>{d.payments.map((p, i) => <div key={`${p.hash}${i}`}>{p.at.slice(0, 19).replace("T", " ")} <TxLink hash={p.hash} /></div>)}</td>
                       </tr>
                     ))}
                   </tbody>

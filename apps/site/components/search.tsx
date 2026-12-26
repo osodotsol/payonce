@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Copy } from "@/components/marks";
 
 interface Index { pages: { run: string; scenario: string; label: string }[]; entries: [value: string, page: number, note: string, row: string][] }
 
@@ -38,7 +39,7 @@ export function Search() {
       </form>
       <div role="status">{found && <p>{found.text}{found.total > 20 && ", first 20 shown"}</p>}</div>
       {found && found.hits.length > 0 && (
-        <ul>{found.hits.map((h) => <li key={h.value + h.href}><a className="mono" href={h.href}>{h.value}</a><br />{h.note}. {h.label}</li>)}</ul>
+        <ul>{found.hits.map((h) => <li key={h.value + h.href}><a className="mono" href={h.href}>{h.value}</a><Copy value={h.value} what="value" /><br />{h.note}. {h.label}</li>)}</ul>
       )}
     </div>
   );

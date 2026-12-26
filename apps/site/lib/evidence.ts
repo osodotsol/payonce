@@ -174,6 +174,26 @@ export function liveProof(root: string, script: string): { proven: boolean; file
   return { proven: result === "PASS", file, date: startedAt };
 }
 
+/** The newest recorded run of the hosted Lab, counted again from its transactions. Null if it did not pass. */
+export function hostedLab(root: string) {
+  const { proven, file, date } = liveProof(root, "lab-hosted");
+  if (!proven) return null;
+  const { transactions, observations } = readJson(root, file) as {
+    transactions: { sender: string; recipient: string; status: string }[];
+    observations: { senders: Record<string, { expected: number; paidOnce: number; paidMoreThanOnce: number; missing: number }> };
+  };
+  const count = (sender: "naive" | "payonce") => {
+    const times = new Map<string, number>();
+    for (const t of transactions) if (t.sender === sender && t.status === "SUCCESS") times.set(t.recipient, (times.get(t.recipient) ?? 0) + 1);
+    const said = observations.senders[sender];
+    const once = [...times.values()].filter((n) => n === 1).length;
+    const more = times.size - once;
+    if (!said || said.paidOnce !== once || said.paidMoreThanOnce !== more || said.missing !== said.expected - times.size) throw new Error(`${file}: the counts of ${sender} do not follow from its transactions`);
+    return { expected: said.expected, once, more, missing: said.missing };
+  };
+  return { file, date, naive: count("naive"), payonce: count("payonce") };
+}
+
 /** Network fee of a payment in one mode, as the ledger charged it in this run. */
 export function feeOf(data: ReportData, sender: Sender) {
   const fees = data.scenarios.flatMap((s) => s.runs).filter((r) => r.sender === sender).flatMap((r) => r.transactions).filter((t) => landed(t) && t.feeCharged).map((t) => Number(t.feeCharged));

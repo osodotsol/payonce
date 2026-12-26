@@ -1,6 +1,7 @@
+import { Badge, Columns, ColumnsKey } from "@/components/marks";
 import { Code, Proof, Scroll, TxLink } from "@/components/parts";
 import { feeOf, recipientRows, scenarioRows, totals } from "@/lib/evidence";
-import { addOns, fact, latest, number, raw, receiptTtl, reports, snippet, when } from "@/lib/site";
+import { addOns, fact, labRun, latest, number, raw, receiptTtl, reports, snippet, when } from "@/lib/site";
 
 const plural = (n: number, one: string, many: string) => `${number(n)} ${n === 1 ? one : many}`;
 
@@ -10,6 +11,8 @@ export default function Home() {
   const race = latest.data.scenarios.find((s) => s.id === "S5b")!;
   const people = recipientRows(race);
   const naive = scenarioRows(race).find((r) => r.sender === "naive")!;
+  const timesPaid = (sender: "naive" | "receipt") => people.map((p) => p.paid[sender]?.length ?? 0);
+  const tallest = Math.max(...timesPaid("naive"), ...timesPaid("receipt"));
   const again = fact.resend.statuses.filter((s) => s === "TRY_AGAIN_LATER").length;
   const classicFee = feeOf(latest.data, "classic");
   const receiptFee = feeOf(latest.data, "receipt");
@@ -19,33 +22,35 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <h1>Retry anything.<br />Pay once.</h1>
-        <p className="lead">PayOnce is a TypeScript library with a small Soroban contract. Each payment your Stellar app sends lands once, through timeouts, crashes and restarts, and, in receipt mode, with two servers retrying at the same time.</p>
-        <p className="quiet">Live at <a href="https://payonce-lemon.vercel.app">payonce-lemon.vercel.app</a>. The <a href="/lab/">Lab</a> there pays on testnet while you watch.</p>
-        <div className="actions"><a className="button primary" href="/docs/">Read the quickstart</a><a className="button" href="/lab/">Watch it live</a><a className="button" href="/explorer/">Check the evidence</a></div>
-      </section>
-
-      <section aria-labelledby="proof">
-        <h2 id="proof">The same {number(people.length)} people, paid by two servers that do not know of each other</h2>
-        <div className="grids">
+        <div className="pitch">
+          <h1>Retry anything.<br />Pay once.</h1>
+          <div>
+            <p className="lead">A reply gets lost, your app retries, and someone is paid twice. Or it crashes, and someone is never paid. PayOnce is for payout apps and AI agents that send money on Stellar.</p>
+            <p>It is a TypeScript library with a small Soroban contract. Each payment your app sends lands once, through timeouts, crashes and restarts, and, in receipt mode, with two servers retrying at the same time.</p>
+            <div className="actions"><a className="button primary" href="/lab/">Try the live Lab</a><a className="button" href="/explorer/">See the evidence</a></div>
+          </div>
+        </div>
+        <div className="compare">
+          <h2>The same {number(people.length)} people, paid by two servers that do not know of each other</h2>
           {(["naive", "receipt"] as const).map((sender) => {
-            const more = people.filter((p) => (p.paid[sender]?.length ?? 0) > 1).length;
+            const times = timesPaid(sender);
+            const more = times.filter((n) => n > 1).length;
+            const name = sender === "naive" ? "Naive sender" : "PayOnce, receipt mode";
             return (
               <figure key={sender}>
-                <div className="people" role="img" aria-label={`${sender === "naive" ? "Naive sender" : "PayOnce"}: ${more} of ${people.length} people were paid more than once`}>
-                  {people.map((p) => { const n = p.paid[sender]?.length ?? 0; return <span key={p.recipient} className={n === 1 ? "one" : "many"}>{n}</span>; })}
-                </div>
-                <figcaption><strong>{sender === "naive" ? "Naive sender" : "PayOnce, receipt mode"}</strong><br />{number(more)} of {number(people.length)} people paid more than once</figcaption>
+                <figcaption><span className={more ? "count wrong" : "count"}>{number(more)} <small>of {number(times.length)}</small></span><span>paid more than once</span><br /><strong>{name}</strong></figcaption>
+                <Columns who={name} times={times} tallest={tallest} />
               </figure>
             );
           })}
+          <p><Badge /> <ColumnsKey /></p>
+          <p>One column is one person. Its height is how many times the public ledger shows them being paid. This is scenario S5b of our testnet run of {when(latest.data.startedAt)}. <a href={`${page}S5b/`}>Open every transaction</a>. The naive count changes from run to run, because it depends on timing; here it was {number(naive.more)}. The naive sender is our own example, not any project&apos;s code.</p>
         </div>
-        <p>One square is one person. The number is how many times the public ledger shows them being paid. This is scenario S5b of our testnet run of {when(latest.data.startedAt)}. <a href={`${page}S5b/`}>Open every transaction</a>. The naive count changes from run to run, because it depends on timing; here it was {number(naive.more)}. The naive sender is our own example, not any project&apos;s code.</p>
       </section>
 
       <section aria-labelledby="failure">
         <h2 id="failure">The failure it fixes</h2>
-        <p><strong>23 December 2026, Stellar testnet.</strong> We sent one signed payment {number(fact.resend.statuses.length)} times, as an app does when it gets no answer. It was paid once. But {again === 2 ? "the last two" : number(again)} replies were <code>TRY_AGAIN_LATER</code>, which reads like &ldquo;not sent yet&rdquo;. An app that believes it builds a new transaction and pays the person twice.</p>
+        <p><strong>23 December 2026, Stellar testnet.</strong> We sent one signed payment {number(fact.resend.statuses.length)} times, as an app does when it gets no answer. It was paid once. But {again === 2 ? "the last two" : number(again)} replies were <code>TRY_AGAIN_LATER</code>, which reads like &ldquo;not sent yet&rdquo;. If an app believes that reply, it builds a new transaction and pays the person twice.</p>
         <p>The payment: <TxLink hash={fact.resend.hash} />. <a href={raw(fact.resend.file)}>Our record of that day</a>.</p>
         <div className="pair">
           <div><h3>Before: a retry that can pay twice</h3><Code label="Code of a retry that can pay twice">{snippet("before")}</Code><p>This is the pattern described in <a href="https://github.com/Neurowealth/Backend/issues/657">a public issue</a> on our list of related projects. The code is ours, not theirs. Our tests run it: when the confirmation comes late, it pays twice.</p></div>
@@ -55,7 +60,7 @@ export default function Home() {
 
       <section aria-labelledby="run">
         <h2 id="run">Run it</h2>
-        <p>You need Node 24. No account and no key. The demo makes throwaway testnet accounts and pays the same people with a naive sender and with PayOnce. PayOnce is not on npm yet, so run this in the repo:</p>
+        <p>You need Node 24. No account and no key. The demo makes throwaway testnet accounts and pays the same people with a naive sender and with PayOnce. PayOnce is not on npm yet, so run this in the repo. To use it in your own app, read the <a href="/docs/">quickstart</a>.</p>
         {/* TODO(M5): git clone line with the public repo URL */}
         <Code label="Commands to run the demo">{"npm install\nnpm run demo"}</Code>
       </section>
@@ -71,6 +76,7 @@ export default function Home() {
               <tr><th scope="row">{number(sum.naive.more)} of {number(sum.naive.payments)}</th><td>Payments that the naive sender made more than once in the same run, S5c included; {plural(sum.naive.missing, "was", "were")} missing</td><td><a href={page}>Full run</a></td></tr>
               <tr><th scope="row">{number(fact.crash.once)} of {number(fact.crash.payments)}</th><td>Payments made exactly once although the process was killed in the middle</td><td><a href={raw(fact.crash.file)}>Crash recovery</a></td></tr>
               <tr><th scope="row">{number(fact.faults.once)} of {number(fact.faults.payments)}</th><td>Payments made exactly once through lost replies, 503 errors and false replies</td><td><a href={raw(fact.faults.file)}>Proxy faults</a></td></tr>
+              {labRun && <tr><th scope="row">{number(labRun.payonce.once)} of {number(labRun.payonce.expected)}</th><td>People whom PayOnce paid exactly once in a recorded run of the <a href="/lab/">hosted Lab</a>, {when(labRun.date)}. The naive sender paid {number(labRun.naive.more)} of {number(labRun.naive.expected)} more than once</td><td><a href={raw(labRun.file)}>Hosted Lab</a></td></tr>}
               <tr><th scope="row">{range(classicFee)} / {range(receiptFee)}</th><td>Network fee of one payment in stroops, classic mode / receipt mode</td><td><a href={page}>Full run</a></td></tr>
               <tr><th scope="row">{number(fact.blocked.fee)}</th><td>Fee in stroops for a duplicate that the contract blocked. It moved no money</td><td><a href={raw(fact.blocked.file)}>Race</a></td></tr>
             </tbody>

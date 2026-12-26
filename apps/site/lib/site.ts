@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { facts, liveProof, loadReports } from "./evidence";
+import { facts, hostedLab, liveProof, loadReports } from "./evidence";
 
 /** The repo. Next.js runs in apps/site. PAYONCE_ROOT lets a test build against another copy of evidence/. */
 const ROOT = process.env.PAYONCE_ROOT ?? resolve(process.cwd(), "../..");
@@ -10,6 +10,7 @@ export const reports = loadReports(EVIDENCE);
 export const fact = facts(EVIDENCE);
 /** The add-ons of 26 December, each with the live run that its label depends on. */
 export const addOns = { checkAccount: liveProof(EVIDENCE, "check-account"), mcp: liveProof(EVIDENCE, "mcp-agent") };
+export const labRun = hostedLab(EVIDENCE);
 export const latest = reports.find((r) => r.kind === "chaos")!;
 export const report = (id: string) => reports.find((r) => r.id === id)!;
 

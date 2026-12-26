@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Answer } from "@/lib/lab/handle";
 import type { Replay } from "@/lib/lab/replay";
 import type { Counted, LabEvent, LabSender } from "@/lib/lab/run";
-import { contractUrl, accountUrl, txUrl } from "@/lib/links";
+import { Address, Badge, Columns, ColumnsKey, TxLink } from "@/components/marks";
+import { contractUrl, accountUrl } from "@/lib/links";
 import { readLines } from "@/lib/lines";
 
 type Start = Extract<LabEvent, { type: "start" }>;
@@ -16,7 +17,7 @@ const EMPTY: Live = { start: null, rows: [], notes: [], count: null };
 const BELIEFS: Record<string, string> = { PAYING: "paying…", PAID: "says: paid", GAVE_UP: "says: not paid", FAILED: "says: failed", UNKNOWN: "says: unknown" };
 
 const Hashes = ({ hashes }: { hashes: string[] }) => (
-  <td className={hashes.length !== 1 ? "wrong" : ""}><strong>{hashes.length}×</strong> {hashes.map((h) => <span key={h} className="tx"><a className="mono" href={txUrl(h)} aria-label={`Transaction ${h} on stellar.expert`}>{h.slice(0, 8)}…</a></span>)}</td>
+  <td className={hashes.length !== 1 ? "wrong" : ""}><strong>{hashes.length}×</strong> {hashes.map((h) => <TxLink key={h} hash={h} />)}</td>
 );
 
 /** The same table for a live count and for a recorded one. Only the label says which it is. */
@@ -26,17 +27,20 @@ function CountTable({ caption, payonceName, senders, recipients }: { caption: st
       <table>
         <caption>{caption}</caption>
         <thead><tr><th scope="col">Recipient</th><th scope="col">Naive sender</th><th scope="col">{payonceName}</th></tr></thead>
-        <tbody>{recipients.map((r) => <tr key={r.recipient}><th scope="row" className="mono" title={r.recipient}>{r.recipient.slice(0, 6)}…{r.recipient.slice(-6)}</th><Hashes hashes={r.naive} /><Hashes hashes={r.payonce} /></tr>)}</tbody>
+        <tbody>{recipients.map((r) => <tr key={r.recipient}><th scope="row"><Address value={r.recipient} /></th><Hashes hashes={r.naive} /><Hashes hashes={r.payonce} /></tr>)}</tbody>
       </table>
     </div>
   );
+  const timesPaid = (s: LabSender) => recipients.map((r) => r[s].length);
+  const tallest = Math.max(1, ...timesPaid("naive"), ...timesPaid("payonce"));
   return (
     <>
       <div className="grids">
         {(["naive", "payonce"] as const).map((s) => (
-          <p key={s} className="tally"><strong className={senders[s].paidOnce === senders[s].expected ? "right" : "wrong"}>{senders[s].paidOnce} of {senders[s].expected} paid exactly once</strong><br />{s === "naive" ? "Naive sender" : payonceName}: {senders[s].paidMoreThanOnce} paid more than once, {senders[s].missing} not paid</p>
+          <div key={s} className="tally"><strong className={senders[s].paidOnce === senders[s].expected ? "right" : "wrong"}>{senders[s].paidOnce} of {senders[s].expected} paid exactly once</strong><br />{s === "naive" ? "Naive sender" : payonceName}: {senders[s].paidMoreThanOnce} paid more than once, {senders[s].missing} not paid<Columns who={s === "naive" ? "Naive sender" : payonceName} times={timesPaid(s)} tallest={tallest} /></div>
         ))}
       </div>
+      <p>One column is one person. <ColumnsKey missing={[...timesPaid("naive"), ...timesPaid("payonce")].includes(0)} /></p>
       {recipients.length > 20 ? <details><summary>All {recipients.length} recipients, with every transaction</summary>{table}</details> : table}
     </>
   );
@@ -46,7 +50,7 @@ export function Recorded({ replay }: { replay: Replay }) {
   const date = `${replay.startedAt.slice(0, 16).replace("T", " ")} UTC`;
   return (
     <div className="recorded">
-      <p><span className="badge">Recorded</span> {replay.scenario}: {replay.title}. Testnet run of {date}, not made for you now. <a href={`/explorer/${replay.report}/${replay.scenario}/`}>The full record</a>.</p>
+      <p><Badge /> {replay.scenario}: {replay.title}. Testnet run of {date}, not made for you now. <a href={`/explorer/${replay.report}/${replay.scenario}/`}>The full record</a>.</p>
       <CountTable caption={`Recorded on ${date}, counted from Horizon`} payonceName={replay.payonceName} senders={{ naive: replay.naive, payonce: replay.payonce }} recipients={replay.recipients} />
     </div>
   );
@@ -118,13 +122,13 @@ export function Lab({ replay }: { replay: Replay }) {
 
       {phase !== "idle" && start && (
         <div className="live">
-          <p><span className="badge on">Live</span> {phase === "recorded" ? "What was seen of your run before it stopped. It was not counted." : "Made for you now, on testnet."} Each sender pays {start.amount} XLM to the same {start.recipients.length} accounts. About {start.lostReplies}% of the replies to a send are thrown away on purpose, by the same rule for both.</p>
+          <p><Badge live /> {phase === "recorded" ? "What was seen of your run before it stopped. It was not counted." : "Made for you now, on testnet."} Each sender pays {start.amount} XLM to the same {start.recipients.length} accounts. About {start.lostReplies}% of the replies to a send are thrown away on purpose, by the same rule for both.</p>
           {live.notes.map((n) => <p key={n}>{n}</p>)}
           <div className="scroll" role="region" aria-label="What the senders report" tabIndex={0}>
             <table>
               <caption>What each sender reports while it pays. It is not the count.</caption>
               <thead><tr><th scope="col">Recipient</th><th scope="col">Naive sender</th><th scope="col">PayOnce, receipt mode</th></tr></thead>
-              <tbody>{live.rows.map((r, i) => <tr key={start.recipients[i]}><th scope="row" className="mono" title={start.recipients[i]}>{start.recipients[i]!.slice(0, 6)}…{start.recipients[i]!.slice(-6)}</th>{cell(r, "naive")}{cell(r, "payonce")}</tr>)}</tbody>
+              <tbody>{live.rows.map((r, i) => <tr key={start.recipients[i]}><th scope="row"><Address value={start.recipients[i]!} /></th>{cell(r, "naive")}{cell(r, "payonce")}</tr>)}</tbody>
             </table>
           </div>
           <p className="quiet">PayOnce sends the same signed transaction again until it sees it on the ledger; that can only pay once. The naive sender makes a new one each time.</p>
@@ -135,7 +139,7 @@ export function Lab({ replay }: { replay: Replay }) {
               {count.outOfTime && <p><strong>The time for one run was up before every payment was finished.</strong> A payment that is not finished is not lost or paid twice, but this page cannot finish it.</p>}
               <CountTable caption={`Live, counted from Horizon at ledger ${count.ledger}`} payonceName="PayOnce, receipt mode" senders={count.senders} recipients={count.recipients} />
               {count.senders.naive.paidMoreThanOnce === 0 && <p>This time the naive sender paid nobody twice. It depends on which replies are lost, and when.</p>}
-              {count.failed.length > 0 && <p>Transactions that reached the ledger, failed and moved no money: {count.failed.map((f) => <span key={f.hash} className="tx"><a className="mono" href={txUrl(f.hash)}>{f.hash.slice(0, 8)}…</a> ({f.sender === "naive" ? "naive" : "PayOnce"})</span>)}</p>}
+              {count.failed.length > 0 && <p>Transactions that reached the ledger, failed and moved no money: {count.failed.map((f) => <span key={f.hash}><TxLink hash={f.hash} />({f.sender === "naive" ? "naive" : "PayOnce"}) </span>)}</p>}
               <p className="quiet">Payers: <a href={accountUrl(start.payers.naive)}>naive sender</a>, <a href={accountUrl(start.payers.payonce)}>PayOnce</a>. <a href={contractUrl(start.receiptContract)}>Receipt contract</a>. Started {start.startedAt.slice(0, 19).replace("T", " ")} UTC.</p>
             </>
           )}

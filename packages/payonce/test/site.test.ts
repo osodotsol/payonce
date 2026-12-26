@@ -59,6 +59,12 @@ describe("evidence to tables", () => {
     expect(f.resend.statuses).toEqual(["PENDING", "PENDING", "DUPLICATE", "DUPLICATE", "TRY_AGAIN_LATER", "TRY_AGAIN_LATER"]);
     expect(feeOf(loadReports(EVIDENCE)[0].data, "receipt")).toEqual({ lowest: 45269, highest: 45269 });
   });
+
+  it("counts the recorded run of the hosted Lab, and shows the add-ons' live runs", async () => {
+    const { hostedLab, liveProof } = await load("apps/site/lib/evidence.ts");
+    expect(hostedLab(EVIDENCE)).toMatchObject({ naive: { expected: 5, once: 4, more: 1, missing: 0 }, payonce: { expected: 5, once: 5, more: 0, missing: 0 } });
+    for (const script of ["check-account", "mcp-agent"]) expect(liveProof(EVIDENCE, script)).toMatchObject({ proven: true, date: expect.stringContaining("2026-12-26") });
+  });
 });
 
 describe("the build stops when the evidence is not whole", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Badge, Copy } from "@/components/marks";
 import { accountUrl, txUrl } from "@/lib/links";
 import { LookupProblem, lookUpReceipt, lookUpTx } from "@/lib/lookup";
 
@@ -25,8 +26,8 @@ function useLookup() {
   };
   const shown = (
     <>
-      <div role="status">{answer && <p><strong>{answer.text}</strong></p>}</div>
-      {answer?.facts && <dl className="about">{answer.facts.map(([name, value, href]) => <div key={name}><dt>{name}</dt><dd>{href ? <a className="mono" href={href}>{value}</a> : value}</dd></div>)}</dl>}
+      <div role="status">{answer && <p>{answer.facts && <Badge live />}<strong>{answer.text}</strong></p>}</div>
+      {answer?.facts && <dl className="about">{answer.facts.map(([name, value, href]) => <div key={name}><dt>{name}</dt><dd>{href ? <><a className="mono" href={href}>{value}</a><Copy value={value} what={name.toLowerCase()} /></> : value}</dd></div>)}</dl>}
     </>
   );
   return { submit, busy, shown };

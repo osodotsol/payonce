@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { ANY_OPEN, TRANSITIONS, type FromSpec } from "payonce";
-import { Code, Scroll } from "@/components/parts";
+import { Code, Proof, Scroll } from "@/components/parts";
 import { StateDiagram } from "@/components/diagram";
 import { feeOf, totals } from "@/lib/evidence";
-import { fact, latest, number, raw, receiptTtl, snippet } from "@/lib/site";
+import { addOns, fact, latest, number, raw, receiptTtl, snippet } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Docs" };
 
@@ -99,7 +99,7 @@ const agent = createAgentPayments({
   approve: (payment) => askAPerson(payment), // only true lets it through
 });
 await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</Code>
-          <p>It cannot tell when a model decides to pay a second time: that is a new call, and so a new payment. The cap for each run and the approval are for that. Take <code>runId</code> and <code>toolCallId</code> from your framework, never from the model&apos;s own text. This part is tested on the pretend ledger only; none of our recorded runs use it.</p>
+          <p>It cannot tell when a model decides to pay a second time: that is a new call, and so a new payment. The cap for each run and the approval are for that. Take <code>runId</code> and <code>toolCallId</code> from your framework, never from the model&apos;s own text. One recorded testnet run uses it, through our MCP server: <Proof of={addOns.mcp} />. The rest of its tests run on the pretend ledger.</p>
         </section>
 
         <section aria-labelledby="states">

@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
-import { raw, txUrl, when } from "@/lib/site";
+import { Address, TxLink } from "@/components/marks";
+import { raw, when } from "@/lib/site";
 import type { Transaction, scenarioRows } from "@/lib/evidence";
 import { SENDER_NAMES } from "@/lib/evidence";
 import { number } from "@/lib/site";
 
-export const TxLink = ({ hash, short = true }: { hash: string; short?: boolean }) => (
-  <a className="mono" href={txUrl(hash)} aria-label={`Transaction ${hash} on stellar.expert`}>{short ? `${hash.slice(0, 8)}…` : hash}</a>
-);
+export { Address, TxLink };
 
 /** Says what an add-on's live run showed. It is read from evidence/, so it cannot claim more than that. */
 export const Proof = ({ of }: { of: { proven: boolean; file: string | null; date: string | null } }) =>
   of.file && of.date
-    ? <a href={raw(of.file)}>{of.proven ? "Live testnet run: PASS" : "Experimental. Live testnet run: not passed"}, {when(of.date)}</a>
+    ? <a href={raw(of.file)}>{of.proven ? "Tested live on testnet: PASS" : "Experimental. Live testnet run: not passed"}, {when(of.date)}</a>
     : <strong>Experimental: tested offline, no live testnet run recorded yet</strong>;
 
 export const Code = ({ children, label }: { children: string; label: string }) => (
@@ -46,6 +45,6 @@ export function ScenarioTable({ rows, caption }: { rows: ReturnType<typeof scena
 
 export const PaidCell = ({ txs }: { txs: Transaction[] | undefined }) => (
   <td className={txs && txs.length !== 1 ? "wrong" : ""}>
-    {txs ? <><strong>{txs.length}×</strong> {txs.map((t) => <span key={t.hash} className="tx"><TxLink hash={t.hash} /></span>)}</> : "not run"}
+    {txs ? <><strong>{txs.length}×</strong> {txs.map((t) => <TxLink key={t.hash} hash={t.hash} />)}</> : "not run"}
   </td>
 );
