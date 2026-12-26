@@ -2,3 +2,7 @@
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const contractUrl = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 export const accountUrl = (id: string) => `https://stellar.expert/explorer/testnet/account/${id}`;
+/** The pages of our recorded runs. Their old addresses under /explorer/ still lead here (next.config.ts). */
+export const runUrl = (run: string, scenario?: string) => `/app/runs/${run}/${scenario ? `${scenario}/` : ""}`;
+// TODO(M5): the repo is not public yet, so this link and those to files in it give a 404 to visitors.
+export const REPO = "https://github.com/osodotsol/payonce";

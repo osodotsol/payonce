@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { facts, hostedLab, liveProof, loadReports } from "./evidence";
+import { checkedAccount, consoleKill, countTransactions, facts, hostedLab, liveProof, liveReports, loadReports, marketEntries, receiptProof } from "./evidence";
+import { shownParts } from "./snippets";
 
 /** The repo. Next.js runs in apps/site. PAYONCE_ROOT lets a test build against another copy of evidence/. */
 const ROOT = process.env.PAYONCE_ROOT ?? resolve(process.cwd(), "../..");
@@ -11,6 +12,13 @@ export const fact = facts(EVIDENCE);
 /** The add-ons of 26 December, each with the live run that its label depends on. */
 export const addOns = { checkAccount: liveProof(EVIDENCE, "check-account"), mcp: liveProof(EVIDENCE, "mcp-agent") };
 export const labRun = hostedLab(EVIDENCE);
+export const kill = consoleKill(EVIDENCE);
+export const receipt = receiptProof(EVIDENCE);
+/** Newest first. */
+export const live = liveReports(EVIDENCE);
+export const transactions = countTransactions(reports, live);
+/** Where the account check has something to find: a payer of our naive sender, from that check's own report. */
+export const exampleAccount = checkedAccount(EVIDENCE);
 export const latest = reports.find((r) => r.kind === "chaos")!;
 export const report = (id: string) => reports.find((r) => r.id === id)!;
 
@@ -19,12 +27,17 @@ export * from "./links";
 export const number = (n: number) => n.toLocaleString("en-US");
 export const when = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 
-/** The code people read on the page is the file the tests run. */
-export function snippet(name: "before" | "after") {
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const dayOf = (iso: string) => day.format(new Date(iso));
+
+/** The code people read on the page is the file the tests run: every part between "#region shown" and "#endregion". */
+export function snippet(name: "before" | "after" | "short") {
   const text = readFileSync(join(process.cwd(), "snippets", `${name}.mjs`), "utf8").replaceAll("\r\n", "\n");
-  const shown = /\/\/ #region shown\n([\s\S]*?)\n\/\/ #endregion/.exec(text)?.[1];
-  if (!shown) throw new Error(`snippets/${name}.mjs has no region to show`);
-  return shown;
+  return shownParts(text, name);
+}
+
+export function market() {
+  return marketEntries(readFileSync(resolve(process.cwd(), "../../docs/market-evidence.md"), "utf8").replaceAll("\r\n", "\n"));
 }
 
 /** How long the contract keeps a receipt, from its source. */

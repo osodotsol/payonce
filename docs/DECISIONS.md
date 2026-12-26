@@ -449,6 +449,19 @@ Decided by Samuel on 26 Dec 2026.
   Public Sans, are files in `apps/site/fonts/` (SIL Open Font License), so a build needs no font server. A drawing shows
   one column for each recipient, from the same rows as the tables.
 
+## Site redesign, 26 Dec (Samuel's brief)
+
+- The Lab and the Explorer are now pages of an app under `/app/`. `/lab/` and `/explorer/...` redirect there, so the links
+  in `JUDGES.md` and `docs/DEPLOY.md` work before and after the next deploy.
+- "Re-check every run now" checks the newest full chaos report, in the browser. The caption says so; `npm run verify`
+  checks the demo, the live reports and all checksums too.
+- The landing page says "every payment" and "0 paid twice in 1,000". The setup that is not protected (S5c, 5 of 100) is
+  not in the 1,000, so a caption next to each such figure names it, and Limits gives its numbers.
+- "Who has this bug" lists all 11 links that can be opened (10 projects). Its caption says that some are fixes or requests.
+- Besley is replaced by Newsreader (SIL Open Font License), also a file in the repo.
+- **F-63: the repo's address on GitHub gives a 404 to visitors** (seen 26 Dec). The site links to it from the header, the
+  footer and the app. It has to be public before submission. TODO(M5) in `apps/site/lib/links.ts`.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).

@@ -19,7 +19,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `scripts/live/` | Live testnet scripts. **Samuel runs these, not the agent** (agent: `--dry-run` only); reports go to `evidence/live/` and `evidence/reports/` |
 | `scripts/demo.mjs` | `npm run demo`, the judges' one command. Same rule: the agent uses `npm run demo -- --dry-run` |
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
-| `apps/site/` | Next.js site: landing, docs, Lab, evidence Explorer. Pages read `evidence/` at build time; only `app/api/lab/` needs a server (`lib/lab/`, testnet only) |
+| `apps/site/` | Next.js site: landing, docs, and the app under `/app/` (Lab, account check, crash replay, runs, verify). Pages read `evidence/` at build time; only `app/api/lab/` needs a server (`lib/lab/`, testnet only) |
 | `apps/console/` | Payout console: example app on the public API only. Agent: `npm run console:dry-run` only |
 | `evidence/` | Proof: pass rules (`PROTOCOL-*.txt`), full output of our checks (`runs/`), live, chaos and demo (`evidence/demo/`) reports, generated `README.md` and `COSTS.md`, `SHA256SUMS` |
 | `docs/` | `PLAN.md`, `DECISIONS.md`, `ROADMAP.md` (PLAN is canonical and never edited) |

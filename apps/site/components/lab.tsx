@@ -6,11 +6,13 @@ import type { Replay } from "@/lib/lab/replay";
 import type { Counted, LabEvent, LabSender } from "@/lib/lab/run";
 import { Address, Badge, Columns, ColumnsKey, TxLink } from "@/components/marks";
 import { contractUrl, accountUrl } from "@/lib/links";
+import { runUrl } from "@/lib/links";
+import { labSteps, type LabRow } from "@/lib/lab/steps";
 import { readLines } from "@/lib/lines";
 
 type Start = Extract<LabEvent, { type: "start" }>;
 type Count = Extract<LabEvent, { type: "count" }>;
-interface Row { naive: string; payonce: string; sent: Record<LabSender, number>; lost: Record<LabSender, number> }
+type Row = LabRow;
 interface Live { start: Start | null; rows: Row[]; notes: string[]; count: Count | null }
 const EMPTY: Live = { start: null, rows: [], notes: [], count: null };
 /** What the naive sender believes. PayOnce's states are shown under their own names. */
@@ -50,7 +52,7 @@ export function Recorded({ replay }: { replay: Replay }) {
   const date = `${replay.startedAt.slice(0, 16).replace("T", " ")} UTC`;
   return (
     <div className="recorded">
-      <p><Badge /> {replay.scenario}: {replay.title}. Testnet run of {date}, not made for you now. <a href={`/explorer/${replay.report}/${replay.scenario}/`}>The full record</a>.</p>
+      <p><Badge /> {replay.scenario}: {replay.title}. Testnet run of {date}, not made for you now. <a href={runUrl(replay.report, replay.scenario)}>The full record</a>.</p>
       <CountTable caption={`Recorded on ${date}, counted from Horizon`} payonceName={replay.payonceName} senders={{ naive: replay.naive, payonce: replay.payonce }} recipients={replay.recipients} />
     </div>
   );
@@ -114,11 +116,17 @@ export function Lab({ replay }: { replay: Replay }) {
   );
   const { start, count } = live;
   return (
-    <div className="lab">
-      {limits?.live !== false && <p><button className="button primary" onClick={run} disabled={phase === "running"}>{phase === "running" ? "Running…" : phase === "idle" ? "Start a live run" : "Start another live run"}</button></p>}
+    <div className="box">
+      {limits?.live !== false && <p><button className="button primary big" onClick={run} disabled={phase === "running"}>{phase === "running" ? "Running…" : phase === "idle" ? "Start a live run" : "Start another live run"}</button></p>}
       {limits?.live === false && phase === "idle" && <p><strong>Live runs are switched off on this server.</strong> Here is a recorded run.</p>}
       {limits?.live && <p className="quiet">Limits: {limits.limits.runsPerIpPerHour} runs an hour for each visitor; {limits.limits.paymentsPerDay} payments and {limits.limits.xlmPerDay} test XLM a day for everybody together. One run at a time.</p>}
       <div role="status">{message && <p><strong>{message}</strong></p>}</div>
+
+      {(phase === "running" || phase === "counted") && (
+        <ol className="progress" aria-label="What is happening now">
+          {labSteps({ started: start !== null, notes: live.notes, rows: live.rows, counted: count !== null }).map((s) => <li key={s.name} className={s.state} aria-current={s.state === "now" ? "step" : undefined}><strong>{s.name}</strong>{s.detail || <span className="hidden">{s.state}</span>}</li>)}
+        </ol>
+      )}
 
       {phase !== "idle" && start && (
         <div className="live">

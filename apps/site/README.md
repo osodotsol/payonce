@@ -1,7 +1,8 @@
 # PayOnce site
 
-Landing page, docs, the Lab and the evidence Explorer. Every page is made at build time. Only the Lab's two
-routes in `app/api/lab/` need a server.
+Landing page and docs (`app/(site)/`), and the app (`app/app/`): Overview, Watch it live (the Lab), Check an account,
+Replay a crash, Connect an agent, Runs, Verify. Every page is made at build time. Only the Lab's two routes in
+`app/api/lab/` need a server. The old addresses `/lab/` and `/explorer/…` lead to the new ones (`lib/redirects.ts`).
 
 ```powershell
 npm run site:build         # from the repo root
@@ -12,14 +13,19 @@ npm run site:dev           # while working on it
 - **No result is typed.** `lib/evidence.ts` reads `evidence/` at build time and counts the payments again from
   the recorded transactions. The build stops if a file on the checksum list is missing or has changed, if there
   is no finished chaos or demo report, or if a report's counts do not follow from its transactions.
-- **The code samples are files the tests run:** `snippets/before.mjs` and `snippets/after.mjs`, run by
+- **The code samples are files the tests run:** `snippets/after.mjs`, `short.mjs` and `before.mjs`, run by
   `packages/payonce/test/snippets.test.ts`.
 - **The table of states** comes from the library's own transition table.
 - `/raw/` holds the evidence files byte for byte, so their checksums can be compared with `SHA256SUMS`.
-- The Explorer's search box looks through the recorded runs. Its live lookup asks Stellar's public testnet
+- **"Re-check every run now"** (`lib/verify.ts`) loads the newest full chaos report from `/raw/`, checks its checksum,
+  counts it again and compares every transaction with Horizon, all in the visitor's browser. `npm run verify` checks more.
+- **The receipt panel** (`components/live-receipt.tsx`) asks the contract and Horizon. It says "Recorded" until both have
+  answered, and also when they do not answer.
+- The projects under "Who has this bug" are read from `docs/market-evidence.md`.
+- The search box on Runs looks through the recorded runs. The live lookup there asks Stellar's public testnet
   servers from the visitor's browser (`lib/lookup.ts`). It only reads.
-- Fonts: Besley and Public Sans, in `fonts/` with their licences. Nothing is loaded from a font server.
-- Tests: `site.test.ts`, `lab.test.ts` and `lookup.test.ts` in `packages/payonce/test/`.
+- Fonts: Newsreader and Public Sans, in `fonts/` with their licences. Nothing is loaded from a font server.
+- Tests: `site.test.ts`, `site-app.test.ts`, `lab.test.ts` and `lookup.test.ts` in `packages/payonce/test/`.
 
 ## The Lab
 

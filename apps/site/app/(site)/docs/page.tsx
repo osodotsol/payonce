@@ -3,7 +3,7 @@ import { ANY_OPEN, TRANSITIONS, type FromSpec } from "payonce";
 import { Code, Proof, Scroll } from "@/components/parts";
 import { StateDiagram } from "@/components/diagram";
 import { feeOf, totals } from "@/lib/evidence";
-import { addOns, fact, latest, number, raw, receiptTtl, snippet } from "@/lib/site";
+import { addOns, fact, latest, number, raw, receiptTtl, runUrl, snippet } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Docs" };
 
@@ -14,7 +14,7 @@ export default function Docs() {
   const limit = totals(latest.data).unprotected;
   const fee = (sender: "classic" | "receipt") => number(feeOf(latest.data, sender).highest);
   return (
-    <div className="docs">
+    <div className="wrap docs">
       <nav aria-label="On this page" className="toc">
         <ul>
           <li><a href="#quickstart">Quickstart</a></li><li><a href="#modes">Which mode</a></li><li><a href="#api">API</a></li>
@@ -46,7 +46,7 @@ export default function Docs() {
               <tbody>
                 <tr><th scope="row">Use it when</th><td>One machine pays. Several processes are fine if they share one SQLite file</td><td>Two or more servers may pay the same list, each with its own store</td></tr>
                 <tr><th scope="row">What stops the second payment</th><td>The record in your store</td><td>The contract on the ledger, and your store</td></tr>
-                <tr><th scope="row">Two servers with separate stores</th><td><strong>Can pay twice.</strong> In our run, {number(limit.more)} of {number(limit.payments)} people were paid more than once (<a href={`/explorer/${latest.id}/S5c/`}>S5c</a>)</td><td>One payment lands and the other is refused</td></tr>
+                <tr><th scope="row">Two servers with separate stores</th><td><strong>Can pay twice.</strong> In our run, {number(limit.more)} of {number(limit.payments)} people were paid more than once (<a href={runUrl(latest.id, "S5c")}>S5c</a>)</td><td>One payment lands and the other is refused</td></tr>
                 <tr><th scope="row">Network fee in our run, in stroops</th><td>{fee("classic")}</td><td>{fee("receipt")}</td></tr>
                 <tr><th scope="row">Proof on the ledger</th><td>An ordinary payment</td><td>A payment and a receipt: token, recipient, amount, ledger</td></tr>
               </tbody>
@@ -120,7 +120,7 @@ await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</
         <section aria-labelledby="limits">
           <h2 id="limits">Limits</h2>
           <ul className="plain">
-            <li><strong>Two servers with separate stores in classic mode (S5c).</strong> Not protected. In our run {number(limit.more)} of {number(limit.payments)} people were <a href={`/explorer/${latest.id}/S5c/`}>paid more than once</a>. Use receipt mode or one shared store.</li>
+            <li><strong>Two servers with separate stores in classic mode (S5c).</strong> Not protected. In our run {number(limit.more)} of {number(limit.payments)} people were <a href={runUrl(latest.id, "S5c")}>paid more than once</a>. Use receipt mode or one shared store.</li>
             <li><strong>Receipts expire.</strong> The contract keeps a receipt for {number(ttl.ledgers)} ledgers, about {number(ttl.days)} days. PayOnce does not extend it, and we have not tested what happens later. Do not count on a receipt to stop a retry that comes after that.</li>
             <li><strong>A blocked duplicate costs a fee.</strong> When two servers race and the contract refuses one, that transaction still pays the network. We measured {number(fact.blocked.fee)} stroops (<a href={raw(fact.blocked.file)}>record</a>). It moves no money.</li>
             <li><strong>RPC servers forget.</strong> They keep transactions for about 7 days. An older open payment is settled from its receipt, or ends as <code>NEEDS_ATTENTION</code>.</li>

@@ -1,0 +1,205 @@
+// The logic behind the site's app pages: the check in the visitor's browser, the crash timeline, the receipt, the
+// Lab's steps and the old addresses. On the real evidence; Horizon is a table in memory: no network.
+
+import { readFileSync } from "node:fs";
+import { Address, Keypair, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = new URL("../../../", import.meta.url);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- modules of another workspace
+const load = (path: string): Promise<any> => import(/* @vite-ignore */ new URL(path, ROOT).href);
+const text = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
+const EVIDENCE = new URL("evidence/", ROOT);
+const FULL = "reports/chaos-2026-12-24T15-57-28-877Z";
+
+interface Tx { hash: string; successful: boolean; ledger: number; source_account: string; paging_token: string }
+interface Files { reportName: string; report: string; manifestName: string; manifest: string; sums: string }
+
+describe("the check in the browser", () => {
+  let files: Files;
+  let byAccount: Map<string, Tx[]>;
+  const all = () => new Map([...byAccount.values()].flat().map((t) => [t.hash, t]));
+
+  beforeAll(() => {
+    files = { reportName: `${FULL}.json`, report: text(`evidence/${FULL}.json`), manifestName: `${FULL}.manifest.json`, manifest: text(`evidence/${FULL}.manifest.json`), sums: text("evidence/SHA256SUMS") };
+    // A Horizon that knows what the report says. Each payment was sent by the payer the manifest planned for it.
+    const data = JSON.parse(files.report);
+    const manifest = JSON.parse(files.manifest);
+    const payerOf = new Map(manifest.expected.map((e: { businessKey: string; payer: string }) => [e.businessKey, e.payer]));
+    byAccount = new Map(manifest.payers.map((p: string) => [p, []]));
+    let n = 0;
+    for (const t of data.scenarios.flatMap((s: { runs: { transactions: object[] }[] }) => s.runs).flatMap((r: { transactions: object[] }) => r.transactions)) {
+      const payer = (payerOf.get(t.payment) ?? manifest.payers[0]) as string;
+      byAccount.get(payer)!.push({ hash: t.hash, successful: t.outcome.startsWith("paid"), ledger: t.ledger, source_account: payer, paging_token: String(++n) });
+    }
+    byAccount.set("FUNDER", data.setup.map((hash: string) => ({ hash, successful: true, ledger: 1, source_account: "FUNDER", paging_token: String(++n) })));
+  });
+
+  const horizon = (table = byAccount, network = "Test SDF Network ; September 2015") => async (url: string) => {
+    const { pathname, searchParams } = new URL(url);
+    const [, kind, id] = pathname.split("/");
+    if (!kind) return { network_passphrase: network };
+    if (kind === "transactions") return [...table.values()].flat().find((t) => t.hash === id) ?? null;
+    const from = Number(searchParams.get("cursor") ?? 0);
+    const list = table.get(id as string);
+    return list ? { _embedded: { records: list.filter((t) => Number(t.paging_token) > from).slice(0, Number(searchParams.get("limit"))) } } : null;
+  };
+  const verify = async (f: Files, get = horizon()) => (await load("apps/site/lib/verify.ts")).verifyReport({ files: f, get }) as Promise<{ verdict: string; checks: { label: string; problems: string[] }[] }>;
+  const problems = (r: { checks: { problems: string[] }[] }) => r.checks.flatMap((c) => c.problems).join("\n");
+  /** The table with one transaction replaced, or left out. */
+  const changed = (hash: string, change: Partial<Tx> | null) => new Map([...byAccount].map(([a, list]) => [a, list.flatMap((t) => (t.hash !== hash ? [t] : change ? [{ ...t, ...change }] : []))]));
+
+  it("ends in VERIFY OK on the untouched report, and tells how far it is", async () => {
+    const { verifyReport } = await load("apps/site/lib/verify.ts");
+    const seen: { done: number; total: number }[] = [];
+    const result = await verifyReport({ files, get: horizon(), onProgress: (p: { done: number; total: number }) => seen.push(p) });
+    expect(problems(result)).toBe("");
+    expect(result.verdict).toBe("VERIFY OK");
+    expect(seen[0]?.done).toBe(0);
+    expect(seen.at(-1)).toMatchObject({ done: all().size, total: all().size });
+  });
+
+  it("ends in VERIFY FAILED when one hash of the report is changed", async () => {
+    const first = JSON.parse(files.report).scenarios[0].runs[1].transactions[0].hash as string;
+    const result = await verify({ ...files, report: files.report.replaceAll(first, "ab".repeat(32)) });
+    expect(result.verdict).toBe("VERIFY FAILED");
+    expect(problems(result)).toMatch(/has changed since its checksum was written/);
+    expect(problems(result)).toMatch(/abab is not on Horizon/);
+    expect(problems(result)).toContain(`${first} is on Horizon, but not in the report`);
+  });
+
+  it("ends in VERIFY FAILED when a count is changed, even with a checksum made to match", async () => {
+    const data = JSON.parse(files.report);
+    data.scenarios[0].runs[0].audit.paidMoreThanOnce = 0;
+    const report = JSON.stringify(data);
+    const { createHash } = await import("node:crypto");
+    const sum = createHash("sha256").update(report).digest("hex");
+    const result = await verify({ ...files, report, sums: files.sums.replace(new RegExp(`[0-9a-f]{64}(  ${FULL}\\.json)`), `${sum}$1`) });
+    expect(result.verdict).toBe("VERIFY FAILED");
+    expect(result.checks[0]?.problems).toEqual([]);
+    expect(problems(result)).toMatch(/S1 naive: the report's counts do not follow/);
+  });
+
+  it("ends in VERIFY FAILED when Horizon disagrees, forgets, is another network or does not answer", async () => {
+    const hash = JSON.parse(files.report).scenarios[1].runs[2].transactions[5].hash as string;
+    for (const [get, why] of [
+      [horizon(changed(hash, { successful: false })), /Horizon says failed/],
+      [horizon(changed(hash, { ledger: 1 })), /Horizon says 1/],
+      [horizon(changed(hash, null)), /is not on Horizon/],
+      [horizon(byAccount, "Public Global Stellar Network ; September 2015"), /not on testnet/],
+      [() => Promise.reject(new Error("Horizon did not answer")), /did not answer/],
+    ] as const) {
+      const result = await verify(files, get as ReturnType<typeof horizon>);
+      expect(result.verdict).toBe("VERIFY FAILED");
+      expect(problems(result)).toMatch(why);
+    }
+  });
+
+  it("reports text that is no JSON as a failure, not as a crash", async () => {
+    expect((await verify({ ...files, report: "<html>" })).verdict).toBe("VERIFY FAILED");
+  });
+
+  it("asks again after a refusal, takes 404 as an answer, and gives up in plain words", async () => {
+    const { patientGet } = await load("apps/site/lib/verify.ts");
+    const answers = (...statuses: number[]) => { let i = 0; return async () => new Response('{"a":1}', { status: statuses[Math.min(i++, statuses.length - 1)] }); };
+    expect(await patientGet({ pauseMs: 1, fetcher: answers(429, 503, 200) })("https://x/")).toEqual({ a: 1 });
+    expect(await patientGet({ pauseMs: 1, fetcher: answers(404) })("https://x/")).toBeNull();
+    await expect(patientGet({ pauseMs: 1, tries: 2, fetcher: answers(429) })("https://x/")).rejects.toThrow(/status 429.*says nothing about the evidence/);
+  });
+});
+
+describe("the recorded crash and the recorded receipt", () => {
+  const root = decodeURIComponent(EVIDENCE.pathname).replace(/^\/([A-Za-z]:)/, "$1");
+
+  it("tells the console kill in order: 5 landed before the restart, 20 in the end, each once", async () => {
+    const { consoleKill } = await load("apps/site/lib/evidence.ts");
+    const kill = consoleKill(root);
+    expect([kill.before.paidOnce, kill.after.paidOnce, kill.again.paidOnce, kill.again.paidMoreThanOnce]).toEqual([5, 20, 20, 0]);
+    expect(kill.payments).toHaveLength(20);
+    expect(new Set(kill.payments.map((p: { hash: string }) => p.hash)).size).toBe(20);
+    expect(kill.payments.map((p: { early: boolean }) => p.early)).toEqual([...Array(5).fill(true), ...Array(15).fill(false)]);
+    expect(kill).toMatchObject({ signal: "SIGKILL", setup: [{ ledger: 6436072 }] });
+  });
+
+  it("lists every live report, newest first, and counts a transaction once", async () => {
+    const { countTransactions, liveReports, loadReports } = await load("apps/site/lib/evidence.ts");
+    const live = liveReports(root);
+    expect(live).toHaveLength(11);
+    expect(live[0].script).toBe("lab-hosted");
+    const reports = loadReports(root);
+    expect(countTransactions(reports, [...live, ...live])).toBe(countTransactions(reports, live));
+  });
+
+  it("names the receipt as the contract does, and says 'paid once' only if testnet's answers agree", async () => {
+    const { receiptProof } = await load("apps/site/lib/evidence.ts");
+    const { ledgerKey, readReceipt } = await load("apps/site/lib/lookup.ts");
+    const proof = receiptProof(root);
+    expect(Buffer.from(await ledgerKey(proof.paymentId, proof.namespace)).toString("hex")).toBe(proof.key);
+    expect(proof.refused.hash).not.toBe(proof.hash);
+
+    const entry = (name: string, value: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val: value });
+    const held = (to = proof.to) => xdr.ScVal.scvMap([
+      entry("amount", nativeToScVal(BigInt(proof.amount.replace(".", "")), { type: "i128" })), entry("ledger", nativeToScVal(proof.ledger, { type: "u32" })),
+      entry("to", new Address(to).toScVal()), entry("token", new Address(proof.contract).toScVal()),
+    ]);
+    expect(scValToNative(held())).toMatchObject({ to: proof.to });
+    const testnet = (receipt: xdr.ScVal, tx: object | null) => async (url: string) =>
+      url.includes("/transactions/")
+        ? new Response(JSON.stringify(tx ?? {}), { status: tx ? 200 : 404 })
+        : new Response(JSON.stringify({ result: { results: [{ xdr: receipt.toXdr("base64") }] } }));
+    const tx = { successful: true, ledger: proof.ledger, created_at: "", source_account: proof.payer, fee_charged: "1" };
+    expect(await readReceipt(proof, testnet(held(), tx))).toEqual({ ledger: proof.ledger, paidOnce: true });
+    expect(await readReceipt(proof, testnet(held(), { ...tx, ledger: 1 }))).toMatchObject({ paidOnce: false });
+    expect(await readReceipt(proof, testnet(held(Keypair.random().publicKey()), tx))).toMatchObject({ paidOnce: false });
+    expect(await readReceipt(proof, testnet(xdr.ScVal.scvVoid(), tx))).toBeNull();
+    expect(await readReceipt(proof, testnet(held(), null))).toBeNull();
+    await expect(readReceipt(proof, () => Promise.reject(new Error("offline")))).rejects.toThrow(/did not answer/);
+  });
+});
+
+it("the projects are the rows of docs/market-evidence.md that have a link", async () => {
+  const { marketEntries } = await load("apps/site/lib/evidence.ts");
+  const source = text("docs/market-evidence.md").replaceAll("\r\n", "\n");
+  const { found, entries } = marketEntries(source);
+  expect(found).toBe("23 Dec 2026");
+  expect(entries).toHaveLength(11);
+  expect(entries.map((e: { project: string }) => e.project)).not.toContain("Fortexa");
+  expect(() => marketEntries("nothing")).toThrow(/no table/);
+});
+
+describe("the steps of a live run", () => {
+  const row = (naive: string, payonce: string, sent = 0, lost = 0) => ({ naive, payonce, sent: { naive: sent, payonce: 0 }, lost: { naive: lost, payonce: 0 } });
+  const steps = async (soFar: object) => ((await load("apps/site/lib/lab/steps.ts")).labSteps(soFar) as { state: string; detail: string }[]);
+
+  it("goes from the accounts to the count", async () => {
+    const states = async (s: object) => (await steps(s)).map((x) => x.state).join(" ");
+    expect(await states({ started: false, notes: [], rows: [], counted: false })).toBe("now waiting waiting waiting waiting");
+    expect(await states({ started: true, notes: [], rows: [row("PAYING", "SENT", 1)], counted: false })).toBe("done now waiting now waiting");
+    expect(await states({ started: true, notes: [], rows: [row("PAYING", "SENT", 2, 1)], counted: false })).toBe("done now now now waiting");
+    expect(await states({ started: true, notes: [], rows: [row("PAID", "CONFIRMED", 2, 1)], counted: false })).toBe("done done done done now");
+    expect(await states({ started: true, notes: [], rows: [row("PAYING", "SENT", 2, 1)], counted: true })).toBe("done done done done done");
+  });
+
+  it("does not claim accounts were created or replies lost when none were", async () => {
+    const done = await steps({ started: true, notes: [], rows: [row("PAID", "CONFIRMED", 2)], counted: true });
+    expect([done[0]?.detail, done[2]?.detail, done[3]?.detail]).toEqual(["not needed, they exist", "none this time", "1 of 1 confirmed"]);
+    expect((await steps({ started: false, notes: ["Creating 5 recipient accounts."], rows: [], counted: false }))[0]?.detail).toBe("new recipients");
+  });
+});
+
+it("the MCP settings on the site are ones the server accepts, and hold no key", async () => {
+  const { MCP_CONFIG } = await load("apps/site/lib/snippets.ts");
+  const { settings } = await load("packages/payonce-mcp/src/settings.ts");
+  const { command, args, env } = JSON.parse(MCP_CONFIG).mcpServers.payonce;
+  expect([command, args[0].endsWith("/packages/payonce-mcp/dist/main.js")]).toEqual(["node", true]);
+  expect(env.PAYONCE_SECRET).toBe("${PAYONCE_SECRET}");
+  expect(settings({ ...env, PAYONCE_SECRET: Keypair.random().secret() })).toMatchObject({ runId: "run-1", cap: { native: "5" }, approval: "ask" });
+});
+
+it("every old address leads to a page of the app", async () => {
+  const { REDIRECTS } = await load("apps/site/lib/redirects.ts");
+  const to = Object.fromEntries(REDIRECTS.map((r: { source: string; destination: string }) => [r.source, r.destination]));
+  expect(to).toEqual({ "/lab": "/app/live/", "/explorer": "/app/runs/", "/explorer/check": "/app/check/", "/explorer/:run": "/app/runs/:run/", "/explorer/:run/:scenario": "/app/runs/:run/:scenario/" });
+  // The fixed address has to come before the pattern that would take it for a run.
+  expect(Object.keys(to).indexOf("/explorer/check")).toBeLessThan(Object.keys(to).indexOf("/explorer/:run"));
+});

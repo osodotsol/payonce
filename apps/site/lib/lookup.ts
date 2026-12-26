@@ -3,7 +3,7 @@
 
 export const HORIZON = "https://horizon-testnet.stellar.org";
 export const RPC = "https://soroban-testnet.stellar.org";
-const TESTNET = "Test SDF Network ; September 2015";
+export const TESTNET = "Test SDF Network ; September 2015";
 
 export class LookupProblem extends Error {}
 
@@ -56,4 +56,12 @@ export async function lookUpReceipt(q: { paymentId: string; payer: string; contr
   if (!found) return null;
   const digits = found.amount.toString().padStart(8, "0");
   return { to: found.to, amount: `${digits.slice(0, -7)}.${digits.slice(-7)}`.replace(/\.?0+$/, ""), token: found.token ?? "", ledger: found.ledger };
+}
+
+/** What testnet says about one recorded receipt now. Null if it no longer holds the receipt or the transaction. */
+export async function readReceipt(q: { paymentId: string; payer: string; contract: string; namespace: string; to: string; amount: string; hash: string }, get: Fetch = fetch): Promise<{ ledger: number; paidOnce: boolean } | null> {
+  const [receipt, tx] = await Promise.all([lookUpReceipt(q, get), lookUpTx(q.hash, get)]);
+  if (!receipt || !tx) return null;
+  // The receipt has to be the one this transaction left: same ledger, person and amount.
+  return { ledger: receipt.ledger, paidOnce: tx.successful && tx.ledger === receipt.ledger && tx.payer === q.payer && receipt.to === q.to && receipt.amount === q.amount };
 }

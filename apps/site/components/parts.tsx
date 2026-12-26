@@ -31,7 +31,7 @@ export function ScenarioTable({ rows, caption }: { rows: ReturnType<typeof scena
         <tbody>
           {rows.map((r) => (
             <tr key={r.sender}>
-              <th scope="row">{SENDER_NAMES[r.sender]}{r.sender !== "naive" && !r.protected && <span className="tag">not protected here</span>}</th>
+              <th scope="row">{SENDER_NAMES[r.sender]}{r.sender !== "naive" && !r.protected && <span className="note">not protected here</span>}</th>
               <td>{number(r.payments)}</td><td>{number(r.once)}</td>
               <td className={r.more ? "wrong" : "right"}>{number(r.more)}</td>
               <td>{number(r.extra)}</td><td className={r.missing ? "wrong" : ""}>{number(r.missing)}</td><td>{number(r.failed)}</td><td>{number(r.seconds)}</td>

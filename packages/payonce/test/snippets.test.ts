@@ -75,6 +75,26 @@ it("after: under the same late confirmation, and asked again after a restart, Pa
   expect(paid()).toBe(1);
 }, 120_000);
 
+it("short: the five lines on the landing page, run twice, pay once", async () => {
+  const { payShort } = await load("short.mjs");
+  const networkPassphrase = Networks.TESTNET;
+  for (let start = 0; start < 2; start++) {
+    const store = new SqliteStore(join(dir, "payments.sqlite"));
+    try {
+      const server = new rpc.Server(ledger.url, { allowHttp: true });
+      const signer = { publicKey: keypair.publicKey(), sign: (tx: { sign: (k: Keypair) => void }) => (tx.sign(keypair), tx) };
+      expect(await payShort({ rpc: new RpcClient({ rpcUrl: ledger.url, networkPassphrase, server }), store, networkPassphrase, signer, mode: "classic" }, to)).toBe("CONFIRMED");
+    } finally {
+      store.close();
+    }
+  }
+  expect(paid()).toBe(1);
+  const { shownParts } = await import(/* @vite-ignore */ new URL("../lib/snippets.ts", SNIPPETS).href);
+  const shown = shownParts(readFileSync(new URL("short.mjs", SNIPPETS), "utf8").replaceAll("\r\n", "\n"), "short") as string;
+  expect(shown.split("\n")).toHaveLength(5);
+  expect(shown).not.toMatch(/^ |region/m);
+}, 120_000);
+
 it("the site shows these files, not a copy", () => {
   expect(readFileSync(new URL("../lib/site.ts", SNIPPETS), "utf8")).toContain('join(process.cwd(), "snippets", `${name}.mjs`)');
 });

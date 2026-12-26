@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Copy } from "@/components/marks";
+import { runUrl } from "@/lib/links";
 
 interface Index { pages: { run: string; scenario: string; label: string }[]; entries: [value: string, page: number, note: string, row: string][] }
 
@@ -22,7 +23,7 @@ export function Search() {
         total: hits.length,
         hits: hits.slice(0, 20).map(([value, page, note, row]) => {
           const p = pages[page]!;
-          return { value, note, label: p.label, href: `/explorer/${p.run}/${p.scenario}/#${row}` };
+          return { value, note, label: p.label, href: `${runUrl(p.run, p.scenario)}#${row}` };
         }),
       });
     } catch {
@@ -32,14 +33,14 @@ export function Search() {
   }
 
   return (
-    <div className="search">
+    <div className="box">
       <form action={search}>
         <label htmlFor="q">Find a recorded payment by its transaction hash or its recipient</label>
         <div className="actions"><input id="q" name="q" className="mono" autoComplete="off" spellCheck={false} placeholder="First characters are enough" /><button className="button primary">Search</button></div>
       </form>
       <div role="status">{found && <p>{found.text}{found.total > 20 && ", first 20 shown"}</p>}</div>
       {found && found.hits.length > 0 && (
-        <ul>{found.hits.map((h) => <li key={h.value + h.href}><a className="mono" href={h.href}>{h.value}</a><Copy value={h.value} what="value" /><br />{h.note}. {h.label}</li>)}</ul>
+        <ul className="hits">{found.hits.map((h) => <li key={h.value + h.href}><a className="mono" href={h.href}>{h.value}</a><Copy value={h.value} what="value" /><br />{h.note}. {h.label}</li>)}</ul>
       )}
     </div>
   );

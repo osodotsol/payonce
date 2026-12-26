@@ -38,7 +38,7 @@ export function LiveLookup({ contract }: { contract: string }) {
   const receipt = useLookup();
   return (
     <div className="grids">
-      <div className="search">
+      <div className="box">
         <h3>By transaction hash</h3>
         <form onSubmit={tx.submit(async (form) => {
           const found = await lookUpTx(String(form.get("hash")));
@@ -53,7 +53,7 @@ export function LiveLookup({ contract }: { contract: string }) {
         </form>
         {tx.shown}
       </div>
-      <div className="search">
+      <div className="box">
         <h3>By payment ID</h3>
         <form onSubmit={receipt.submit(async (form) => {
           const field = (name: string) => String(form.get(name)).trim();

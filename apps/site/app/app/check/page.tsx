@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { CheckAccount } from "@/components/check-account";
 import { Code, Proof } from "@/components/parts";
-import { addOns, raw } from "@/lib/site";
+import { addOns, exampleAccount, raw } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Check an account" };
 
 export default function CheckPage() {
   return (
     <>
-      <h1>Check any testnet account</h1>
+      <h1>Check an account</h1>
       <p className="lead">Lists the payments an account sent that look like one payment made more than once, with the reason and every transaction. It cannot know what was intended: a salary paid each month looks the same.</p>
       <p><Proof of={addOns.checkAccount} /> · <a href={raw("PROTOCOL-audit-account.txt")}>pass rules</a></p>
-      <CheckAccount />
-      <section aria-labelledby="meaning">
+      <div className="box"><CheckAccount example={exampleAccount} /></div>
+      <section className="box" aria-labelledby="meaning">
         <h2 id="meaning">What strong and weak mean</h2>
         <ul className="plain">
           <li>Every entry is two or more successful payments with the same recipient, asset and amount.</li>
@@ -22,7 +22,7 @@ export default function CheckPage() {
           <li>It looks at payments, path payments and transfers made by a contract that the account itself called.</li>
         </ul>
       </section>
-      <section aria-labelledby="where">
+      <section className="box" aria-labelledby="where">
         <h2 id="where">Where the answer comes from</h2>
         <p>Your browser asks Stellar&apos;s public testnet server, Horizon, directly. It reads; it cannot sign or send, and it needs no key. This site does not see which account you check. Testnet is reset from time to time, and then its old payments are gone.</p>
         <p>The same check on the command line, in the repo, after <code>npm run build</code>. It can read mainnet too:</p>
