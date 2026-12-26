@@ -8,6 +8,6 @@ import { build } from "tsup";
 const outDir = fileURLToPath(new URL("../../.test-build/", import.meta.url));
 
 export default async function setup() {
-  await build({ config: false, entry: { index: "src/index.ts", agent: "src/agent.ts", "check-account": "src/check-account.ts", cli: "src/cli.ts", "chaos-worker": "../../chaos/batch-worker.mjs" }, format: ["esm"], target: "node20", outDir, clean: true, silent: true });
+  await build({ config: false, entry: { index: "src/index.ts", agent: "src/agent.ts", "check-account": "src/check-account.ts", cli: "src/cli.ts", "chaos-worker": "../../chaos/batch-worker.mjs", mcp: "../payonce-mcp/src/main.ts" }, external: [/^payonce($|\/)/, /^@modelcontextprotocol\//, /^zod/], format: ["esm"], target: "node20", outDir, clean: true, silent: true });
   return () => rmSync(outDir, { recursive: true, force: true });
 }

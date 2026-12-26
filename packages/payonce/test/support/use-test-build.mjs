@@ -2,5 +2,6 @@
 
 import { registerHooks } from "node:module";
 
-const url = new URL("../../.test-build/index.js", import.meta.url).href;
-registerHooks({ resolve: (name, context, next) => (name === "payonce" ? { url, shortCircuit: true } : next(name, context)) });
+const built = (file) => new URL(`../../.test-build/${file}.js`, import.meta.url).href;
+const urls = { payonce: built("index"), "payonce/agent": built("agent"), "payonce/check-account": built("check-account") };
+registerHooks({ resolve: (name, context, next) => (Object.hasOwn(urls, name) ? { url: urls[name], shortCircuit: true } : next(name, context)) });

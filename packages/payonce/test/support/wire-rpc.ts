@@ -97,7 +97,7 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
       return tx.operations.map((o, n) => {
         const op = o as unknown as { type: string; destination: string; amount: string; startingBalance: string; func: { value: { args: xdr.ScVal[]; contractAddress: xdr.ScAddress; functionName: string | Uint8Array } } };
         const base = {
-          paging_token: String((i + 1) * 1000 + n), transaction_hash: t.hash, transaction_successful: ok, source_account: account,
+          paging_token: String((i + 1) * 1000 + n), transaction_hash: t.hash, transaction_successful: ok, source_account: account, created_at: new Date().toISOString(),
           transaction: { ledger: t.ledger, fee_charged: String(FEE) },
         };
         if (op.type === "createAccount") return { ...base, type: "create_account", funder: account, account: op.destination, starting_balance: op.startingBalance };
@@ -119,7 +119,9 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
     if (!account) return { network_passphrase: Networks.TESTNET, history_latest_ledger: fake.ledger, history_latest_ledger_closed_at: new Date().toISOString() };
     if (list !== "operations") return { id: account, balances: [{ asset_type: "native", balance: "10000.0000000" }] };
     const [cursor, limit] = ["cursor", "limit"].map((n) => Number(url.searchParams.get(n)));
-    return { _embedded: { records: horizonOperations(account).filter((o) => Number(o.paging_token) > (cursor as number)).slice(0, limit) } };
+    const all = horizonOperations(account);
+    if (url.searchParams.get("order") === "desc") return { _embedded: { records: all.reverse().filter((o) => !cursor || Number(o.paging_token) < cursor).slice(0, limit) } };
+    return { _embedded: { records: all.filter((o) => Number(o.paging_token) > (cursor as number)).slice(0, limit) } };
   }
 
   const server = createServer(async (req, res) => {

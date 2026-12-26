@@ -1,0 +1,31 @@
+{
+  "name": "payonce-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MCP server for AI agents: a repeated tool call pays once on Stellar testnet. Not published; the npm package of this name is another project's.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "payonce": "0.0.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  }
+}

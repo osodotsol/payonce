@@ -5,6 +5,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Keypair, Networks } from "@stellar/stellar-sdk";
 import { describe, expect, it, type TestContext } from "vitest";
 import * as lib from "../src/index.js";
@@ -112,6 +113,20 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
     const log = readFileSync(ctx.artifact("proxy-receipt.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
     expect(log.some((e) => e.faults.includes("dropReply") && e.method === "sendTransaction")).toBe(true);
   }, 300_000);
+
+  it("mcp-agent: the real server process, a repeated tool call and a restart make one payment", async (test) => {
+    const { ctx, report, run, fake } = await world(test, "mcp-agent", 100);
+    Object.assign(ctx, {
+      keypair: payer, horizonUrl: ctx.rpcUrl,
+      serverArgs: ["--import", new URL("./support/use-test-build.mjs", import.meta.url).href, fileURLToPath(new URL("packages/payonce/.test-build/mcp.js", ROOT))],
+    });
+    await run();
+    expect(failures(report)).toEqual([]);
+    expect(passes(report.data, null)).toBe(true);
+    expect(fake.history()).toHaveLength(1);
+    expect(report.data.transactions).toHaveLength(1);
+    expect(JSON.stringify(report.data, (_k, v) => (typeof v === "bigint" ? String(v) : v))).not.toContain(payer.secret());
+  }, 180_000);
 
   type Operations = { id: string; hash: string }[];
   const wrongLedgers: [string, (ops: Operations) => Operations][] = [
