@@ -10,7 +10,7 @@ const ROOT = new URL("../../../", import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a plain JavaScript module
 const load = (): Promise<any> => import(/* @vite-ignore */ new URL("scripts/verify.mjs", ROOT).href);
 
-type Tx = { hash: string; successful: boolean; ledger: number; source_account: string; paging_token: string };
+type Tx = { hash: string; successful: boolean; ledger: number; source_account: string; paging_token: string; created_at?: string };
 const hash = (name: string) => createHash("sha256").update(name).digest("hex");
 const sum = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const REPORT = "reports/chaos-1.json";
@@ -18,6 +18,9 @@ const MANIFEST = "reports/chaos-1.manifest.json";
 const DEMO = "demo/chaos-0.json";
 const LIVE = "live/expiry-1.json";
 const KILL = "live/console-kill-1.json";
+const LAB = "live/lab-hosted-1.json";
+const CHECK = "live/check-account-1.json";
+const MCP = "live/mcp-agent-1.json";
 
 let dir: string;
 let horizon: Map<string, Tx>;
@@ -30,7 +33,7 @@ const put = (rel: string, data: unknown) => writeFileSync(path(rel), typeof data
 const land = (name: string, ledger: number, source_account: string, successful = true) =>
   horizon.set(hash(name), { hash: hash(name), successful, ledger, source_account, paging_token: String(horizon.size + 1) });
 
-const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE, KILL];
+const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE, KILL, LAB, CHECK, MCP];
 function writeSums(files = FILES) {
   put("SHA256SUMS", files.map((f) => `${sum(path(f))}  ${f}\n`).join(""));
 }
@@ -53,6 +56,8 @@ async function get(url: string) {
     const after = Number(searchParams.get("cursor") ?? 0);
     return { _embedded: { records: [...horizon.values()].filter((t) => t.source_account === account && Number(t.paging_token) > after).slice(0, 200) } };
   }
+  const paidBy = /^\/transactions\/(\w+)\/payments$/.exec(pathname)?.[1];
+  if (paidBy) return { _embedded: { records: Object.values(received).flat().filter((o) => (o as { transaction_hash: string }).transaction_hash === paidBy) } };
   const recipient = /^\/accounts\/(\w+)\/payments$/.exec(pathname)?.[1];
   if (recipient) return received[recipient] ? { _embedded: { records: received[recipient] } } : null;
   return horizon.get(pathname.split("/").at(-1) as string) ?? null;
@@ -149,6 +154,45 @@ beforeEach(() => {
       "Horizon before the restart": { atLedger: 23, expected: 3, paidOnce: 1, paidMoreThanOnce: 0, missing: 2 },
       "Horizon after paying the same list again": { atLedger: 30, expected: 3, paidOnce: 3, paidMoreThanOnce: 0, missing: 0 },
       "per recipient": people.map(([recipient, tx, amount]) => ({ recipient, amount, timesPaid: 1, hashes: [hash(tx)], consoleSays: { state: "CONFIRMED", txHash: hash(tx) } })),
+    },
+  });
+  // A hosted Lab run: the naive sender paid L1 twice, PayOnce paid both once. The receipt contract's payments look different on Horizon.
+  const sends = [["naive", "L1", "ln1a", 30], ["naive", "L1", "ln1b", 31], ["naive", "L2", "ln2", 31], ["payonce", "L1", "lp1", 32], ["payonce", "L2", "lp2", 33]] as const;
+  for (const [sender, to, tx, ledger] of sends) {
+    land(tx, ledger, `LAB_${sender}`);
+    const transfer = { from: `LAB_${sender}`, to, amount: "0.1000002", asset_type: "native" };
+    const common = { transaction_successful: true, transaction_hash: hash(tx), created_at: "2026-12-26T09:00:10Z" };
+    (received[to] ??= []).push(sender === "naive" ? { type: "payment", ...transfer, ...common } : { type: "invoke_host_function", asset_balance_changes: [{ type: "transfer", ...transfer }], ...common });
+  }
+  // An earlier run of the Lab, with the same accounts. It must not be counted.
+  received.L1?.push({ type: "payment", from: "LAB_payonce", to: "L1", amount: "0.1000002", asset_type: "native", transaction_successful: true, transaction_hash: hash("other run"), created_at: "2026-12-26T08:00:00Z" });
+  put(LAB, {
+    script: "lab-hosted", result: "PASS", finishedAt: "2026-12-26T09:01:00Z",
+    transactions: sends.map(([sender, recipient, tx, ledger]) => ({ sender, recipient, ledger, hash: hash(tx), status: "SUCCESS" })),
+    observations: {
+      startedAt: "2026-12-26T09:00:00Z", amount: "0.1000002", payers: { naive: "LAB_naive", payonce: "LAB_payonce" },
+      senders: { naive: { expected: 2, paidOnce: 1, paidMoreThanOnce: 1, extraPayments: 1, missing: 0 }, payonce: { expected: 2, paidOnce: 2, paidMoreThanOnce: 0, extraPayments: 0, missing: 0 } },
+    },
+  });
+  put(CHECK, {
+    script: "check-account", result: "PASS", comparedWith: `evidence/${REPORT}`,
+    transactions: [["naive 2a", 2], ["naive 2b", 3]].map(([name, ledger]) => ({ hash: hash(name as string), ledger, status: "SUCCESS" })),
+    observations: { totals: { moreThanOnce: 1, extraPayments: 1 }, "possible duplicates per account": [{ account: "NAIVE", strong: 1, weak: 0, extraPayments: 1 }] },
+  });
+  land("agent", 50, "AGENT");
+  land("agent, later", 60, "AGENT");
+  Object.assign(horizon.get(hash("agent"))!, { created_at: "2026-12-26T10:00:10Z" });
+  Object.assign(horizon.get(hash("agent, later"))!, { created_at: "2026-12-26T12:00:00Z" });
+  received.PAYEE = [{ type: "payment", from: "AGENT", to: "PAYEE", amount: "0.0107251", asset_type: "native", transaction_successful: true, transaction_hash: hash("agent") }];
+  put(MCP, {
+    script: "mcp-agent", result: "PASS", payer: "AGENT", payee: "PAYEE", startedAt: "2026-12-26T10:00:00Z", finishedAt: "2026-12-26T10:01:00Z",
+    transactions: [{ hash: hash("agent"), ledger: 50, status: "SUCCESS" }],
+    observations: {
+      "payments counted on Horizon": [{ stroops: "107251", timesPaid: 1, hashes: [hash("agent")] }],
+      "answers of the server": [
+        ...[1, 2, 3].map(() => ({ tool: "payonce_pay", toolCallId: "call-1", isError: false, answer: { state: "CONFIRMED", transaction: hash("agent") } })),
+        { tool: "payonce_pay", toolCallId: "call-2", isError: true, answer: "Not paid." },
+      ],
     },
   });
   writeSums();
@@ -342,6 +386,42 @@ describe("verify", () => {
     edit(KILL, (d) => { d.result = "FAIL"; d.observations = {}; });
     expect(await run()).toBe(true);
     expect(lines.join("\n")).toContain("the run ended before its counts");
+  });
+
+  it("counts the Lab, account check and MCP runs again", async () => {
+    expect(await run()).toBe(true);
+    const text = lines.join("\n");
+    expect(text).toContain(`ok    counts ${LAB}: naive 2 payments, 1 once, 1 more than once, 0 missing; PayOnce 2 payments, 2 once, 0 more than once, 0 missing`);
+    expect(text).toContain(`ok    recount, ${LAB}: Horizon lists the same payments of both senders for each of the 2 recipients`);
+    expect(text).toContain(`ok    counts ${CHECK}: 1 possible duplicates, 1 extra payments, the same 2 transactions as in the chaos report`);
+    expect(text).toContain(`ok    counts ${MCP}: the same call answered 3 times, 1 payment`);
+    expect(text).toContain(`ok    recount, ${MCP}: Horizon shows that one payment`);
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- report data
+  it.each<[string, string, (d: any) => void, RegExp]>([
+    ["a wrong naive count", LAB, (d) => { d.observations.senders.naive.paidMoreThanOnce = 0; }, /naive: paidMoreThanOnce is 0 in the report, but the transactions give 1/],
+    ["PASS although PayOnce missed somebody", LAB, (d) => { d.transactions.pop(); Object.assign(d.observations.senders.payonce, { paidOnce: 1, missing: 1 }); }, /PayOnce did not pay everyone exactly once/],
+    ["PASS without the Lab's counts", LAB, (d) => { delete d.observations.senders; }, /says PASS, but its counts are missing/],
+    ["another number of possible duplicates", CHECK, (d) => { d.observations.totals.moreThanOnce = 2; }, /totals: moreThanOnce is 2 in the report, but the transactions give 1/],
+    ["accounts that do not add up", CHECK, (d) => { d.observations["possible duplicates per account"][0].strong = 0; }, /the accounts together: moreThanOnce is 0/],
+    ["a repeat left out", CHECK, (d) => { d.transactions.pop(); }, /1 transaction\(s\) are in only one of the two reports/],
+    ["no chaos report to compare with", CHECK, (d) => { d.comparedWith = "../x.json"; }, /names no chaos report/],
+    ["a second MCP payment", MCP, (d) => { d.transactions.push({ hash: hash("live"), ledger: 6, status: "SUCCESS" }); }, /not exactly one payment/],
+    ["an answer with another hash", MCP, (d) => { d.observations["answers of the server"][2].answer.transaction = hash("live"); }, /named another transaction/],
+    ["fewer than three calls", MCP, (d) => { d.observations["answers of the server"].splice(0, 1); }, /not made three times/],
+  ])("fails when a live report has %s", async (_name, rel, change, why) => {
+    edit(rel, change);
+    await expectFailure(why, { offline: true });
+  });
+
+  it.each([
+    ["a second PayOnce payment in the Lab run", () => received.L2?.push({ type: "payment", from: "LAB_payonce", to: "L2", amount: "0.1000002", asset_type: "native", transaction_successful: true, transaction_hash: hash("again"), created_at: "2026-12-26T09:00:20Z" }), /L2: Horizon shows 2 payment\(s\) from the payer, the report lists 1/],
+    ["another amount for the agent's payment", () => Object.assign(received.PAYEE?.[0] ?? {}, { amount: "1.0000000" }), /is not one payment of 0\.0107251 XLM/],
+    ["another transaction by the agent's payer", () => { land("agent twice", 51, "AGENT"); Object.assign(horizon.get(hash("agent twice"))!, { created_at: "2026-12-26T10:00:30Z" }); }, /was sent by the payer during the run/],
+  ])("fails when Horizon has %s", async (_name, change, why) => {
+    change();
+    await expectFailure(why);
   });
 
   it("fails when there is no finished report", async () => {

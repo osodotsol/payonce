@@ -158,6 +158,88 @@ export function checkConsoleKill(data) {
   return { rows, counted: { ...counted, paidBeforeRestart: early.paidOnce }, problems };
 }
 
+const LAB = "lab-hosted";
+const CHECK_ACCOUNT = "check-account";
+const MCP = "mcp-agent";
+
+const landedHashes = (data) => new Set(data.transactions.filter((t) => t.status === "SUCCESS").map((t) => t.hash));
+const compareCounts = (name, said, found) => Object.entries(found).filter(([k, n]) => said?.[k] !== n).map(([k, n]) => `${name}: ${k} is ${said?.[k]} in the report, but the transactions give ${n}`);
+
+/** A run of the hosted Lab: both senders are counted again from the transactions. PASS depends on PayOnce alone. */
+export function checkLab(data) {
+  const { senders, payers, amount } = data.observations ?? {};
+  const passed = data.result === "PASS";
+  if (!senders?.naive || !senders.payonce || !payers) return { rows: [], counted: null, problems: passed ? ["the report says PASS, but its counts are missing"] : [] };
+  const problems = [];
+  const good = data.transactions.filter((t) => t.status === "SUCCESS");
+  if (new Set(data.transactions.map((t) => t.hash)).size !== data.transactions.length) problems.push("a transaction is listed twice");
+  if (good.some((t) => !["naive", "payonce"].includes(t.sender) || !HASH.test(t.hash))) problems.push("a payment has no known sender or no valid hash");
+  const counted = {};
+  for (const sender of ["naive", "payonce"]) {
+    const times = [...tally(good.filter((t) => t.sender === sender).map((t) => t.recipient)).values()];
+    const { expected } = senders[sender];
+    counted[sender] = {
+      expected, paidOnce: times.filter((n) => n === 1).length, paidMoreThanOnce: times.filter((n) => n > 1).length,
+      extraPayments: times.reduce((sum, n) => sum + n - 1, 0), missing: expected - times.length,
+    };
+    problems.push(...compareCounts(sender, senders[sender], counted[sender]));
+  }
+  if (passed && !(counted.payonce.expected > 0 && counted.payonce.paidOnce === counted.payonce.expected && !counted.payonce.paidMoreThanOnce)) problems.push("the report says PASS, but PayOnce did not pay everyone exactly once");
+  // The Lab pays the same accounts in every run, so Horizon must be asked about this run's time only.
+  const during = { from: data.observations.startedAt, to: data.finishedAt, firstLedger: Math.min(...good.map((t) => t.ledger)) };
+  const recipients = [...new Set(good.map((t) => t.recipient))];
+  const rows = recipients.flatMap((recipient) => ["naive", "payonce"].map((sender) => (
+    { recipient, payer: payers[sender], amount, during, hashes: good.filter((t) => t.sender === sender && t.recipient === recipient).map((t) => t.hash) })));
+  return { rows, counted, problems };
+}
+
+/** The account check: the repeats it lists must be the repeats of the naive sender in the chaos report it was compared with. */
+export function checkAccountRun(data, root) {
+  const said = data.observations?.totals;
+  const accounts = data.observations?.["possible duplicates per account"];
+  if (!said || !accounts) return { counted: null, problems: data.result === "PASS" ? ["the report says PASS, but its counts are missing"] : [] };
+  const file = String(data.comparedWith);
+  if (!/^(evidence\/)?reports\/chaos-[\w-]+\.json$/.test(file)) return { counted: null, problems: ["it names no chaos report"] };
+  const naive = readJson(join(root, file.replace(/^evidence\//, ""))).scenarios.flatMap((s) => s.runs).filter((r) => r.sender === "naive");
+  const repeats = naive.map((run) => {
+    const paid = run.transactions.filter(isPaid);
+    const times = tally(paid.map((t) => t.payment));
+    return { payments: [...times.values()].filter((n) => n > 1), hashes: paid.filter((t) => times.get(t.payment) > 1).map((t) => t.hash) };
+  });
+  const payments = repeats.flatMap((r) => r.payments);
+  const counted = { moreThanOnce: payments.length, extraPayments: payments.reduce((sum, n) => sum + n - 1, 0) };
+  const problems = compareCounts("totals", said, counted);
+  const sum = (pick) => accounts.reduce((n, a) => n + pick(a), 0);
+  problems.push(...compareCounts("the accounts together", { moreThanOnce: sum((a) => a.strong + a.weak), extraPayments: sum((a) => a.extraPayments) }, counted));
+  const expected = new Set(repeats.flatMap((r) => r.hashes));
+  const listed = landedHashes(data);
+  const odd = [...expected].filter((h) => !listed.has(h)).length + [...listed].filter((h) => !expected.has(h)).length;
+  if (odd) problems.push(`${odd} transaction(s) are in only one of the two reports`);
+  return { counted: { ...counted, transactions: listed.size }, problems };
+}
+
+/** The MCP run: the same tool call was answered three times, always with the one transaction that paid. */
+export function checkMcp(data) {
+  const payments = data.observations?.["payments counted on Horizon"];
+  const answers = data.observations?.["answers of the server"];
+  const passed = data.result === "PASS";
+  if (!payments || !answers) return { payment: null, calls: 0, problems: passed ? ["the report says PASS, but its counts are missing"] : [] };
+  const problems = [];
+  const [payment] = payments;
+  const landed = landedHashes(data);
+  for (const p of payments) {
+    if (p.timesPaid !== p.hashes.length) problems.push(`a payment is said to have landed ${p.timesPaid} time(s), but ${p.hashes.length} transaction(s) are listed`);
+    for (const h of p.hashes) if (!landed.has(h)) problems.push(`${h} is counted as a payment, but is not a successful transaction of the report`);
+  }
+  const paid = answers.filter((a) => a.tool === "payonce_pay" && !a.isError);
+  if (passed) {
+    if (payments.length !== 1 || payment.hashes.length !== 1 || landed.size !== 1) problems.push("the report says PASS, but there was not exactly one payment");
+    if (paid.length < 3 || new Set(paid.map((a) => a.toolCallId)).size !== 1) problems.push("the report says PASS, but the same call was not made three times");
+    if (paid.some((a) => a.answer?.state !== "CONFIRMED" || a.answer.transaction !== payment?.hashes[0])) problems.push("the report says PASS, but an answer named another transaction than the ledger");
+  }
+  return { payment: payment ?? null, calls: paid.length, problems };
+}
+
 // ---------- 3. The public ledger agrees ----------
 
 /** GET with patience: Horizon limits requests, and a failed read says nothing about a payment. 404 gives null. */
@@ -220,19 +302,47 @@ function compare(claims, onLedger) {
   return problems;
 }
 
-/** Counts the payments of a console kill run again, from what Horizon lists for each recipient and for the payer. */
-async function recountConsoleKill(get, data, rows) {
+/** The transfers in a list of Horizon payment operations: classic payments and those made by a contract. */
+const transfersIn = (records) => records
+  .filter((o) => o.transaction_successful)
+  .flatMap((o) => (o.type === "payment" ? [o] : (o.asset_balance_changes ?? []).filter((c) => c.type === "transfer")).map((p) => ({ ...p, hash: o.transaction_hash })));
+
+/** Counts payments again from what Horizon lists for each recipient. A row is { recipient, payer, amount, hashes }, and during, if the accounts are used by other runs too. */
+async function recountRecipients(get, rows) {
   const problems = [];
   await inParallel(rows, async (row) => {
-    const page = await get(`${HORIZON_URL}/accounts/${row.recipient}/payments?order=asc&limit=200`);
+    // A Horizon cursor is a ledger number and 32 more bits. 60 ledgers are about five minutes: enough to see a payment that came before the first one listed.
+    const cursor = row.during ? `&cursor=${BigInt(row.during.firstLedger - 60) << 32n}` : "";
+    const page = await get(`${HORIZON_URL}/accounts/${row.recipient}/payments?order=asc&limit=200${cursor}`);
     if (!page?._embedded?.records) throw new Error(`recipient ${row.recipient} is not on Horizon`);
-    const received = page._embedded.records
-      .filter((o) => o.transaction_successful)
-      .flatMap((o) => (o.type === "payment" ? [o] : (o.asset_balance_changes ?? []).filter((c) => c.type === "transfer")).map((p) => ({ ...p, hash: o.transaction_hash })))
-      .filter((p) => p.from === data.payer && p.to === row.recipient);
+    const inTime = (o) => !row.during || (Date.parse(o.created_at) >= Date.parse(row.during.from) && Date.parse(o.created_at) <= Date.parse(row.during.to));
+    const received = transfersIn(page._embedded.records.filter(inTime)).filter((p) => p.from === row.payer && p.to === row.recipient);
     if (received.map((p) => p.hash).sort().join() !== [...row.hashes].sort().join()) problems.push(`${row.recipient}: Horizon shows ${received.length} payment(s) from the payer, the report lists ${row.hashes.length}, or other ones`);
     else if (received.some((p) => p.asset_type !== "native" || p.amount !== row.amount)) problems.push(`${row.recipient}: Horizon shows another amount or asset than the report`);
   });
+  return problems;
+}
+
+/** The one payment of the MCP run: its amount and recipient, and that the payer sent nothing else while the script ran. */
+async function recountMcp(get, data, { hashes: [hash], stroops }) {
+  const problems = [];
+  const page = await get(`${HORIZON_URL}/transactions/${hash}/payments?limit=200`);
+  const transfers = transfersIn(page?._embedded?.records ?? []);
+  const amount = `${BigInt(stroops) / 10_000_000n}.${String(BigInt(stroops) % 10_000_000n).padStart(7, "0")}`;
+  const [t] = transfers;
+  if (transfers.length !== 1 || t.from !== data.payer || t.to !== data.payee || t.asset_type !== "native" || t.amount !== amount) problems.push(`${hash} is not one payment of ${amount} XLM from the payer to the payee`);
+  const sent = new Map();
+  await readAccount(get, data.payer, sent);
+  for (const s of sent.values()) {
+    const at = Date.parse(s.created_at);
+    if (s.source_account === data.payer && s.hash !== hash && at >= Date.parse(data.startedAt) && at <= Date.parse(data.finishedAt)) problems.push(`${s.hash} was sent by the payer during the run, but is not in the report`);
+  }
+  return problems;
+}
+
+/** Counts the payments of a console kill run again, from what Horizon lists for each recipient and for the payer. */
+async function recountConsoleKill(get, data, rows) {
+  const problems = await recountRecipients(get, rows.map((r) => ({ ...r, payer: data.payer })));
   // The payer has a history. Only what it did between the first transaction and the last count belongs to this run.
   const sent = new Map();
   await readAccount(get, data.payer, sent);
@@ -296,13 +406,29 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
 
   const dir = join(evidenceRoot, "live");
   const live = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
-  const kills = [];
+  const recounts = []; // what to count again from Horizon: { file, says, ask }
   for (const file of live) {
     await attempt(`counts live/${file}`, () => {
       const data = readJson(join(dir, file));
+      const ended = "the run ended before its counts";
+      if (data.script === LAB) {
+        const { rows, counted: c, problems } = checkLab(data);
+        if (c) recounts.push({ file, says: `Horizon lists the same payments of both senders for each of the ${rows.length / 2} recipients`, ask: () => recountRecipients(get, rows) });
+        const words = (n) => `${n.expected} payments, ${n.paidOnce} once, ${n.paidMoreThanOnce} more than once, ${n.missing} missing`;
+        return result(`counts live/${file}: ${c ? `naive ${words(c.naive)}; PayOnce ${words(c.payonce)}` : ended}`, problems);
+      }
+      if (data.script === CHECK_ACCOUNT) {
+        const { counted: c, problems } = checkAccountRun(data, evidenceRoot);
+        return result(`counts live/${file}: ${c ? `${c.moreThanOnce} possible duplicates, ${c.extraPayments} extra payments, the same ${c.transactions} transactions as in the chaos report` : ended}`, problems);
+      }
+      if (data.script === MCP) {
+        const { payment, calls, problems } = checkMcp(data);
+        if (payment?.hashes.length === 1) recounts.push({ file, says: "Horizon shows that one payment, and nothing else by the payer during the run", ask: () => recountMcp(get, data, payment) });
+        return result(`counts live/${file}: ${payment ? `the same call answered ${calls} times, ${payment.hashes.length} payment` : ended}`, problems);
+      }
       if (data.script !== CONSOLE_KILL) return;
       const { rows, counted: c, problems } = checkConsoleKill(data);
-      if (c) kills.push({ file, data, rows });
+      if (c) recounts.push({ file, says: `Horizon lists the same payments for each of the ${rows.length} recipients, and no other transaction by the payer`, ask: () => recountConsoleKill(get, data, rows) });
       result(`counts live/${file}: ${c ? `${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing; ${c.paidBeforeRestart} landed before the restart` : "the run ended before its counts"}`, problems);
     });
   }
@@ -357,11 +483,7 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         result(`ledger, live/${file}: ${claims.length} transactions${expired.length ? `, and ${expired.length} expired ones that never landed` : ""}`, [...(claims.length ? [] : ["it records no transaction"]), ...compare(claims, onLedger), ...landed]);
       });
     }
-    for (const { file, data, rows } of kills) {
-      await attempt(`recount, live/${file}`, async () => {
-        result(`recount, live/${file}: Horizon lists the same payments for each of the ${rows.length} recipients, and no other transaction by the payer`, await recountConsoleKill(get, data, rows));
-      });
-    }
+    for (const { file, says, ask } of recounts) await attempt(`recount, live/${file}`, async () => result(`recount, live/${file}: ${says}`, await ask()));
   }
 }
 
