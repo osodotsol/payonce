@@ -140,6 +140,8 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
       res.writeHead(500).end();
     }
   });
+  // Longer than any pause of a busy machine. With the default of 5 s a kept connection can close just as it is used again (F-62).
+  server.keepAliveTimeout = 120_000;
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const timer = setInterval(() => fake.advance(1), ledgerMs);
 

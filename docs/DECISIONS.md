@@ -438,6 +438,10 @@ Decided by Samuel on 26 Dec 2026.
 - **F-61: the hosted Lab pays the same accounts in every run.** The first version of the new check in `verify` counted all
   payments between them and failed, because Horizon also lists the run of 13:54 UTC. The recount now looks only at the
   time between the start and the end of the recorded run.
+- **F-62: a test failed once under load, "fetch failed" (tests only, fixed).** One of 764 tests failed in the recorded run of
+  15:18 UTC, and its file passed 5 of 5 times alone. The fake RPC server closed an idle connection after Node's default of 5 s, just
+  as the client used it again. Reproduced with a pause of 6.5 s: 4 of 4 failed, and 0 of 4 with a longer limit. The fake
+  server now waits 120 s. The failed run is kept in `evidence/runs/`.
 - **Live results, 26 Dec (Samuel ran the scripts):** the account check, the MCP server and one hosted Lab run each ended in
   PASS (`evidence/live/`). Both add-ons are now labelled "tested live on testnet" (D12). `verify` counts all three again.
 - **npm:** the name `payonce` was free on 26 Dec (Samuel's check). `payonce-mcp` belongs to another project, so that package stays private.
