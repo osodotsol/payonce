@@ -5,7 +5,7 @@ from Horizon's `fee_charged` of a recorded transaction, or from a measured CLI c
 
 ## Horizon `fee_charged` of every transaction in the reports
 
-2294 distinct transactions, 27,083,819 stroops in all (1 XLM = 10,000,000 stroops).
+2306 distinct transactions, 27,310,864 stroops in all (1 XLM = 10,000,000 stroops).
 
 | Transaction | Ledger | Outcome | fee_charged (stroops) | Recorded in |
 | --- | --- | --- | --- | --- |
@@ -2303,6 +2303,18 @@ from Horizon's `fee_charged` of a recorded transaction, or from a measured CLI c
 | `3cc04737b376a7ab60d2f91c74995d2c4358b958f34bff4da9383448e31935d5` | 6422677 | SUCCESS | 45,269 | [demo/chaos-2026-12-24T18-25-08-448Z.json](demo/chaos-2026-12-24T18-25-08-448Z.json) |
 | `6df750b0aa411d1066816b1d7a38bb88c4215ba30bd8c90c500c50e2ae2a9e8f` | 6422677 | SUCCESS | 45,269 | [demo/chaos-2026-12-24T18-25-08-448Z.json](demo/chaos-2026-12-24T18-25-08-448Z.json) |
 | `cfb1c92537fb4b7a2931998913c125d0eb627362eff034168081bfadcd67d165` | 6422677 | SUCCESS | 45,269 | [demo/chaos-2026-12-24T18-25-08-448Z.json](demo/chaos-2026-12-24T18-25-08-448Z.json) |
+| `7c78ece4d206c7610306a0eb9e29b22e116021bd88a091c28ea63d573a3305ff` | 6454586 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202` | 6454586 | SUCCESS | 45,269 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `b03c6bdddbd38ec1c96e7ba3380af8a975c1c39646ffcdc2b3cfde4b481c7fd8` | 6454587 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `32d8fa3d27724966a1ae0c61abc25be35a5255e7e90219538b100e9a747f0e16` | 6454588 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c` | 6454588 | SUCCESS | 45,269 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c` | 6454589 | SUCCESS | 45,269 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `6f2c2769147c4c5a3f2b9a1763396e4fc36a3510dd2d5d9b8c475aa04bb5c8b8` | 6454589 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b` | 6454590 | SUCCESS | 45,269 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `70cd739a6260bb5a59a50de237f744b9735c6522d0dc1f6c3be4b5d8c9f12816` | 6454590 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `1a596ba803ece5c9f1222d8393d645ec439f9dba6c4a3d166b001cb04bd13261` | 6454591 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759` | 6454591 | SUCCESS | 45,269 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
+| `8845b38d4f809d4710e60c4d81e3d99c6d440fa8758ea300da172200333aaaa3` | 6454592 | SUCCESS | 100 | [live/lab-hosted-2026-12-26T14-49-46-575Z.json](live/lab-hosted-2026-12-26T14-49-46-575Z.json) |
 
 ## Measured one-off costs
 

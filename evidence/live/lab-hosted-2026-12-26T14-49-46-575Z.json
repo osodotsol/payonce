@@ -1,0 +1,691 @@
+{
+  "header": {
+    "date": "2026-12-26T14:49:46.575Z",
+    "command": "node scripts/live/lab-hosted.mjs https://payonce-lemon.vercel.app",
+    "proves": "One live run of the hosted Lab: PayOnce paid each of the five recipients exactly once while replies were being lost; every payment looked up on Horizon; pass rules in docs/DEPLOY.md, section 7."
+  },
+  "script": "lab-hosted",
+  "result": "PASS",
+  "site": "https://payonce-lemon.vercel.app",
+  "seconds": 47,
+  "checks": [
+    {
+      "label": "the run came to its end and was counted in time",
+      "ok": true
+    },
+    {
+      "label": "PayOnce: 5 paid once, 0 more than once, 0 missing",
+      "ok": true
+    },
+    {
+      "label": "the list of transactions fits the Lab's own count",
+      "ok": true
+    },
+    {
+      "label": "Horizon shows each of the 12 payments: sender, recipient and amount",
+      "ok": true
+    }
+  ],
+  "observations": {
+    "runId": "lab-2-2026-12-26T14:49:46.007Z",
+    "startedAt": "2026-12-26T14:49:46.007Z",
+    "amount": "0.1000002",
+    "lostRepliesPercent": 50,
+    "receiptContract": "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU",
+    "payers": {
+      "naive": "GDJNUDE3ASBPDKTMR72XRT35ELUJLDQF4K6FPEIXXJBR2MLCRMOE2IVC",
+      "payonce": "GAYBULIOBUSBIWPH6LTLSOC6HFCIRSFIUAFMOIRJKNIVWOTLY26NBPZN"
+    },
+    "countedAtLedger": 6454594,
+    "senders": {
+      "naive": {
+        "expected": 5,
+        "paidOnce": 4,
+        "paidMoreThanOnce": 1,
+        "extraPayments": 2,
+        "missing": 0
+      },
+      "payonce": {
+        "expected": 5,
+        "paidOnce": 5,
+        "paidMoreThanOnce": 0,
+        "extraPayments": 0,
+        "missing": 0
+      }
+    },
+    "failedOnLedger": [],
+    "naive sender (no rule, it may be 0)": "1 of 5 paid more than once"
+  },
+  "transactions": [
+    {
+      "hash": "7c78ece4d206c7610306a0eb9e29b22e116021bd88a091c28ea63d573a3305ff",
+      "ledger": 6454586,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GDUKMGWWNLF72GDM4SSNYQEYRH42QZYOGWFIMXMJD7OLFU32IEHDUHE4",
+      "link": "https://stellar.expert/explorer/testnet/tx/7c78ece4d206c7610306a0eb9e29b22e116021bd88a091c28ea63d573a3305ff"
+    },
+    {
+      "hash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "ledger": 6454586,
+      "status": "SUCCESS",
+      "sender": "payonce",
+      "recipient": "GDUKMGWWNLF72GDM4SSNYQEYRH42QZYOGWFIMXMJD7OLFU32IEHDUHE4",
+      "link": "https://stellar.expert/explorer/testnet/tx/9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202"
+    },
+    {
+      "hash": "b03c6bdddbd38ec1c96e7ba3380af8a975c1c39646ffcdc2b3cfde4b481c7fd8",
+      "ledger": 6454587,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GDW735L5DIP2BDKEAAQ7K63ZOKWIFAQWM2VLNHGUW2QVTVOGVI4J4VVC",
+      "link": "https://stellar.expert/explorer/testnet/tx/b03c6bdddbd38ec1c96e7ba3380af8a975c1c39646ffcdc2b3cfde4b481c7fd8"
+    },
+    {
+      "hash": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c",
+      "ledger": 6454589,
+      "status": "SUCCESS",
+      "sender": "payonce",
+      "recipient": "GDW735L5DIP2BDKEAAQ7K63ZOKWIFAQWM2VLNHGUW2QVTVOGVI4J4VVC",
+      "link": "https://stellar.expert/explorer/testnet/tx/24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c"
+    },
+    {
+      "hash": "32d8fa3d27724966a1ae0c61abc25be35a5255e7e90219538b100e9a747f0e16",
+      "ledger": 6454588,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GD6IDOS736YAG5DENSLYGCDKUCLDIDQVLFOUU23KFV7OVMS5ZYU5OXFW",
+      "link": "https://stellar.expert/explorer/testnet/tx/32d8fa3d27724966a1ae0c61abc25be35a5255e7e90219538b100e9a747f0e16"
+    },
+    {
+      "hash": "3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b",
+      "ledger": 6454590,
+      "status": "SUCCESS",
+      "sender": "payonce",
+      "recipient": "GD6IDOS736YAG5DENSLYGCDKUCLDIDQVLFOUU23KFV7OVMS5ZYU5OXFW",
+      "link": "https://stellar.expert/explorer/testnet/tx/3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b"
+    },
+    {
+      "hash": "6f2c2769147c4c5a3f2b9a1763396e4fc36a3510dd2d5d9b8c475aa04bb5c8b8",
+      "ledger": 6454589,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GB6WNYKZWZJ5NBYCLUJGKN4NHDVTASA72UXNR2UGUJ3UX5XA6M3NO77R",
+      "link": "https://stellar.expert/explorer/testnet/tx/6f2c2769147c4c5a3f2b9a1763396e4fc36a3510dd2d5d9b8c475aa04bb5c8b8"
+    },
+    {
+      "hash": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759",
+      "ledger": 6454591,
+      "status": "SUCCESS",
+      "sender": "payonce",
+      "recipient": "GB6WNYKZWZJ5NBYCLUJGKN4NHDVTASA72UXNR2UGUJ3UX5XA6M3NO77R",
+      "link": "https://stellar.expert/explorer/testnet/tx/af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759"
+    },
+    {
+      "hash": "70cd739a6260bb5a59a50de237f744b9735c6522d0dc1f6c3be4b5d8c9f12816",
+      "ledger": 6454590,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GB25UVSB6WVREEIPQVRKPA2RXDRU2L326URX2FPGUY43V5HREBIBP2A3",
+      "link": "https://stellar.expert/explorer/testnet/tx/70cd739a6260bb5a59a50de237f744b9735c6522d0dc1f6c3be4b5d8c9f12816"
+    },
+    {
+      "hash": "1a596ba803ece5c9f1222d8393d645ec439f9dba6c4a3d166b001cb04bd13261",
+      "ledger": 6454591,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GB25UVSB6WVREEIPQVRKPA2RXDRU2L326URX2FPGUY43V5HREBIBP2A3",
+      "link": "https://stellar.expert/explorer/testnet/tx/1a596ba803ece5c9f1222d8393d645ec439f9dba6c4a3d166b001cb04bd13261"
+    },
+    {
+      "hash": "8845b38d4f809d4710e60c4d81e3d99c6d440fa8758ea300da172200333aaaa3",
+      "ledger": 6454592,
+      "status": "SUCCESS",
+      "sender": "naive",
+      "recipient": "GB25UVSB6WVREEIPQVRKPA2RXDRU2L326URX2FPGUY43V5HREBIBP2A3",
+      "link": "https://stellar.expert/explorer/testnet/tx/8845b38d4f809d4710e60c4d81e3d99c6d440fa8758ea300da172200333aaaa3"
+    },
+    {
+      "hash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c",
+      "ledger": 6454588,
+      "status": "SUCCESS",
+      "sender": "payonce",
+      "recipient": "GB25UVSB6WVREEIPQVRKPA2RXDRU2L326URX2FPGUY43V5HREBIBP2A3",
+      "link": "https://stellar.expert/explorer/testnet/tx/57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c"
+    }
+  ],
+  "horizonReads": [
+    {
+      "transaction": "7c78ece4d206c7610306a0eb9e29b22e116021bd88a091c28ea63d573a3305ff",
+      "response": {
+        "ledger": 6454586,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "response": {
+        "ledger": 6454586,
+        "successful": true,
+        "fee_charged": "45269"
+      }
+    },
+    {
+      "transaction": "b03c6bdddbd38ec1c96e7ba3380af8a975c1c39646ffcdc2b3cfde4b481c7fd8",
+      "response": {
+        "ledger": 6454587,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c",
+      "response": {
+        "ledger": 6454589,
+        "successful": true,
+        "fee_charged": "45269"
+      }
+    },
+    {
+      "transaction": "32d8fa3d27724966a1ae0c61abc25be35a5255e7e90219538b100e9a747f0e16",
+      "response": {
+        "ledger": 6454588,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b",
+      "response": {
+        "ledger": 6454590,
+        "successful": true,
+        "fee_charged": "45269"
+      }
+    },
+    {
+      "transaction": "6f2c2769147c4c5a3f2b9a1763396e4fc36a3510dd2d5d9b8c475aa04bb5c8b8",
+      "response": {
+        "ledger": 6454589,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759",
+      "response": {
+        "ledger": 6454591,
+        "successful": true,
+        "fee_charged": "45269"
+      }
+    },
+    {
+      "transaction": "70cd739a6260bb5a59a50de237f744b9735c6522d0dc1f6c3be4b5d8c9f12816",
+      "response": {
+        "ledger": 6454590,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "1a596ba803ece5c9f1222d8393d645ec439f9dba6c4a3d166b001cb04bd13261",
+      "response": {
+        "ledger": 6454591,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "8845b38d4f809d4710e60c4d81e3d99c6d440fa8758ea300da172200333aaaa3",
+      "response": {
+        "ledger": 6454592,
+        "successful": true,
+        "fee_charged": "100"
+      }
+    },
+    {
+      "transaction": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c",
+      "response": {
+        "ledger": 6454588,
+        "successful": true,
+        "fee_charged": "45269"
+      }
+    }
+  ],
+  "error": null,
+  "startedAt": "2026-12-26T14:49:46.575Z",
+  "finishedAt": "2026-12-26T14:50:38.699Z",
+  "events": [
+    {
+      "type": "start",
+      "runId": "lab-2-2026-12-26T14:49:46.007Z",
+      "seed": "lab-2",
+      "startedAt": "2026-12-26T14:49:46.007Z",
+      "amount": "0.1000002",
+      "recipients": [
+        "GDUKMGWWNLF72GDM4SSNYQEYRH42QZYOGWFIMXMJD7OLFU32IEHDUHE4",
+        "GDW735L5DIP2BDKEAAQ7K63ZOKWIFAQWM2VLNHGUW2QVTVOGVI4J4VVC",
+        "GD6IDOS736YAG5DENSLYGCDKUCLDIDQVLFOUU23KFV7OVMS5ZYU5OXFW",
+        "GB6WNYKZWZJ5NBYCLUJGKN4NHDVTASA72UXNR2UGUJ3UX5XA6M3NO77R",
+        "GB25UVSB6WVREEIPQVRKPA2RXDRU2L326URX2FPGUY43V5HREBIBP2A3"
+      ],
+      "payers": {
+        "naive": "GDJNUDE3ASBPDKTMR72XRT35ELUJLDQF4K6FPEIXXJBR2MLCRMOE2IVC",
+        "payonce": "GAYBULIOBUSBIWPH6LTLSOC6HFCIRSFIUAFMOIRJKNIVWOTLY26NBPZN"
+      },
+      "receiptContract": "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU",
+      "lostReplies": 50
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 0,
+      "state": "PAYING",
+      "txHash": null
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 0,
+      "txHash": "7c78ece4d206c7610306a0eb9e29b22e116021bd88a091c28ea63d573a3305ff",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 0,
+      "state": "SIGNED",
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202"
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 1,
+      "state": "INTENT_SAVED",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 2,
+      "state": "INTENT_SAVED",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 3,
+      "state": "INTENT_SAVED",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 4,
+      "state": "INTENT_SAVED",
+      "txHash": null
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 0,
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 0,
+      "state": "SENT",
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 0,
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "replyLost": false
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 0,
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "replyLost": false
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 0,
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "replyLost": false
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 0,
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 0,
+      "state": "PAID",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 1,
+      "state": "PAYING",
+      "txHash": null
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 1,
+      "txHash": "b03c6bdddbd38ec1c96e7ba3380af8a975c1c39646ffcdc2b3cfde4b481c7fd8",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 0,
+      "state": "CONFIRMED",
+      "txHash": "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202"
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 4,
+      "state": "SIGNED",
+      "txHash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 4,
+      "txHash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 1,
+      "state": "PAID",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 2,
+      "state": "PAYING",
+      "txHash": null
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 2,
+      "txHash": "32d8fa3d27724966a1ae0c61abc25be35a5255e7e90219538b100e9a747f0e16",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 4,
+      "state": "SENT",
+      "txHash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 4,
+      "txHash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c",
+      "replyLost": false
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 4,
+      "txHash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 2,
+      "state": "PAID",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 3,
+      "state": "PAYING",
+      "txHash": null
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 3,
+      "txHash": "6f2c2769147c4c5a3f2b9a1763396e4fc36a3510dd2d5d9b8c475aa04bb5c8b8",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 4,
+      "state": "CONFIRMED",
+      "txHash": "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c"
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 1,
+      "state": "SIGNED",
+      "txHash": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 1,
+      "txHash": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 1,
+      "state": "SENT",
+      "txHash": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 1,
+      "txHash": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 3,
+      "state": "PAID",
+      "txHash": null
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 4,
+      "state": "PAYING",
+      "txHash": null
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 4,
+      "txHash": "70cd739a6260bb5a59a50de237f744b9735c6522d0dc1f6c3be4b5d8c9f12816",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 1,
+      "state": "CONFIRMED",
+      "txHash": "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c"
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 2,
+      "state": "SIGNED",
+      "txHash": "3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 2,
+      "txHash": "3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 2,
+      "state": "CONFIRMED",
+      "txHash": "3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b"
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 4,
+      "txHash": "1a596ba803ece5c9f1222d8393d645ec439f9dba6c4a3d166b001cb04bd13261",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 3,
+      "state": "SIGNED",
+      "txHash": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 3,
+      "txHash": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 3,
+      "state": "SENT",
+      "txHash": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759"
+    },
+    {
+      "type": "send",
+      "sender": "payonce",
+      "index": 3,
+      "txHash": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759",
+      "replyLost": true
+    },
+    {
+      "type": "state",
+      "sender": "payonce",
+      "index": 3,
+      "state": "CONFIRMED",
+      "txHash": "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759"
+    },
+    {
+      "type": "send",
+      "sender": "naive",
+      "index": 4,
+      "txHash": "8845b38d4f809d4710e60c4d81e3d99c6d440fa8758ea300da172200333aaaa3",
+      "replyLost": false
+    },
+    {
+      "type": "state",
+      "sender": "naive",
+      "index": 4,
+      "state": "PAID",
+      "txHash": null
+    },
+    {
+      "type": "count",
+      "ledger": 6454594,
+      "source": "https://horizon-testnet.stellar.org",
+      "outOfTime": false,
+      "senders": {
+        "naive": {
+          "expected": 5,
+          "paidOnce": 4,
+          "paidMoreThanOnce": 1,
+          "extraPayments": 2,
+          "missing": 0
+        },
+        "payonce": {
+          "expected": 5,
+          "paidOnce": 5,
+          "paidMoreThanOnce": 0,
+          "extraPayments": 0,
+          "missing": 0
+        }
+      },
+      "recipients": [
+        {
+          "recipient": "GDUKMGWWNLF72GDM4SSNYQEYRH42QZYOGWFIMXMJD7OLFU32IEHDUHE4",
+          "naive": [
+            "7c78ece4d206c7610306a0eb9e29b22e116021bd88a091c28ea63d573a3305ff"
+          ],
+          "payonce": [
+            "9298fde2d0a13f1563ed656b572d75068fadfe57675a2e1f8008072ef1a01202"
+          ]
+        },
+        {
+          "recipient": "GDW735L5DIP2BDKEAAQ7K63ZOKWIFAQWM2VLNHGUW2QVTVOGVI4J4VVC",
+          "naive": [
+            "b03c6bdddbd38ec1c96e7ba3380af8a975c1c39646ffcdc2b3cfde4b481c7fd8"
+          ],
+          "payonce": [
+            "24b6a160a3e57a1de4fba4720c7f0570a28cb084a848c010c0635ab8460c333c"
+          ]
+        },
+        {
+          "recipient": "GD6IDOS736YAG5DENSLYGCDKUCLDIDQVLFOUU23KFV7OVMS5ZYU5OXFW",
+          "naive": [
+            "32d8fa3d27724966a1ae0c61abc25be35a5255e7e90219538b100e9a747f0e16"
+          ],
+          "payonce": [
+            "3b9883b4eb3f9ec6f1aa6e3939e4a946f1e6632e180cbce5454ed21fe23be87b"
+          ]
+        },
+        {
+          "recipient": "GB6WNYKZWZJ5NBYCLUJGKN4NHDVTASA72UXNR2UGUJ3UX5XA6M3NO77R",
+          "naive": [
+            "6f2c2769147c4c5a3f2b9a1763396e4fc36a3510dd2d5d9b8c475aa04bb5c8b8"
+          ],
+          "payonce": [
+            "af0d4b873a2ffce22cfe550d51d27810baca350b6d1d869bb143f59ddbe87759"
+          ]
+        },
+        {
+          "recipient": "GB25UVSB6WVREEIPQVRKPA2RXDRU2L326URX2FPGUY43V5HREBIBP2A3",
+          "naive": [
+            "70cd739a6260bb5a59a50de237f744b9735c6522d0dc1f6c3be4b5d8c9f12816",
+            "1a596ba803ece5c9f1222d8393d645ec439f9dba6c4a3d166b001cb04bd13261",
+            "8845b38d4f809d4710e60c4d81e3d99c6d440fa8758ea300da172200333aaaa3"
+          ],
+          "payonce": [
+            "57de874be3dd0252e47c674fb7bc2b5e2999b2951b0b2c2f8eaf88cf6e641c6c"
+          ]
+        }
+      ],
+      "failed": []
+    },
+    {
+      "type": "end"
+    }
+  ]
+}
