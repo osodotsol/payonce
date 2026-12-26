@@ -1,0 +1,17 @@
+date (UTC): 2026-12-26T18:03:19.388Z
+command: npm run test
+exit code: 0
+seconds: 104
+commit: 0971956c53153afd061e683e85db62fa14c2c290, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+
+ Test Files  31 passed (31)
+      Tests  779 passed (779)
+   Start at  19:03:20
+   Duration  103.01s (tests 91%, import 8%, transform 1%, worker 1%)

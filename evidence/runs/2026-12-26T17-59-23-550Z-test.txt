@@ -1,0 +1,56 @@
+date (UTC): 2026-12-26T17:59:23.550Z
+command: npm run test
+exit code: 1
+seconds: 155
+commit: 0971956c53153afd061e683e85db62fa14c2c290
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ❯ test/chaos-scripts.test.ts (14 tests | 1 failed) 112767ms
+   ❯ live chaos scenarios on the fake ledger (10)
+     × race-receipt: both servers confirm, one pays, and the blocked duplicate is on the ledger 63300ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/chaos-scripts.test.ts > live chaos scenarios on the fake ledger > race-receipt: both servers confirm, one pays, and the blocked duplicate is on the ledger
+AssertionError: expected [ { …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "detail": {
++       "lookup": {
++         "latestLedger": 1128,
++         "oldestLedger": 1,
++         "status": "NOT_FOUND",
++       },
++       "settledBy": "receiptFound",
++       "txHash": "6756831a7fe8ab6657d1f8daebed0574a3b0fb9408d880cb181773427346acf9",
++     },
++     "label": "the blocked duplicate reached the ledger and FAILED",
++     "ok": false,
++   },
++ ]
+
+ ❯ test/chaos-scripts.test.ts:92:30
+     90|     ctx.timeoutMs = 5000;
+     91|     await run();
+     92|     expect(failures(report)).toEqual([]);
+       |                              ^
+     93|     expect(passes(report.data, null)).toBe(true);
+     94|     expect(fake.history().filter((t) => t.status === "SUCCESS")).toHav…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 30 passed (31)
+      Tests  1 failed | 778 passed (779)
+   Start at  18:59:26
+   Duration  152.62s (tests 82%, import 15%, transform 1%, worker 1%)
