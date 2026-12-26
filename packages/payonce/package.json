@@ -14,6 +14,10 @@
     "./agent": {
       "types": "./dist/agent.d.ts",
       "import": "./dist/agent.js"
+    },
+    "./check-account": {
+      "types": "./dist/check-account.d.ts",
+      "import": "./dist/check-account.js"
     }
   },
   "bin": {

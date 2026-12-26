@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { txUrl } from "@/lib/site";
+import { raw, txUrl, when } from "@/lib/site";
 import type { Transaction, scenarioRows } from "@/lib/evidence";
 import { SENDER_NAMES } from "@/lib/evidence";
 import { number } from "@/lib/site";
@@ -7,6 +7,12 @@ import { number } from "@/lib/site";
 export const TxLink = ({ hash, short = true }: { hash: string; short?: boolean }) => (
   <a className="mono" href={txUrl(hash)} aria-label={`Transaction ${hash} on stellar.expert`}>{short ? `${hash.slice(0, 8)}…` : hash}</a>
 );
+
+/** Says what an add-on's live run showed. It is read from evidence/, so it cannot claim more than that. */
+export const Proof = ({ of }: { of: { proven: boolean; file: string | null; date: string | null } }) =>
+  of.file && of.date
+    ? <a href={raw(of.file)}>{of.proven ? "Live testnet run: PASS" : "Experimental. Live testnet run: not passed"}, {when(of.date)}</a>
+    : <strong>Experimental: tested offline, no live testnet run recorded yet</strong>;
 
 export const Code = ({ children, label }: { children: string; label: string }) => (
   <pre tabIndex={0} aria-label={label}><code>{children}</code></pre>

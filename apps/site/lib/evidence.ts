@@ -166,6 +166,14 @@ export function facts(root: string) {
   };
 }
 
+/** What the newest live run of a script says. No finished PASS means that the thing it checks is experimental. */
+export function liveProof(root: string, script: string): { proven: boolean; file: string; date: string } | { proven: false; file: null; date: null } {
+  const file = [...listedFiles(root).keys()].filter((n) => new RegExp(`^live/${script}-\\d{4}-[^/]*\\.json$`).test(n)).sort().at(-1);
+  if (!file) return { proven: false, file: null, date: null };
+  const { result, startedAt } = readJson(root, file) as { result: string; startedAt: string };
+  return { proven: result === "PASS", file, date: startedAt };
+}
+
 /** Network fee of a payment in one mode, as the ledger charged it in this run. */
 export function feeOf(data: ReportData, sender: Sender) {
   const fees = data.scenarios.flatMap((s) => s.runs).filter((r) => r.sender === sender).flatMap((r) => r.transactions).filter((t) => landed(t) && t.feeCharged).map((t) => Number(t.feeCharged));

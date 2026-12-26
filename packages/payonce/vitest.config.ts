@@ -3,7 +3,12 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // The apps and the site's snippets import the package by its name. Tests run them on the source.
-  resolve: { alias: { payonce: fileURLToPath(new URL("./src/index.ts", import.meta.url)) } },
+  resolve: {
+    alias: [
+      { find: /^payonce$/, replacement: fileURLToPath(new URL("./src/index.ts", import.meta.url)) },
+      { find: /^payonce\/(agent|check-account)$/, replacement: `${fileURLToPath(new URL("./src/", import.meta.url))}$1.ts` },
+    ],
+  },
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",

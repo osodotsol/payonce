@@ -12,7 +12,7 @@ import { bundledWasm } from "../receipt-wasm.js";
 import { SqliteStore } from "../sqlite-store.js";
 import type { Signer } from "../tx.js";
 import type { ChaosParts } from "./chaos.js";
-import { DEFAULT_RPC_URL, UsageError, assertNoSecret, assertServerIsTestnet, assertTestnet, connect, parseConfig, plain, readConfig, writeConfig, type Config } from "./config.js";
+import { DEFAULT_RPC_URL, UsageError, assertNoSecret, assertServerIsTestnet, assertTestnet, checkUrl, connect, parseConfig, plain, readConfig, writeConfig, type Config } from "./config.js";
 import { deployReceipt } from "./deploy.js";
 
 export interface Io {
@@ -37,6 +37,10 @@ const HELP = `payonce: exactly-once payments on Stellar (testnet)
       Put the receipt contract on testnet and print its ID. Needs PAYONCE_SECRET.
   payonce audit --manifest <file> [--horizon-url URL] [--json]
       Count on Horizon how often each payment in the manifest landed. Uses no store and no secret key.
+  payonce check-account <G...> [--network testnet|mainnet] [--from DATE] [--to DATE] [--window MINUTES]
+                        [--max-operations N] [--horizon-url URL] [--json]
+      List payments of an account that look like one payment made more than once, with the reason. Reads
+      Horizon only, on mainnet too; uses no store and no secret key. It cannot know what was intended.
   payonce chaos [--quick] [--network testnet] [--payments N] [--payers N] [--scenarios S1,S5b] [--seed TEXT]
                 [--receipt-contract C...] [--rpc-url URL] [--horizon-url URL] [--out FOLDER]
       Pay throwaway testnet accounts under injected faults, with PayOnce and with a deliberately naive
@@ -64,6 +68,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return await deploy(rest, io);
       case "audit":
         return await auditCommand(rest, io);
+      case "check-account":
+        return await checkAccountCommand(rest, io);
       case "chaos":
         return await chaosCommand(rest, io);
       default:
@@ -163,6 +169,34 @@ async function auditCommand(args: string[], io: Io): Promise<number> {
   const { values: v } = parse(args, { manifest: { type: "string" }, "horizon-url": { type: "string" }, json: { type: "boolean" } });
   const { runAudit } = await import("./chaos.js");
   return runAudit({ cwd: io.cwd, manifest: v.manifest, horizonUrl: v["horizon-url"], json: v.json }, io.out);
+}
+
+async function checkAccountCommand(args: string[], io: Io): Promise<number> {
+  const { values: v, positionals } = parse(args, {
+    network: { type: "string" },
+    from: { type: "string" },
+    to: { type: "string" },
+    window: { type: "string" },
+    "max-operations": { type: "string" },
+    "horizon-url": { type: "string" },
+    json: { type: "boolean" },
+  }, true);
+  const [account] = positionals;
+  if (account === undefined || positionals.length > 1) throw new UsageError("usage: payonce check-account <G...>");
+  const { CheckAccountInput, checkAccount, checkAccountLines } = await import("../check-account.js");
+  const number = (text: string | undefined) => (text === undefined ? undefined : text.trim() === "" ? NaN : Number(text));
+  try {
+    const result = await checkAccount(account, {
+      network: v.network as "testnet" | undefined, // checked there
+      from: v.from, to: v.to, windowMinutes: number(v.window), maxOperations: number(v["max-operations"]),
+      horizonUrl: v["horizon-url"] === undefined ? undefined : checkUrl(v["horizon-url"], "--horizon-url"),
+    });
+    if (v.json) io.out(JSON.stringify(result, null, 2));
+    else checkAccountLines(result).forEach((line) => io.out(plain(line)));
+    return 0; // a possible duplicate is a question, not a failure
+  } catch (e) {
+    throw e instanceof CheckAccountInput ? new UsageError(e.message) : e;
+  }
 }
 
 async function chaosCommand(args: string[], io: Io): Promise<number> {

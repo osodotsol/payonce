@@ -39,6 +39,10 @@ export default function Explorer() {
         <p>Your browser asks Stellar&apos;s public testnet servers directly, now. It is not one of our records. Testnet is reset from time to time: after a reset, old payments cannot be found here, ours included.</p>
         <LiveLookup contract={latest.data.receiptContract} />
       </section>
+      <section aria-labelledby="check">
+        <h2 id="check">Check any testnet account</h2>
+        <p>Which payments of an account look like one payment made more than once? <a href="/explorer/check/">Check an account</a>.</p>
+      </section>
       <section aria-labelledby="verify">
         <h2 id="verify">How to verify it yourself</h2>
         <p>In the repo, with Node 24. You need no key and no account, not even <code>npm install</code>.</p>
