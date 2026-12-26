@@ -1,0 +1,12 @@
+date (UTC): 2026-12-26T14:36:03.192Z
+command: npm run lint
+exit code: 0
+seconds: 18
+commit: f431ecae773df59633f49a9ee6863fb69064f90d, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 lint
+> eslint .

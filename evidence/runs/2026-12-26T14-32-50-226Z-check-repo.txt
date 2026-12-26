@@ -1,0 +1,14 @@
+date (UTC): 2026-12-26T14:32:50.226Z
+command: npm run check-repo
+exit code: 0
+seconds: 1
+commit: 4b229721f0579e2782174a1e2c0c3cbe94743229
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 check-repo
+> node scripts/check-repo.mjs
+
+check-repo: OK (239 files)

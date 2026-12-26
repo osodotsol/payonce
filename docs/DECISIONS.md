@@ -432,6 +432,10 @@ Decided by Samuel on 26 Dec 2026.
   20 s. The settings are now a module that is tested directly, and two tests start the real program. The failed run is kept
   in `evidence/runs/`.
 
+- **F-60: `npm install` crashes in an older `node_modules` (npm 11.21.3, "edgesOut").** Seen on 26 Dec in this folder after
+  the new package was added. The lockfile is sound: `npm ci` in a fresh clone works, and so do `site:build` and `build:mcp`
+  there. Nothing in the repo was changed for it; `npm ci` makes a clean `node_modules`.
+
 ## M2a deviations from PLAN
 
 - The receipt has a `token` field that PLAN's data model lacks (F-31).

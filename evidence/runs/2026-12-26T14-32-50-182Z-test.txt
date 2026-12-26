@@ -1,0 +1,80 @@
+date (UTC): 2026-12-26T14:32:50.182Z
+command: npm run test
+exit code: 1
+seconds: 134
+commit: 4b229721f0579e2782174a1e2c0c3cbe94743229
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 test
+> npm run test -w payonce
+
+
+> payonce@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ❯ test/mcp.test.ts (23 tests | 9 failed) 41961ms
+   ❯ the program (9)
+     × does not start with no key, and never prints the key 20014ms
+     × does not start with a broken key, and never prints the key 20052ms
+     × does not start with no run ID, and never prints the key 20081ms
+     × does not start with no cap, and never prints the key 20122ms
+     × does not start with a cap that is no text, and never prints the key 20148ms
+     × does not start with mainnet, and never prints the key 20009ms
+     × does not start with an unknown approval, and never prints the key 20007ms
+     × does not start with a plain http server, and never prints the key 20003ms
+     × takes no arguments, so that no key can end up in a process list by habit 20005ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/mcp.test.ts > the program > does not start with no key, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with a broken key, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with no run ID, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with no cap, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with a cap that is no text, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with mainnet, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with an unknown approval, and never prints the key
+ FAIL  test/mcp.test.ts > the program > does not start with a plain http server, and never prints the key
+TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/mcp.test.ts:178:5
+    176|     ["an unknown approval", { ...good, PAYONCE_APPROVAL: "yes" }, /PAY…
+    177|     ["a plain http server", { ...good, PAYONCE_RPC_URL: "http://exampl…
+    178|   ])("does not start with %s, and never prints the key", async (_name,…
+       |     ^
+    179|     const { status, stdout, stderr } = await start(env);
+    180|     expect([status, stdout]).toEqual([2, ""]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/mcp.test.ts > the program > takes no arguments, so that no key can end up in a process list by habit
+TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/mcp.test.ts:185:3
+    183|   });
+    184|
+    185|   it("takes no arguments, so that no key can end up in a process list …
+       |   ^
+    186|     const { status, stderr } = await start(good, [seed]);
+    187|     expect(status).toBe(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 29 passed (30)
+      Tests  9 failed | 738 passed (747)
+   Start at  15:32:53
+   Duration  130.90s (tests 89%, import 9%, transform 1%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path c:\Users\USER\payonce\packages\payonce
+npm error workspace payonce@0.0.0
+npm error location c:\Users\USER\payonce\packages\payonce
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c vitest run

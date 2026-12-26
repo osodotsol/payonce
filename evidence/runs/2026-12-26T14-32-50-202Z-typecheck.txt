@@ -1,0 +1,72 @@
+date (UTC): 2026-12-26T14:32:50.202Z
+command: npm run typecheck
+exit code: 0
+seconds: 107
+commit: 4b229721f0579e2782174a1e2c0c3cbe94743229
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 typecheck
+> npm run typecheck -w payonce && npm run build && npm run typecheck -w payonce-site && npm run typecheck -w payonce-mcp
+
+
+> payonce@0.0.0 typecheck
+> tsc --noEmit
+
+
+> payonce-monorepo@0.0.0 build
+> npm run build -w payonce
+
+
+> payonce@0.0.0 build
+> tsup
+
+CLI Building entry: {"index":"src/index.ts","agent":"src/agent.ts","check-account":"src/check-account.ts","cli":"src/cli.ts","chaos-worker":"../../chaos/batch-worker.mjs"}
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Using tsup config: c:\Users\USER\payonce\packages\payonce\tsup.config.ts
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+DTS Build start
+ESM dist\index.js              1.40 KB
+ESM dist\check-account.js      8.84 KB
+ESM dist\agent.js              2.45 KB
+ESM dist\chaos-worker.js       2.91 KB
+ESM dist\cli.js                13.92 KB
+ESM dist\chaos-7GHWMUYW.js     53.88 KB
+ESM dist\chunk-6K2IRAGG.js     11.28 KB
+ESM dist\chunk-UECX6EAH.js     2.25 KB
+ESM dist\chunk-XHH2NH7K.js     3.98 KB
+ESM dist\chunk-F3WMNH2X.js     40.29 KB
+ESM dist\chunk-PZ5AY32C.js     233.00 B
+ESM dist\chunk-3X4UQZNL.js     2.20 KB
+ESM dist\chunk-UVQWD7OI.js     7.27 KB
+ESM dist\index.js.map          71.00 B
+ESM dist\check-account.js.map  16.90 KB
+ESM dist\agent.js.map          6.80 KB
+ESM dist\cli.js.map            26.43 KB
+ESM dist\chaos-worker.js.map   6.03 KB
+ESM dist\chaos-7GHWMUYW.js.map 107.98 KB
+ESM dist\chunk-6K2IRAGG.js.map 23.52 KB
+ESM dist\chunk-XHH2NH7K.js.map 8.11 KB
+ESM dist\chunk-UECX6EAH.js.map 678.00 B
+ESM dist\chunk-3X4UQZNL.js.map 5.23 KB
+ESM dist\chunk-F3WMNH2X.js.map 89.19 KB
+ESM dist\chunk-PZ5AY32C.js.map 71.00 B
+ESM dist\chunk-UVQWD7OI.js.map 17.56 KB
+ESM ⚡️ Build success in 3958ms
+DTS ⚡️ Build success in 28206ms
+DTS dist\agent.d.ts           2.06 KB
+DTS dist\check-account.d.ts   2.47 KB
+DTS dist\index.d.ts           5.59 KB
+DTS dist\engine-gLArBNnl.d.ts 17.27 KB
+
+> payonce-site@0.0.0 typecheck
+> tsc --noEmit
+
+
+> payonce-mcp@0.0.0 typecheck
+> tsc --noEmit
