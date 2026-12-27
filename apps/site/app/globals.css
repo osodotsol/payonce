@@ -1,5 +1,6 @@
 /* Calm editorial: white pages, a light serif for headlines, two dark tones for the hero and the proof sections.
-   Red has one meaning everywhere: paid again, not paid, or refused. */
+   Red has one meaning everywhere: paid again, not paid, or refused. In the hero, amber is a payment on its way and
+   green is paid once. */
 :root {
   --ink: #131a21; --quiet: #56606b; --line: #dce2e6; --paper: #fff; --mist: #eff3f5; --link: #1c4d94; --red: #bf2b12; --found: #e3edfb; --edge: #717c87;
   --night: #0f161d; --night-2: #19222b; --night-line: #2e3a45; --night-quiet: #a7b3be; --night-red: #ff8e75; --sky: #9cc4f5;
@@ -67,20 +68,34 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .menu nav { position: absolute; right: 0; top: calc(100% + .4rem); display: grid; width: 15rem; padding: var(--s3) var(--s4); background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 32px rgb(15 22 29 / .14); }
 
 /* Hero */
-.hero { position: relative; overflow: hidden; display: grid; place-items: center; min-height: min(calc(100svh - var(--head)), 56rem); padding: var(--s7) 0; text-align: center; isolation: isolate; }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 62% 78% at 50% 52%, rgb(15 22 29 / .96) 52%, rgb(15 22 29 / 0)); }
-.streaks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
-.streaks .rail { stroke: #22303c; stroke-width: 1; }
-.streaks .tick { stroke: var(--night-red); stroke-width: 1.5; opacity: .75; }
+/* Layers, from the back: photo, amber tint, shade and vignette, streaks, fade into the page. The text is on top.
+   --step is the only vertical distance between the parts; things that belong together are half a step apart. */
+.hero { --step: clamp(1.25rem, 3.2svh, 1.75rem); --fade: 7rem; position: relative; overflow: hidden; display: grid; place-items: center; min-height: min(calc(100svh - var(--head) + var(--fade)), 62rem); padding: var(--step) 0 calc(var(--fade) + var(--step)); text-align: center; isolation: isolate; background: #080a10; }
+.photo { position: absolute; inset: 0; z-index: -3; background-size: cover; background-position: 50% 60%; }
+.photo img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.photo picture { position: absolute; inset: 0; isolation: isolate; }
+.photo img { filter: grayscale(1) brightness(1.7); }
+.photo picture::after { content: ""; position: absolute; inset: 0; background: #ffa53d; mix-blend-mode: multiply; }
+.photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgb(255 158 44 / .3); mix-blend-mode: overlay; }
+.photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 34% 16% at 86% 57%, rgb(255 160 60 / .26), rgb(255 160 60 / 0)), radial-gradient(ellipse 75% 80% at 50% 50%, rgb(8 10 16 / 0) 45%, rgb(5 6 10 / .85)), linear-gradient(rgb(8 10 16 / .55), rgb(8 10 16 / .88)); }
+.streaks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; opacity: .8; mask-image: radial-gradient(ellipse 58% 62% at 50% 44%, rgb(0 0 0 / .12) 60%, #000), linear-gradient(#000 calc(100% - 1.5 * var(--fade)), transparent calc(100% - var(--fade))); mask-composite: intersect; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: var(--fade); z-index: -1; background: linear-gradient(rgb(239 243 245 / 0), rgb(239 243 245 / .06) 20%, rgb(239 243 245 / .24) 42%, rgb(239 243 245 / .58) 66%, rgb(239 243 245 / .88) 86%, var(--mist)); }
+.streaks .rail { stroke: #ffb454; stroke-opacity: .1; stroke-width: 1; }
+.streaks .tick { stroke: #ff6a4d; stroke-width: 1.5; opacity: .75; }
 .streaks g { transform: translateX(var(--rest)); }
-.tag { display: inline-block; margin: 0 0 var(--s5); color: var(--night-quiet); font-size: .85rem; letter-spacing: .06em; }
+.hero .wrap { display: grid; justify-items: center; gap: var(--step); }
+.hero .wrap > *, .hero .wrap p { margin: 0; }
+.labels, .proofs { display: grid; justify-items: center; gap: calc(var(--step) / 2); }
+.hero .proofs { gap: var(--s1); }
+.tag { color: #d9dfe5; font-size: .85rem; letter-spacing: .06em; }
 .tag b { font: 520 1.15rem/1 var(--serif); letter-spacing: 0; color: #fff; margin-left: .25rem; }
-.uses { margin: 0 auto var(--s6); color: var(--night-quiet); max-width: none; }
-.hero h1 { font-size: clamp(2.5rem, 1rem + 5.9vw, 6rem); line-height: 1.02; letter-spacing: -.028em; font-weight: 380; margin: 0 0 var(--s5); overflow-wrap: normal; }
-.hero .lead { margin: 0 auto var(--s6); color: #dde5ec; }
-.hero .actions { justify-content: center; margin-bottom: var(--s6); }
-.proofline { margin: 0 auto var(--s2); max-width: none; }
-.hero .small { margin: 0 auto; }
+.uses { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin: 0; padding: 0; list-style: none; font-size: .82rem; line-height: 1.3; }
+.uses li { padding: .3rem .8rem; border: 1px solid rgb(255 214 153 / .4); border-radius: 99px; background: rgb(8 10 16 / .45); color: #fff; }
+.hero h1 { font-size: clamp(2.6rem, 5.5vw, 5.2rem); line-height: .98; letter-spacing: -.028em; font-weight: 380; overflow-wrap: normal; }
+.hero .lead { max-width: 62rem; font-size: 1.1rem; text-wrap: balance; }
+.hero .actions { justify-content: center; }
+.hero .proofline { max-width: none; font-size: .92rem; }
+.hero .small { font-size: .8rem; color: #d9dfe5; }
 
 /* Landing sections */
 .band { padding: var(--s8) 0; }
@@ -333,14 +348,16 @@ summary { cursor: pointer; padding: .5rem 0; }
 }
 @media (max-width: 36rem) {
   .lead { font-size: 1.1rem; }
-  .hero { min-height: 0; padding: var(--s6) 0; }
-  .hero::after { background: rgb(15 22 29 / .82); }
+  .hero { min-height: 0; --step: 1.35rem; --fade: 5rem; padding-top: 1.75rem; }
+  .streaks { opacity: .3; }
+  .photo::after { background: linear-gradient(rgb(8 10 16 / .55), rgb(8 10 16 / .88)); }
+  .hero .lead { font-size: 1rem; }
+  .uses { gap: .35rem; font-size: .75rem; }
+  .uses li { padding: .3rem .6rem; }
   .tiles, .replay { grid-template-columns: 1fr 1fr; gap: var(--s3); }
   .tile, .replay li { padding: var(--s4); min-height: 10.5rem; }
   .tile .figure { font-size: 2.4rem; }
   .tile .figure.mono { font-size: 1.05rem; }
-  .hero .actions, .uses { margin-bottom: var(--s5); }
-  .hero h1 { font-size: 10.6vw; }
   .about div, .panel dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .refusals li { min-height: 14rem; }
   .timeline .hash { margin-left: 1.25rem; }

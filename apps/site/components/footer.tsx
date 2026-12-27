@@ -1,3 +1,4 @@
+import { PhotoCredit } from "@/components/hero-photo";
 import { Columns, ColumnsKey } from "@/components/marks";
 import { recipientRows } from "@/lib/evidence";
 import { REPO, contractUrl, dayOf, latest, runUrl } from "@/lib/site";
@@ -12,7 +13,7 @@ export function Footer() {
         <nav aria-label="Footer" className="foot">
           <ul><li><a href={REPO}>GitHub</a></li><li><a href={contractUrl(latest.data.receiptContract)}>Contract</a></li><li><a href="/app/runs/">Evidence</a></li></ul>
           <ul><li><a href="/docs/">Docs</a></li><li><a href="/app/live/">Watch it live</a></li><li><a href="/app/verify/">Verify</a></li></ul>
-          <ul><li>MIT licence</li><li>Built at Stellar Hacks: Full Orbit 2026</li><li>Testnet only. No real funds.</li></ul>
+          <ul><li>MIT licence</li><li>Built at Stellar Hacks: Full Orbit 2026</li><li>Testnet only. No real funds.</li><li className="small"><PhotoCredit /></li></ul>
         </nav>
         <figure className="bars">
           <figcaption className="small">

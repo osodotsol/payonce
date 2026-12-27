@@ -453,14 +453,26 @@ Decided by Samuel on 26 Dec 2026.
 
 - The Lab and the Explorer are now pages of an app under `/app/`. `/lab/` and `/explorer/...` redirect there, so the links
   in `JUDGES.md` and `docs/DEPLOY.md` work before and after the next deploy.
-- "Re-check every run now" checks the newest full chaos report, in the browser. The caption says so; `npm run verify`
+- "Re-check the full run now" (first called "Re-check every run now") checks the newest full chaos report, in the browser. The caption says so; `npm run verify`
   checks the demo, the live reports and all checksums too.
 - The landing page says "every payment" and "0 paid twice in 1,000". The setup that is not protected (S5c, 5 of 100) is
   not in the 1,000, so a caption next to each such figure names it, and Limits gives its numbers.
-- "Who has this bug" lists all 11 links that can be opened (10 projects). Its caption says that some are fixes or requests.
+- "Stellar teams dealing with this problem" (first called "Who has this bug") lists all 11 links that can be opened (10 projects). Its caption says that some are fixes or requests.
 - Besley is replaced by Newsreader (SIL Open Font License), also a file in the repo.
 - **F-63: the repo's address on GitHub gives a 404 to visitors** (seen 26 Dec). The site links to it from the header, the
   footer and the app. It has to be public before submission. TODO(M5) in `apps/site/lib/links.ts`.
+- **Hero photo, 27 Dec (Samuel's decision).** The hero, and only the hero, has a stock photo: light trails at night by Markus
+  Spiske, from Pexels. This replaces the earlier rule "no stock photos" for that one place. The files are in
+  `apps/site/public/hero/`; source and licence are in `docs/CREDITS.md`, with a credit in the footer. The photo's red
+  tail lights are turned to amber, so that in the hero red still means only a second payment, and green means paid once.
+- **F-64: `race-receipt` failed once under load (tests only, fixed).** One of 779 tests failed in the recorded run of 26 Dec, 17:59
+  UTC, which is kept in `evidence/runs/`. The blocked duplicate was not late: it never reached the ledger, so waiting longer
+  for it would not have helped. Both servers sign first and send later, and a transaction there is valid for 15 ledgers,
+  3.75 s on the fake ledger. On a busy machine server B sent too late, its transaction expired, and B then found the
+  receipt. That is correct behaviour: one payment, both confirmed. Reproduced in 3 of 20 copies run next to other suites, and in 4 of 4
+  with a window of 1 ledger (result `expired`). In that race the test now gives B 2,000 ledgers, longer than the test may
+  take, so B keeps trying until its duplicate lands. 20 of 20 copies then passed under load, one of them after a pause of 61
+  ledgers. No library code and no live script changed.
 
 ## M2a deviations from PLAN
 

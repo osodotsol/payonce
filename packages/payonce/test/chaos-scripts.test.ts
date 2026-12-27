@@ -88,7 +88,13 @@ describe.concurrent("live chaos scenarios on the fake ledger", () => {
   it("race-receipt: both servers confirm, one pays, and the blocked duplicate is on the ledger", async (test) => {
     const { ctx, report, run, fake } = await world(test, "race-receipt", 250);
     ctx.timeoutMs = 5000;
+    // In race 2 both servers sign first and send later. On a busy machine that gap can outlast 15 of these short ledgers (3.75 s):
+    // B's transaction then expires unsent and never reaches the ledger (F-64). So there B keeps trying for longer than this test
+    // may take. Race 1 keeps the short window, because its loser has to wait until the window has closed.
+    const raceOneDone = () => "race 1, same sequence number" in report.data.observations;
+    Object.defineProperty(ctx, "engineOptions", { get: () => ({ pollMs: 20, ledgerWindow: raceOneDone() ? 2_000 : 15 }) });
     await run();
+    expect(raceOneDone()).toBe(true); // the name above is still the one the script uses
     expect(failures(report)).toEqual([]);
     expect(passes(report.data, null)).toBe(true);
     expect(fake.history().filter((t) => t.status === "SUCCESS")).toHaveLength(2);

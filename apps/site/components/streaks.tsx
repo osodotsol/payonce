@@ -1,4 +1,5 @@
-// The hero's picture: payments fly along their rails. On some rails a retry follows, and is refused at a mark.
+// Payments fly along their rails over the hero's photo, in amber. On some rails a second payment follows (red) and is
+// refused at a mark, so the first one is paid once (green).
 // Drawn by hand, no data in it. Without motion it is a still picture.
 
 const RAILS: { y: number; t: number; d: number; rest: number; at?: number }[] = [
@@ -12,13 +13,13 @@ const style = (t: number, d: number, rest: number, at = 0) => ({ "--t": `${t}s`,
 export const Streaks = () => (
   <svg className="streaks" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <linearGradient id="paid"><stop offset="0" stopColor="#9cc4f5" stopOpacity="0" /><stop offset="1" stopColor="#e4f0ff" /></linearGradient>
-      <linearGradient id="retry"><stop offset="0" stopColor="#ff8e75" stopOpacity="0" /><stop offset="1" stopColor="#ff8e75" /></linearGradient>
+      <linearGradient id="paid"><stop offset="0" stopColor="#ffb454" stopOpacity="0" /><stop offset="1" stopColor="#ffd79a" /></linearGradient>
+      <linearGradient id="retry"><stop offset="0" stopColor="#ff6a4d" stopOpacity="0" /><stop offset="1" stopColor="#ff6a4d" /></linearGradient>
     </defs>
     {RAILS.map(({ y, t, d, rest, at }) => (
       <g key={y} style={{ transform: "none", animation: "none" }}>
         <path className="rail" d={`M0 ${y + 1.5}H1440`} />
-        <g style={style(t, d, rest)}><rect y={y} width="320" height="3" fill="url(#paid)" /><circle cx="320" cy={y + 1.5} r="3.5" fill="#fff" /></g>
+        <g style={style(t, d, rest)}><rect y={y} width="320" height="3" fill="url(#paid)" /><circle cx="320" cy={y + 1.5} r="3.5" fill={at === undefined ? "#ffe9c7" : "#5fd38d"} /></g>
         {at !== undefined && (
           <>
             <g className="stopped" style={style(t, d + t * 0.72, at, at)}><rect y={y} width="200" height="3" fill="url(#retry)" /></g>

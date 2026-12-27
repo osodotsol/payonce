@@ -1,5 +1,6 @@
 import { BigNumber } from "@/components/big-number";
 import { CheckAccount } from "@/components/check-account";
+import { HeroPhoto } from "@/components/hero-photo";
 import { KillTimeline } from "@/components/kill-timeline";
 import { Badge, CopyBox } from "@/components/marks";
 import { Code, Proof } from "@/components/parts";
@@ -35,15 +36,20 @@ export default function Home() {
   return (
     <>
       <section className="hero dark" aria-labelledby="hero">
+        <HeroPhoto />
         <Streaks />
         <div className="wrap">
-          <p className="tag">BUILT ON <b>Stellar</b></p>
-          <p className="uses">For payout apps · For AI agents · Check any account</p>
+          <div className="labels">
+            <p className="tag">BUILT ON <b>Stellar</b></p>
+            <ul className="uses"><li>For payout apps</li><li>For AI agents</li><li>Check any account</li></ul>
+          </div>
           <h1 id="hero">Retries happen.<br />Double payments shouldn&rsquo;t.</h1>
           <p className="lead">PayOnce makes every Stellar payment land exactly once: no double payments, no missing payments, even when replies get lost, apps crash or, in receipt mode, two servers retry at the same time.</p>
           <div className="actions"><a className="button primary" href="/app/live/">Watch it live</a><a className="button" href="#check">Check your account</a></div>
-          <p className="proofline"><a href={run}>{number(payonce.more)} paid twice in {number(payonce.payments)} testnet payments · {number(payonce.missing)} missing · every transaction checkable on Stellar</a></p>
-          <p className="small">Full run of {dayOf(latest.data.startedAt)}. Not counted: classic mode with two separate stores, see <a href="#limits">Limits</a>.</p>
+          <div className="proofs">
+            <p className="proofline"><a href={run}>{number(payonce.more)} paid twice in {number(payonce.payments)} testnet payments · {number(payonce.missing)} missing · every transaction checkable on Stellar</a></p>
+            <p className="small">Full run of {dayOf(latest.data.startedAt)}. Not counted: classic mode with two separate stores, see <a href="#limits">Limits</a>.</p>
+          </div>
         </div>
       </section>
 
