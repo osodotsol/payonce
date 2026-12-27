@@ -1,0 +1,25 @@
+date (UTC): 2026-12-27T19:04:50.148Z
+command: npm run test
+exit code: 0
+seconds: 98
+commit: c41bd66ed7b9d241b82030c7dce99ab0bff0fa30, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 test
+> npm run test -w payonce
+
+
+> payonce@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+
+ Test Files  31 passed (31)
+      Tests  779 passed (779)
+   Start at  20:04:51
+   Duration  96.45s (tests 91%, import 7%, transform 1%, worker 1%)
