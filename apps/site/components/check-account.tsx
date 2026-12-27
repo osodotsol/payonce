@@ -3,17 +3,27 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { AccountCheck } from "../../../chaos/audit/check-account.mjs";
 import { Address, Badge, TxLink } from "@/components/marks";
+import type { CheckedExample } from "@/lib/evidence";
 
 /** Enough to look at on a page. The command line lists all of them. */
-const SHOWN = { page: 50, card: 3 };
+const shown = 50;
 
-/** `example` is an account of our naive sender. In a card there are no dates, and only the first results. */
-export function CheckAccount({ example, card = false }: { example: string; card?: boolean }) {
+/** The counts of one check, in one line of figures. */
+const Found = ({ live = false, payments, strong, weak }: { live?: boolean; payments: number; strong: number; weak: number }) => (
+  <div className="found">
+    <p><Badge live={live} /> {live ? "This account" : "Our naive sender"}</p>
+    <dl><div><dt>possible duplicates</dt><dd className={strong + weak ? "wrong" : ""}>{(strong + weak).toLocaleString("en-US")}</dd></div><div><dt>payments sent</dt><dd>{payments.toLocaleString("en-US")}</dd></div></dl>
+  </div>
+);
+
+/** `example` is an account of our naive sender. In a card there are no dates, and the result is short. */
+export function CheckAccount({ example, card = false }: { example: CheckedExample; card?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
-  const shown = card ? SHOWN.card : SHOWN.page;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<AccountCheck | null>(null);
+
+  const first = result?.possibleDuplicates[0];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,10 +48,13 @@ export function CheckAccount({ example, card = false }: { example: string; card?
 
   return (
     <div>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} className={card ? "tight" : undefined}>
         <label htmlFor="check-account">Account address</label>
-        <div className="actions"><input ref={input} id="check-account" name="account" className="mono" autoComplete="off" spellCheck={false} placeholder="G…" required /><button className="button primary" disabled={busy}>{busy ? "Reading…" : "Check"}</button></div>
-        <button type="button" className="textbutton" onClick={() => { if (input.current) { input.current.value = example; input.current.focus(); } }}>Use our naive sender&apos;s account as an example</button>
+        <div className="actions">
+          <input ref={input} id="check-account" name="account" className="mono" autoComplete="off" spellCheck={false} placeholder="G…" required />
+          <button className="button primary" disabled={busy}>{busy ? "Reading…" : "Check"}</button>
+          <button type="button" className="button" disabled={busy} title="An account of our naive sender" onClick={() => { if (input.current) { input.current.value = example.account; input.current.form?.requestSubmit(); } }}>Try an example</button>
+        </div>
         {!card && (
           <details>
             <summary>Dates and window</summary>
@@ -51,23 +64,25 @@ export function CheckAccount({ example, card = false }: { example: string; card?
           </details>
         )}
       </form>
-      <div role="status">{message && <p><strong>{message}</strong></p>}</div>
+      <div role="status" className={card && result ? "hidden" : "said"}>{message && <p><strong>{message}</strong></p>}</div>
+      {card && !result && !message && <Found {...example} />}
       {result && (
         <>
-          <p><Badge live /> {result.payments.toLocaleString("en-US")} payments sent, in {result.operationsRead.toLocaleString("en-US")} operations read from Horizon.</p>
+          {card ? <Found live payments={result.payments} strong={result.summary.strong} weak={result.summary.weak} /> : <p><Badge live /> {result.payments.toLocaleString("en-US")} payments sent, in {result.operationsRead.toLocaleString("en-US")} operations read from Horizon.</p>}
           {!result.complete && <p><strong>Not complete:</strong> only the newest {result.operationsRead.toLocaleString("en-US")} operations were read. Choose a shorter range.</p>}
-          {result.possibleDuplicates.length > 0 && (
+          {card && first && <p className="small foundone">Such as {first.count} payments of {first.amount} {first.asset === "native" ? "XLM" : first.asset.split(":")[0]} to one person. <a href="/app/check/">See all</a></p>}
+          {!card && result.possibleDuplicates.length > 0 && (
             <>
               <ul className="hits">
                 {result.possibleDuplicates.slice(0, shown).map((d) => (
                   <li key={[d.recipient, d.recipientMuxed, d.asset, d.amount].join()}>
                     <span className="strength">{d.strength === "strong" ? "Strong" : "Weak"}</span> {d.count} payments of {d.amount} {d.asset === "native" ? "XLM" : <span title={d.asset}>{d.asset.split(":")[0]}</span>} to <Address value={d.recipient} />
                     <div className="small">{d.reasons.map((r) => r.text).join("; ")}</div>
-                    {d.payments.map((p, i) => <div key={`${p.hash}${i}`}>{!card && <span className="quiet">{p.at.slice(0, 19).replace("T", " ")} UTC </span>}<TxLink hash={p.hash} /></div>)}
+                    {d.payments.map((p, i) => <div key={`${p.hash}${i}`}><span className="quiet">{p.at.slice(0, 19).replace("T", " ")} UTC </span><TxLink hash={p.hash} /></div>)}
                   </li>
                 ))}
               </ul>
-              {result.possibleDuplicates.length > shown && <p>The first {shown} of {result.possibleDuplicates.length}. {card ? <a href="/app/check/">See more on the full page</a> : "The command below lists all of them."}</p>}
+              {result.possibleDuplicates.length > shown && <p>The first {shown} of {result.possibleDuplicates.length}. The command below lists all of them.</p>}
               <p className="small">{result.note}</p>
             </>
           )}

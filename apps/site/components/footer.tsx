@@ -17,11 +17,13 @@ export function Footer() {
         </nav>
         <figure className="bars">
           <figcaption className="small">
-            Scenario S1, {dayOf(latest.data.startedAt)}: {lost.title}. The same {people.length} people, paid by a naive sender (top) and by PayOnce in receipt mode (bottom). One bar is one person. <ColumnsKey /> <a href={runUrl(latest.id, "S1")}>Every transaction</a>
+            Scenario S1, {dayOf(latest.data.startedAt)}: {lost.title}. The same {people.length} people, paid by two senders. One column is one person. <ColumnsKey /> <a href={runUrl(latest.id, "S1")}>Every transaction</a>
           </figcaption>
           {(["naive", "receipt"] as const).map((sender) => {
             const times = people.map((p) => p.paid[sender]?.length ?? 0);
-            return <Columns key={sender} who={sender === "naive" ? "Naive sender" : "PayOnce, receipt mode"} times={times} tallest={Math.max(...times)} step={sender === "naive" ? 44 : 40} />;
+            const who = sender === "naive" ? "Naive sender" : "PayOnce, receipt mode";
+            const again = times.filter((n) => n > 1).length;
+            return <div key={sender} className="row"><p className="small"><strong>{who}</strong>: {again} of {times.length} paid more than once</p><Columns who={who} times={times} tallest={Math.max(...times)} step={26} /></div>;
           })}
         </figure>
       </div>

@@ -1,8 +1,8 @@
 /* Calm editorial: white pages, a light serif for headlines, two dark tones for the hero and the proof sections.
    Red has one meaning everywhere: paid again, not paid, or refused. In the hero, amber is a payment on its way and
-   green is paid once. */
+   green is paid once. Elsewhere green is a check that passed. */
 :root {
-  --ink: #131a21; --quiet: #56606b; --line: #dce2e6; --paper: #fff; --mist: #eff3f5; --link: #1c4d94; --red: #bf2b12; --found: #e3edfb; --edge: #717c87;
+  --ink: #131a21; --quiet: #56606b; --line: #dce2e6; --paper: #fff; --mist: #eff3f5; --link: #1c4d94; --red: #bf2b12; --green: #14693b; --found: #e3edfb; --edge: #717c87;
   --night: #0f161d; --night-2: #19222b; --night-line: #2e3a45; --night-quiet: #a7b3be; --night-red: #ff8e75; --sky: #9cc4f5;
   --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.5rem; --s7: 4rem; --s8: clamp(4.5rem, 9vw, 8rem);
   --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; --serif: var(--display), Georgia, serif;
@@ -38,6 +38,7 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .wrong { color: var(--red); font-weight: 650; }
 .dark .wrong { color: var(--night-red); }
 .right { font-weight: 700; }
+.ok { color: var(--green); }
 
 /* Buttons */
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
@@ -104,7 +105,21 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: var(--s5); }
 .card { min-width: 0; display: flex; flex-direction: column; background: #fff; border-radius: var(--r); padding: clamp(1.25rem, 2.2vw, 2rem); }
 .card h3 { font: 450 1.7rem/1.15 var(--serif); letter-spacing: -.01em; }
-.card > .small:last-child { margin: auto 0 0; padding-top: var(--s4); }
+.card > .codebox { flex: 1; display: flex; }
+.card .codebox pre { flex: 1; min-width: 0; margin: 0; padding: 2.9rem .75rem .75rem; font-size: .75rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+.cardfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin: auto 0 0; padding-top: var(--s4); font-size: .9rem; max-width: none; }
+.tested { display: inline-block; padding: .1rem .7rem; border: 1px solid #a9d3ba; border-radius: 99px; background: #e8f5ed; color: var(--green); font-weight: 620; font-size: .85rem; text-decoration: none; white-space: nowrap; }
+.tested:hover { border-color: var(--green); }
+.tight .actions input { flex-basis: 100%; }
+.tight .actions .button { flex: 1 1 auto; padding-inline: 1rem; }
+.found { margin-top: var(--s4); padding: var(--s3) var(--s4); background: var(--mist); border-radius: 8px; }
+.said p { margin: var(--s4) 0 0; }
+.foundone { margin: var(--s2) 0 0; }
+.found p { margin: 0; font-size: .85rem; }
+.found dl { display: flex; gap: var(--s6); margin: var(--s2) 0 0; }
+.found dl > div { display: flex; flex-direction: column-reverse; }
+.found dt { font-size: .85rem; color: var(--quiet); }
+.found dd { margin: 0; font: 420 2rem/1.15 var(--serif); font-variant-numeric: lining-nums; }
 .under { margin: var(--s6) 0 0; font-size: 1.1rem; }
 .built { padding: var(--s6) 0; border-bottom: 1px solid var(--line); }
 .built .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3) var(--s6); }
@@ -117,6 +132,9 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .failures .arrow { color: var(--red); }
 .failures p { margin: 0; color: var(--quiet); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.chips li[hidden] { display: none; }
+.chips button { padding: .4rem .95rem; border: 1px solid transparent; border-radius: 99px; background: var(--mist); color: var(--ink); font: 600 .95rem/1.6 var(--text), sans-serif; cursor: pointer; }
+.chips button:hover { background: var(--line); }
 .chips a { display: inline-block; padding: .4rem .95rem; border: 1px solid #b9c3cb; border-radius: 99px; color: var(--ink); text-decoration: none; font-size: .95rem; overflow-wrap: anywhere; }
 .chips a:hover { background: var(--mist); }
 .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
@@ -127,10 +145,13 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .points li { padding: var(--s4) 0; border-bottom: 1px solid var(--line); font-size: 1.15rem; }
 .points .small { display: block; font-size: .95rem; margin-top: .15rem; }
 
-/* A stage holds a panel. Its bars are the ones of the logo, not a photo. */
-.stage { padding: clamp(1rem, 4vw, 3.5rem) 0 0 clamp(1rem, 4vw, 3.5rem); background: repeating-linear-gradient(90deg, #1d2a36 0 10px, transparent 10px 34px), linear-gradient(160deg, #26394a, var(--night) 70%); overflow: hidden; }
-.window { background: #fff; padding: clamp(1rem, 2.2vw, 1.75rem); }
-.window h2, .window h3, .tiletitle, .box h2 { font: 620 1.125rem/1.35 var(--text), sans-serif; letter-spacing: 0; margin: 0 0 var(--s1); }
+.frame { padding: clamp(1rem, 2.2vw, 1.5rem) clamp(1.25rem, 2.6vw, 2rem); border: 1px solid var(--line); border-radius: var(--r); }
+.frame .small { margin: 0; }
+.frame .timeline { margin-top: var(--s3); }
+.frame .more .timeline { margin: 0; }
+.more details { flex: 1; }
+.more summary { padding: 0; color: var(--quiet); }
+.frame h3, .tiletitle, .box h2 { font: 620 1.125rem/1.35 var(--text), sans-serif; letter-spacing: 0; margin: 0 0 var(--s1); }
 
 .timeline { list-style: none; margin: var(--s4) 0 0; padding: 0; }
 .timeline li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); max-width: none; min-height: 2.6rem; padding: .3rem 0; border-top: 1px solid var(--line); font-size: .97rem; }
@@ -139,9 +160,11 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .timeline .event { background: var(--mist); margin-inline: calc(-1 * var(--s3)); padding-inline: var(--s3); font-weight: 620; }
 .timeline .bad > span:first-child { color: var(--red); }
 .timeline .bad > span:first-child::before { background: var(--red); }
+.timeline .event.bad { background: #fcedea; box-shadow: inset 3px 0 var(--red); }
+.timeline .event.good { background: #e8f5ed; box-shadow: inset 3px 0 var(--green); }
+.timeline .good > span:first-child { color: var(--green); }
+.timeline .good > span:first-child::before { background: var(--green); }
 .timeline + details { border-top: 1px solid var(--line); }
-.window .timeline { font-size: .95rem; }
-.window details .timeline { margin-top: 0; }
 
 /* Dark panel: one receipt */
 .panel { background: var(--night); color: #fff; padding: clamp(1.25rem, 3.5vw, 3rem); }
@@ -157,27 +180,27 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 /* Dark proof cards */
 .proof .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s6); }
 .refusals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--s5); list-style: none; margin: 0; padding: 0; }
-.refusals li { display: flex; flex-direction: column; min-height: 19rem; padding: var(--s5) clamp(1.25rem, 2.2vw, 2rem); background: var(--night-2); max-width: none; }
-.refusals code { color: var(--night-red); font-size: .95rem; margin-bottom: auto; padding-bottom: var(--s6); }
-.refusals p { margin-bottom: var(--s3); }
-.refusals p:last-child { margin: var(--s2) 0 0; }
+.refusals li { display: flex; flex-direction: column; padding: var(--s4) clamp(1.1rem, 1.8vw, 1.5rem); background: var(--night-2); max-width: none; }
+.refusals code { color: var(--night-red); font-size: .95rem; margin-bottom: var(--s3); }
+.refusals p { margin-bottom: 0; }
+.refusals p:last-child { margin: auto 0 0; padding-top: var(--s2); }
 
 /* The big number */
-.number { text-align: center; }
+.number { text-align: center; padding: var(--s7) 0; }
 .number p { margin-inline: auto; }
 .tabs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: var(--s1) var(--s2); margin: var(--s4) 0 0; }
 .tabs button { min-height: 2.75rem; padding: 0 var(--s3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--quiet); font: inherit; cursor: pointer; }
 .tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
-.digit { font: 340 clamp(9rem, 26vw, 17rem)/.95 var(--serif); letter-spacing: -.04em; font-variant-numeric: lining-nums; margin: var(--s4) 0 var(--s2); }
+.digit { font: 340 clamp(7rem, 17vw, 11.5rem)/.9 var(--serif); letter-spacing: -.04em; font-variant-numeric: lining-nums; margin: var(--s3) 0 0; }
 .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s6) clamp(2rem, 6vw, 6rem); }
 .limits > * { min-width: 0; }
 .steps { padding-left: 1.4rem; }
 .steps li { margin: var(--s2) 0; }
-.closing { text-align: center; }
+.closing { text-align: center; padding-bottom: var(--s6); }
 .closing h2 { font-size: clamp(2.4rem, 1.4rem + 4vw, 5rem); margin-bottom: var(--s5); }
 
 /* Footer */
-footer.dark { padding: var(--s7) 0 0; overflow: hidden; }
+footer.dark { padding: var(--s7) 0 var(--s6); overflow: hidden; }
 .foot { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--s5) var(--s6); }
 .foot ul { list-style: none; margin: 0; padding: 0; }
 .foot li { margin: var(--s2) 0; }
@@ -187,6 +210,9 @@ footer.dark { padding: var(--s7) 0 0; overflow: hidden; }
 .bars figcaption { margin-bottom: var(--s5); }
 .dark .columns .owed { fill: #8b99a6; }
 .dark .columns .again, .dark .columns .nobody { fill: var(--night-red); }
+.bars .row + .row { margin-top: var(--s5); }
+.bars .row p { margin: 0 0 var(--s2); }
+.bars .row strong { color: #fff; }
 .bars .columns { max-width: none !important; }
 
 /* App shell */
@@ -253,7 +279,6 @@ figure { margin: 0; }
 .codebox { position: relative; }
 .codebox .copycode { position: absolute; right: .5rem; top: .5rem; }
 .codebox pre { padding-top: 3rem; margin-top: 0; }
-.card .codebox pre { max-height: 15.5rem; }
 .limits pre { background: #fff; }
 pre { background: var(--mist); border-radius: 8px; padding: var(--s4); overflow-x: auto; font-size: .84rem; line-height: 1.6; margin: var(--s2) 0 var(--s4); }
 pre code { font-size: inherit; }
@@ -359,7 +384,6 @@ summary { cursor: pointer; padding: .5rem 0; }
   .tile .figure { font-size: 2.4rem; }
   .tile .figure.mono { font-size: 1.05rem; }
   .about div, .panel dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .refusals li { min-height: 14rem; }
   .timeline .hash { margin-left: 1.25rem; }
   .end .button { padding-inline: 1rem; }
   .name { font-size: 1.4rem; }

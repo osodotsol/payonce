@@ -12,10 +12,10 @@ export const Copy = ({ value, what }: { value: string; what: string }) => (
   </button>
 );
 
-/** Code or settings with a button that copies all of it. */
-export const CopyBox = ({ children, label, what }: { children: string; label: string; what: string }) => (
+/** Code or settings with a button that copies all of it. `full` is what is copied when only a short form is shown. */
+export const CopyBox = ({ children, label, what, full = children }: { children: string; label: string; what: string; full?: string }) => (
   <div className="codebox">
-    <button type="button" className="copy copycode" data-copy={children} aria-label={`Copy ${what}`}>Copy</button>
+    <button type="button" className="copy copycode" data-copy={full} aria-label={`Copy ${what}`}>{full === children ? "Copy" : "Copy all"}</button>
     <pre tabIndex={0} aria-label={label}><code>{children}</code></pre>
   </div>
 );

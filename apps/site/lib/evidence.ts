@@ -264,10 +264,13 @@ export function marketEntries(markdown: string) {
   return { found, entries };
 }
 
-/** The first account of the recorded account check that had possible duplicates. */
-export function checkedAccount(root: string): string {
-  const { proven, file } = liveProof(root, "check-account");
-  const found = proven && (readJson(root, file).observations["possible duplicates per account"] as { account: string; strong: number }[]).find((a) => a.strong > 0);
+export interface CheckedExample { account: string; payments: number; strong: number; weak: number; date: string }
+
+/** The first account of the recorded account check that had possible duplicates, and what the check found there. */
+export function checkedExample(root: string): CheckedExample {
+  const { proven, file, date } = liveProof(root, "check-account");
+  const found = proven && (readJson(root, file).observations["possible duplicates per account"] as Omit<CheckedExample, "date">[]).find((a) => a.strong > 0);
   if (!found) throw new Error("evidence/live/ has no account check that found something");
-  return found.account;
+  const { account, payments, strong, weak } = found;
+  return { account, payments, strong, weak, date };
 }

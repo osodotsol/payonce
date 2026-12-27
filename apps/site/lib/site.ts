@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { checkedAccount, consoleKill, countTransactions, facts, hostedLab, liveProof, liveReports, loadReports, marketEntries, receiptProof } from "./evidence";
+import { checkedExample, consoleKill, countTransactions, facts, hostedLab, liveProof, liveReports, loadReports, marketEntries, receiptProof } from "./evidence";
 import { shownParts } from "./snippets";
 
 /** The repo. Next.js runs in apps/site. PAYONCE_ROOT lets a test build against another copy of evidence/. */
@@ -18,7 +18,7 @@ export const receipt = receiptProof(EVIDENCE);
 export const live = liveReports(EVIDENCE);
 export const transactions = countTransactions(reports, live);
 /** Where the account check has something to find: a payer of our naive sender, from that check's own report. */
-export const exampleAccount = checkedAccount(EVIDENCE);
+export const example = checkedExample(EVIDENCE);
 export const latest = reports.find((r) => r.kind === "chaos")!;
 export const report = (id: string) => reports.find((r) => r.id === id)!;
 
@@ -29,6 +29,8 @@ export const when = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const dayOf = (iso: string) => day.format(new Date(iso));
+/** Without the year, for small labels. */
+export const shortDay = (iso: string) => dayOf(iso).replace(/ \d{4}$/, "");
 
 /** The code people read on the page is the file the tests run: every part between "#region shown" and "#endregion". */
 export function snippet(name: "before" | "after" | "short") {

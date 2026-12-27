@@ -10,7 +10,7 @@ export async function payShort(options, to) {
   const payonce = createPayOnce(options);
   await payonce.resume();
   const payment = { key: "payroll-12:emp-23", to, asset: "native", amount: "25" };
-  const { state } = await payonce.pay(payment);
+  const paid = await payonce.pay(payment);
   // #endregion
-  return state;
+  return paid.state;
 }

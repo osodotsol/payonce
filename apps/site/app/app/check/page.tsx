@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CheckAccount } from "@/components/check-account";
 import { Code, Proof } from "@/components/parts";
-import { addOns, exampleAccount, raw } from "@/lib/site";
+import { addOns, example, raw } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Check an account" };
 
@@ -11,7 +11,7 @@ export default function CheckPage() {
       <h1>Check an account</h1>
       <p className="lead">Lists the payments an account sent that look like one payment made more than once, with the reason and every transaction. It cannot know what was intended: a salary paid each month looks the same.</p>
       <p><Proof of={addOns.checkAccount} /> · <a href={raw("PROTOCOL-audit-account.txt")}>pass rules</a></p>
-      <div className="box"><CheckAccount example={exampleAccount} /></div>
+      <div className="box"><CheckAccount example={example} /></div>
       <section className="box" aria-labelledby="meaning">
         <h2 id="meaning">What strong and weak mean</h2>
         <ul className="plain">

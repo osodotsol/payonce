@@ -1,14 +1,15 @@
 import { BigNumber } from "@/components/big-number";
 import { CheckAccount } from "@/components/check-account";
 import { HeroPhoto } from "@/components/hero-photo";
-import { KillTimeline } from "@/components/kill-timeline";
+import { Chips } from "@/components/chips";
+import { KillInShort } from "@/components/kill-timeline";
 import { Badge, CopyBox } from "@/components/marks";
-import { Code, Proof } from "@/components/parts";
+import { Code, Tested } from "@/components/parts";
 import { Streaks } from "@/components/streaks";
 import { Receipt, Recheck } from "@/components/verify-parts";
 import { feeOf, totals } from "@/lib/evidence";
-import { addOns, dayOf, exampleAccount, fact, kill, latest, live, market, number, raw, receiptTtl, runUrl, snippet, when } from "@/lib/site";
-import { MCP_CONFIG } from "@/lib/snippets";
+import { addOns, dayOf, example, fact, kill, latest, live, market, number, raw, receiptTtl, runUrl, snippet, when, TESTS } from "@/lib/site";
+import { MCP_CONFIG, folded, mcpInShort } from "@/lib/snippets";
 
 const BUILT_WITH = ["Stellar", "Soroban", "Horizon", "Rust", "TypeScript", "MCP", "Node.js", "SQLite", "Vitest", "GitHub Actions"];
 
@@ -19,7 +20,7 @@ const FAILURES = [
 ] as const;
 
 const REFUSED = [
-  ["TRY_AGAIN_LATER", "A misleading reply.", "PayOnce resends the same signed payment, never a new one.", "the state machine: only the ledger moves a payment on"],
+  ["TRY_AGAIN_LATER", "A misleading reply.", "PayOnce resends the same signed payment, not a new one.", "the state machine: only the ledger moves a payment on"],
   ["AlreadyPaid", "Two servers race.", "The contract refuses the second.", "the receipt contract"],
   ["txTooLate", "An expired payment", "is proven dead before a new one is built.", "the ledger limit in the transaction, and a second look one ledger later"],
   ["KeyConflict", "Same ID, different amount.", "Nothing is sent.", "the unique payment key in the store"],
@@ -49,6 +50,7 @@ export default function Home() {
           <div className="proofs">
             <p className="proofline"><a href={run}>{number(payonce.more)} paid twice in {number(payonce.payments)} testnet payments · {number(payonce.missing)} missing · every transaction checkable on Stellar</a></p>
             <p className="small">Full run of {dayOf(latest.data.startedAt)}. Not counted: classic mode with two separate stores, see <a href="#limits">Limits</a>.</p>
+            <p className="proofline"><a href="#judges">Judges: 3-minute path →</a></p>
           </div>
         </div>
       </section>
@@ -60,20 +62,20 @@ export default function Home() {
             <div className="card">
               <h3>Add it to your app</h3>
               <p>Replace your send-and-retry code with one call. Crashes and retries can&apos;t pay twice.</p>
-              <CopyBox label="Example: five lines that pay once" what="the example">{snippet("short")}</CopyBox>
-              <p className="small">Tested live: <a href={run}>the chaos run</a>, <a href={raw(kill.file)}>the killed payout</a>. The options are in the <a href="/docs/#quickstart">quickstart</a>.</p>
+              <CopyBox label="Example: one call that pays once" what="the example">{folded(snippet("short"))}</CopyBox>
+              <p className="cardfoot"><Tested of={{ proven: !payonce.more && !payonce.missing, file: latest.id, date: latest.data.startedAt }} href={run} /> <a href="/docs/#quickstart">Quickstart</a></p>
             </div>
             <div className="card">
               <h3>Give it to your AI agent</h3>
               <p>An agent repeats a tool call, and the payment still lands once. A spend cap and approval are built in.</p>
-              <CopyBox label="MCP settings" what="the MCP settings">{MCP_CONFIG}</CopyBox>
-              <p className="small"><Proof of={addOns.mcp} />. <a href="/app/agent/">How to connect it</a>.</p>
+              <CopyBox label="MCP settings, in short" what="the full MCP settings" full={MCP_CONFIG}>{mcpInShort()}</CopyBox>
+              <p className="cardfoot"><Tested of={addOns.mcp} /> <a href="/app/agent/">How to connect it</a></p>
             </div>
             <div className="card" id="check">
               <h3>Check your account</h3>
               <p>Paste any Stellar address. See payments that look like the same payment sent twice.</p>
-              <CheckAccount example={exampleAccount} card />
-              <p className="small">Reads testnet. No key needed. <Proof of={addOns.checkAccount} />.</p>
+              <CheckAccount example={example} card />
+              <p className="cardfoot"><Tested of={addOns.checkAccount} /> <span className="small">No key needed</span></p>
             </div>
           </div>
           <p className="under">Every claim above was tested live on Stellar testnet. <a href="/app/verify/">Verify it yourself →</a></p>
@@ -91,25 +93,26 @@ export default function Home() {
             {FAILURES.map(([cause, effect, why], i) => <li key={cause}><span className="no" aria-hidden="true">0{i + 1}</span><h3>{cause} <span className="arrow">→</span> {effect}</h3><p>{why}</p></li>)}
           </ol>
           <h3>Stellar teams dealing with this problem</h3>
-          <ul className="chips">{entries.map((e) => <li key={e.url}><a href={e.url} title={e.about}>{e.project} <span className="quiet">{e.label.replace("issue ", "")}</span></a></li>)}</ul>
+          <p>{entries.length} public issues and fixes across {new Set(entries.map((e) => e.project)).size} Stellar projects</p>
+          <Chips entries={entries} first={5} />
           <p className="small">Public issues and pull requests about unsafe retries, unclear replies or double counting, found on {found}. Some are fixes or requests, and some may be closed by now. None of these projects endorses PayOnce.</p>
         </div>
       </section>
 
       <section className="band" aria-labelledby="recover" style={{ paddingTop: 0 }}>
         <div className="wrap split">
-          <div className="stage fade"><div className="window">
+          <div className="frame fade">
             <h3>Payout of {number(kill.before.expected)} people</h3>
             <p className="small"><Badge /> {when(kill.startedAt)}, Stellar testnet</p>
-            <KillTimeline kill={kill} />
-          </div></div>
+            <KillInShort kill={kill} />
+          </div>
           <div>
             <p className="kicker">Recover</p>
             <h2 id="recover">Kill the payout. It finishes the list, once.</h2>
             <div className="actions"><a className="button primary" href="/app/live/">Watch it live</a><a className="button" href="/app/replay/">See the payments</a></div>
             <ul className="points">
               <li>A crash loses nothing</li>
-              <li>A retry resends the same payment, never a new one<span className="small">A new one is built only after the old one can no longer land.</span></li>
+              <li>A retry resends the same signed payment. A new one is built only after the old one can no longer land.</li>
               <li>The ledger decides, not the reply</li>
             </ul>
           </div>
@@ -129,7 +132,10 @@ export default function Home() {
 
       <section className="band dark proof" aria-labelledby="refuses">
         <div className="wrap">
-          <h2 id="refuses">Failures it refuses</h2>
+          <div>
+            <h2 id="refuses">Failures it refuses</h2>
+            <p>Each failure below is refused by code, not by luck. <a href={TESTS}>See the tests →</a></p>
+          </div>
           <ul className="refusals fade">
             {REFUSED.map(([code, what, then, by]) => <li key={code}><code>{code}</code><p>{what} {then}</p><p className="small">Refused by {by}</p></li>)}
           </ul>
@@ -162,14 +168,14 @@ export default function Home() {
             </ul>
             <p><a href="/docs/#limits">All limits</a></p>
           </div>
-          <div>
+          <div id="judges">
             <h2>Judges: start here (3 minutes)</h2>
             <ol className="steps">
               <li><a href="/app/live/">Watch it live</a></li>
               <li><a href="/app/verify/">Re-check the full run now</a></li>
               <li><a href="/app/runs/">Open the evidence</a></li>
             </ol>
-            <p style={{ marginTop: "1.5rem" }}>Or in the repo, with Node 24:</p>
+            <p style={{ marginTop: "1.5rem" }}>Or in the repo, with Node 24 (about 7 minutes):</p>
             <Code label="Commands for the repo">{"npm install\nnpm run demo\nnpm run verify"}</Code>
           </div>
         </div>

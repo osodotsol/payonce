@@ -40,23 +40,23 @@ export function VerifyRun({ folder, children }: { folder: string; children?: Rea
   return (
     <div>
       <div className="actions"><button type="button" className="button primary" onClick={run} disabled={busy}>{busy ? "Checking…" : "Re-check the full run now"}</button>{children}</div>
+      <div role="status">{verdict ? <p className={verdict === "VERIFY OK" ? "stamp ok" : "stamp wrong"}>{verdict}</p> : busy && <p className="stamp">Checking…</p>}</div>
       {busy && progress && (
         <div>
-          <p className="small" style={{ margin: "1rem 0 0" }}>{progress.doing}{progress.total > 0 && `: ${progress.done.toLocaleString("en-US")} of ${progress.total.toLocaleString("en-US")} found`}</p>
           <progress aria-label="Transactions found on Horizon" max={progress.total || 1} value={progress.total ? progress.done : undefined} />
+          <p className="small">{progress.doing}{progress.total > 0 && `: ${progress.done.toLocaleString("en-US")} of ${progress.total.toLocaleString("en-US")} found`}</p>
         </div>
       )}
       {checks.length > 0 && (
         <ul className="checks">
           {checks.map((c) => (
-            <li key={c.label}><strong className={c.problems.length ? "wrong" : ""}>{c.problems.length ? "Failed" : "OK"}</strong> {c.label}
+            <li key={c.label}><strong className={c.problems.length ? "wrong" : "ok"}>{c.problems.length ? "Failed" : "OK"}</strong> {c.label}
               {c.problems.slice(0, 5).map((p) => <div key={p} className="small">{p}</div>)}
               {c.problems.length > 5 && <div className="small">and {c.problems.length - 5} more</div>}
             </li>
           ))}
         </ul>
       )}
-      <div role="status">{verdict && <p className={verdict === "VERIFY OK" ? "stamp" : "stamp wrong"}>{verdict}</p>}</div>
     </div>
   );
 }
