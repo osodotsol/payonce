@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck -w payonce && npm run build && npm run typecheck -w payonce-site && npm run typecheck -w payonce-mcp",
     "test": "npm run test -w payonce",
     "test:contract": "cargo test",
+    "test:attack": "node scripts/test-attack.mjs",
     "build": "npm run build -w payonce",
     "build:mcp": "npm run build --silent && npm run build -w payonce-mcp",
     "site:build": "npm run build --silent && npm run build -w payonce-site",
@@ -25,8 +26,11 @@
     "record": "node scripts/record-run.mjs",
     "stats": "node scripts/stats.mjs",
     "verify": "node scripts/verify.mjs",
+    "stats:check": "node scripts/stats.mjs --check",
+    "check-links": "node scripts/check-links.mjs",
     "check-repo": "node scripts/check-repo.mjs",
-    "check-repo:final": "node scripts/check-repo.mjs --final"
+    "check-repo:final": "node scripts/check-repo.mjs --final",
+    "check-repo:history": "node scripts/check-repo.mjs --history"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

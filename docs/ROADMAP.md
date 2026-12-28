@@ -108,7 +108,9 @@ hashes; DoraHacks submission. Testnet is the primary proof.
 - [x] First push and Vercel deploy: <https://payonce-lemon.vercel.app> (Samuel, 26 Dec)
 - [x] One recorded run of the deployed Lab (Samuel, 26 Dec): PASS, PayOnce 5 of 5 once; `evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json`
 - [ ] npm publish (Samuel)
-- [ ] Every open M5 mark closed: `npm run check-repo:final`
+- [x] Every open M5 mark closed: `npm run check-repo:final`
+- [x] Final documentation pass, 28 Dec: README, `JUDGES.md`, `hackathon.md`, Security Lab, screenshots, generated tables, link check
+- [ ] Repo made public before the deadline (Samuel, F-63)
 - [ ] Optional: a small mainnet run (capped, with approval), only if everything else is done by 28 Dec, 12:00 (D3)
 
 ## Cut list (in order, if time runs short)

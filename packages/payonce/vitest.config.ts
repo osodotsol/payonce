@@ -12,6 +12,8 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // The second one adds the counts by type, for the README.
+    reporters: ["default", "./test/support/by-type.mjs"],
     // Several tests start processes or local servers, which can take seconds on a busy machine.
     testTimeout: 20_000,
     // Setup steps copy evidence/ or stop processes, and are slowed in the same way (F-56).

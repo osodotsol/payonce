@@ -460,7 +460,7 @@ Decided by Samuel on 26 Dec 2026.
 - "Stellar teams dealing with this problem" (first called "Who has this bug") lists all 11 links that can be opened (10 projects). Its caption says that some are fixes or requests.
 - Besley is replaced by Newsreader (SIL Open Font License), also a file in the repo.
 - **F-63: the repo's address on GitHub gives a 404 to visitors** (seen 26 Dec). The site links to it from the header, the
-  footer and the app. It has to be public before submission. TODO(M5) in `apps/site/lib/links.ts`.
+  footer and the app. It has to be public before submission (Samuel).
 - **Hero photo, 27 Dec (Samuel's decision).** The hero, and only the hero, has a stock photo: light trails at night by Markus
   Spiske, from Pexels. This replaces the earlier rule "no stock photos" for that one place. The files are in
   `apps/site/public/hero/`; source and licence are in `docs/CREDITS.md`, with a credit in the footer. The photo's red
@@ -479,6 +479,22 @@ Decided by Samuel on 26 Dec 2026.
 - The receipt has a `token` field that PLAN's data model lacks (F-31).
 - Four transition rows are proposed for PLAN (F-17).
 - `scripts/live/` is not in PLAN's folder list. It holds hand-run checks, kept apart from `chaos/` (M3).
+
+## Final documentation pass, 28 Dec
+
+- No product, library or contract change. New: `hackathon.md`, `docs/images/`, `npm run test:attack` (only the named attack
+  tests), `npm run check-links`, and `npm test` ends with a count for each type of test.
+- `npm run stats` now fills four blocks of the README: stats, receipts, tests and attacks. Each test counts once: a named attack is
+  counted as an attack, not under the type of its file. The list is `packages/payonce/test/support/test-types.mjs`.
+- `package.json`'s "exactly-once" and the invariant's "never pays twice" both have one exception, S5c. README and `JUDGES.md` say so right below the invariant.
+- The links in `docs/market-evidence.md` were opened again through GitHub's API. The official rules page on DoraHacks refuses automated
+  requests, so the summary in `hackathon.md` was made from a copy of the hackathon page on HackathonRadar and from Samuel's reading of the rules.
+- **F-65: two processes that open a new SQLite file at the same moment can fail (library, open).** Seen once in a test of the
+  chaos dry run: a worker of S5a stopped with `database is locked` in the constructor of `SqliteStore`, at `PRAGMA journal_mode =
+  WAL`. SQLite does not wait for the busy timeout there. Reproduced with two processes: 10 of 25 with a new file, 0 of 25
+  with an existing one. No payment was lost or doubled: the worker stops before it sends anything. F-47 covers a busy store after it is
+  open, not while it opens. Not fixed, because the library is frozen; it is under "Limits and safety" in the README. Until then
+  `demo.test.ts` can fail now and then for this reason.
 
 ## M2b deviations from PLAN
 
