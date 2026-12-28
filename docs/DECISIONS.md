@@ -488,13 +488,14 @@ Decided by Samuel on 26 Dec 2026.
   counted as an attack, not under the type of its file. The list is `packages/payonce/test/support/test-types.mjs`.
 - `package.json`'s "exactly-once" and the invariant's "never pays twice" both have one exception, S5c. README and `JUDGES.md` say so right below the invariant.
 - The links in `docs/market-evidence.md` were opened again through GitHub's API. The official rules page on DoraHacks refuses automated
-  requests, so the summary in `hackathon.md` was made from a copy of the hackathon page on HackathonRadar and from Samuel's reading of the rules.
-- **F-65: two processes that open a new SQLite file at the same moment can fail (library, open).** Seen once in a test of the
-  chaos dry run: a worker of S5a stopped with `database is locked` in the constructor of `SqliteStore`, at `PRAGMA journal_mode =
-  WAL`. SQLite does not wait for the busy timeout there. Reproduced with two processes: 10 of 25 with a new file, 0 of 25
-  with an existing one. No payment was lost or doubled: the worker stops before it sends anything. F-47 covers a busy store after it is
-  open, not while it opens. Not fixed, because the library is frozen; it is under "Limits and safety" in the README. Until then
-  `demo.test.ts` can fail now and then for this reason.
+  requests, so the summary in `hackathon.md` was made from a copy of the hackathon page and from Samuel's reading of the official Rules page.
+- **F-65: two processes that open a new SQLite file at the same moment could fail (library, fixed 28 Dec).** Seen once in a test of
+  the chaos dry run: a worker of S5a stopped with `database is locked` in the constructor of `SqliteStore`, at `PRAGMA
+  journal_mode = WAL`, although a busy timeout was set: SQLite did not wait there. No payment was lost or doubled, because the worker stopped before it
+  sent anything. F-47 covers a store that is busy after it is open, not while it opens. Now opening sets the busy timeout before
+  every other pragma, and if the file is still locked it closes, pauses for a short random time and tries again, for about 5 s. Then it
+  throws `StoreBusy` with the file's name. The test lets two processes open 25 new files at the same millisecond: before the fix, 21
+  of 25 rounds failed; now none may. Only the open path of `SqliteStore` changed.
 
 ## M2b deviations from PLAN
 

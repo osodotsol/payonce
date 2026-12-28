@@ -12,6 +12,10 @@ import {
 import { KeyConflict, StoreBusy, type Store } from "./store.js";
 
 const SCHEMA_VERSION = 1;
+/** How long opening the file is tried while other processes hold it. */
+const OPEN_MS = 5000;
+/** The low byte is the kind of error: 5 is SQLITE_BUSY, "database is locked". */
+const isBusy = (e: unknown) => ((e as { errcode?: number }).errcode ?? 0) % 256 === 5;
 
 const SCHEMA = `
   CREATE TABLE intents (
@@ -79,16 +83,37 @@ export class SqliteStore implements Store {
     ON CONFLICT(key) DO UPDATE SET worker_id = excluded.worker_id, expires_at = excluded.expires_at
     WHERE locks.worker_id = excluded.worker_id OR locks.expires_at <= ?4`;
 
-  private readonly db: DatabaseSync;
+  private db!: DatabaseSync; // set by open()
   private inTransaction = false;
 
-  /** `busyMs` is how long one call waits, and blocks, while another process writes. */
+  /** `busyMs` is how long one call waits, and blocks, while another process writes. Opening waits up to 5 s. */
   constructor(path: string, private readonly now: () => number = Date.now, busyMs = 5000) {
+    // SQLite does not always wait by itself while another process makes the same new file (F-65).
+    const until = Date.now() + OPEN_MS;
+    for (let pause = 5; ; pause = Math.min(pause * 2, 100)) {
+      try {
+        return this.open(path, busyMs);
+      } catch (e) {
+        if (!isBusy(e) && !(e instanceof StoreBusy)) throw e;
+        if (Date.now() >= until) {
+          const busy = new StoreBusy(e instanceof StoreBusy ? e.cause : e);
+          busy.message = `could not open the store: other processes kept ${path} locked for ${OPEN_MS / 1000} s`;
+          throw busy;
+        }
+        // Blocks, like every call to this store. Not the same pause in every process, so that they do not meet again.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pause * (0.5 + Math.random()));
+      }
+    }
+  }
+
+  private open(path: string, busyMs: number): void {
     // Not a plain import: bundlers and test runners that strip "node:" then look for a package
     // called "sqlite", which exists only under the prefixed name.
     const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-    this.db = new DatabaseSync(path, { timeout: busyMs });
+    this.db = new DatabaseSync(path);
     try {
+      // Before anything that can meet another process. Short, because the constructor tries again.
+      this.pragma("busy_timeout = 250");
       this.pragma("journal_mode = WAL");
       // WAL alone can lose the last commits on power loss, and R2 depends on them.
       this.pragma("synchronous = FULL");
@@ -100,6 +125,7 @@ export class SqliteStore implements Store {
         this.db.exec(SCHEMA);
         this.pragma(`user_version = ${SCHEMA_VERSION}`);
       });
+      this.pragma(`busy_timeout = ${Math.trunc(busyMs)}`);
     } catch (e) {
       this.db.close();
       throw e;
@@ -229,8 +255,7 @@ export class SqliteStore implements Store {
       return result;
     } catch (e) {
       if (this.db.isTransaction) this.db.exec("ROLLBACK");
-      // The low byte is the kind of error: 5 is SQLITE_BUSY.
-      throw ((e as { errcode?: number }).errcode ?? 0) % 256 === 5 ? new StoreBusy(e) : e;
+      throw isBusy(e) ? new StoreBusy(e) : e;
     } finally {
       this.inTransaction = false;
     }

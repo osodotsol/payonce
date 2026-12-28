@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck -w payonce && npm run build && npm run typecheck -w payonce-site && npm run typecheck -w payonce-mcp",
     "test": "npm run test -w payonce",
     "test:contract": "cargo test",
+    "test:store": "npm run test -w payonce -- store",
     "test:attack": "node scripts/test-attack.mjs",
     "build": "npm run build -w payonce",
     "build:mcp": "npm run build --silent && npm run build -w payonce-mcp",

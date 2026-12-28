@@ -1,5 +1,5 @@
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { fork, spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -323,6 +323,58 @@ describe("SqliteStore on disk", () => {
     store.close();
     expect(() => new SqliteStore(path)).toThrow(/schema version 99/);
   });
+
+  it("gives up opening after about five seconds, and says why", () => {
+    const path = join(dir, "held.sqlite");
+    const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+    const holder = new DatabaseSync(path);
+    holder.exec("BEGIN EXCLUSIVE");
+    const began = Date.now();
+    let error: unknown;
+    try { new SqliteStore(path); } catch (e) { error = e; }
+    const waited = Date.now() - began;
+    expect(error).toBeInstanceOf(StoreBusy);
+    expect((error as Error).message).toMatch(/could not open the store: other processes kept .*held\.sqlite locked for 5 s/);
+    expect((error as Error).cause).toMatchObject({ errcode: 5 });
+    expect(waited).toBeGreaterThanOrEqual(4_900);
+    expect(waited).toBeLessThan(15_000);
+    holder.exec("ROLLBACK");
+    holder.close();
+    const store = new SqliteStore(path, Date.now, 1234);
+    expect(store["pragma"]("busy_timeout")).toBe(1234);
+    store.close();
+  });
+
+  it("two processes open the same new file at the same moment, 25 times: both always can (F-65)", async () => {
+    const child = join(dir, "open.mjs");
+    writeFileSync(child, `
+      const { SqliteStore } = await import(${JSON.stringify(new URL("../.test-build/index.js", import.meta.url).href)});
+      process.on("message", ({ path, at }) => {
+        while (Date.now() < at); // both leave at the same millisecond
+        let said = "opened";
+        try { new SqliteStore(path).close(); } catch (e) { said = e.message; }
+        process.send(said);
+      });
+      process.send("ready");`);
+    const says = (p: ChildProcess) => new Promise<unknown>((resolve, reject) => {
+      const gone = () => reject(new Error("the process ended"));
+      p.once("exit", gone).once("message", (m) => (p.off("exit", gone), resolve(m)));
+    });
+    const both = [fork(child), fork(child)];
+    try {
+      await Promise.all(both.map(says));
+      const rounds: unknown[] = [];
+      for (let i = 0; i < 25; i++) {
+        const answers = Promise.all(both.map(says));
+        const at = Date.now() + 20;
+        for (const p of both) p.send({ path: join(dir, `new-${i}.sqlite`), at });
+        rounds.push(await answers);
+      }
+      expect(rounds).toEqual(Array(25).fill(["opened", "opened"]));
+    } finally {
+      for (const p of both) p.kill();
+    }
+  }, 60_000);
 
   it("four processes racing for one lock: one gets it (F10)", async () => {
     const path = join(dir, "race.sqlite");

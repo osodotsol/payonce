@@ -7,7 +7,7 @@ How PayOnce meets the rules, and where to check each judging criterion.
 | Rule | PayOnce |
 | --- | --- |
 | Submissions run from 14 to 29 Dec 2026. Only work done in that time counts | First work on 23 Dec ([spike](evidence/spike-2026-12-23.md)), first commit on 24 Dec (`git log --reverse`) |
-| The repo as it stands at the deadline is what is judged | Everything needed is in this repo |
+| "The repo as it stood at the deadline is what gets judged" ([official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), section 4, last updated 9 Dec 2026) | Everything needed is in this repo |
 | Public, open-source repo with a clear README | [README.md](README.md), [MIT licence](LICENSE) |
 | Runs on Stellar, testnet or mainnet, with contract IDs or transaction hashes | **Testnet only.** Contract [`CCK7RB24…DLCJU`](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU); every hash is in [evidence/](evidence/README.md) |
 | Clear run instructions, with one command for the demo | [How to run](README.md#how-to-run): `npm install`, then `npm run demo`. Or the [live site](https://payonce-lemon.vercel.app) |

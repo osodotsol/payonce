@@ -274,8 +274,6 @@ Without a network: `npm run demo -- --dry-run`. That uses a fake ledger and is n
 ## Limits and safety
 
 - **Classic mode protects one machine.** Several workers are safe if they share one SQLite file. Separate stores need receipt mode.
-- **Let one worker create the SQLite file first.** If two processes open a *new* file at the same moment, one can stop with `database is locked`
-  before it sends anything. Start it again. A file that already exists has no such problem (F-65 in [DECISIONS](docs/DECISIONS.md)).
 - **Receipt mode costs more and is slower.** The fee is in the table above; the times are in the [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), under "Seconds".
 - **Receipts do not live for ever.** The contract keeps one for about 31 days of ledgers, and PayOnce does not extend it.
 - **A blocked duplicate still costs a fee.** It moves no money.
@@ -286,7 +284,7 @@ Without a network: `npm run demo -- --dry-run`. That uses a fake ledger and is n
   [two](https://github.com/advisories/GHSA-6746-99mh-37fc) [advisories](https://github.com/advisories/GHSA-26pv-57r2-4g6r). PayOnce does not load it, and this
   repo overrides it. Add the same `overrides` entry as in [package.json](package.json) to clear the warning.
 
-**Next milestone:** fix the SQLite start-up limit above, publish the npm package, then a small capped run on mainnet, then a way to keep receipts alive for longer. Status: [docs/ROADMAP.md](docs/ROADMAP.md).
+**Next milestone:** publish the npm package, then a small capped run on mainnet, then a way to keep receipts alive for longer. Status: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Where it fits
 
