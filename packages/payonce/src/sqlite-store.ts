@@ -92,7 +92,8 @@ export class SqliteStore implements Store {
     const until = Date.now() + OPEN_MS;
     for (let pause = 5; ; pause = Math.min(pause * 2, 100)) {
       try {
-        return this.open(path, busyMs);
+        this.open(path, busyMs);
+        return;
       } catch (e) {
         if (!isBusy(e) && !(e instanceof StoreBusy)) throw e;
         if (Date.now() >= until) {
