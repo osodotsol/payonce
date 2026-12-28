@@ -1,0 +1,14 @@
+date (UTC): 2026-12-28T22:44:37.251Z
+command: npm run check-repo:history
+exit code: 0
+seconds: 3
+commit: 67b4ae1cf02ebde826e5029245b2abcde2089ba8
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 check-repo:history
+> node scripts/check-repo.mjs --history
+
+check-repo --history: OK (823 file versions)

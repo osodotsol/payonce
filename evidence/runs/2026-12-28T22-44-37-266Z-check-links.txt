@@ -1,0 +1,23 @@
+date (UTC): 2026-12-28T22:44:37.266Z
+command: npm run check-links
+exit code: 0
+seconds: 14
+commit: 67b4ae1cf02ebde826e5029245b2abcde2089ba8
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 check-links
+> node scripts/check-links.mjs
+
+files and headings: 117 links in 12 documents
+private   https://github.com/osodotsol/payonce/actions/workflows/ci.yml/badge.svg?branch=main (README.md): 404 until the repo is public
+private   https://github.com/osodotsol/payonce/actions/workflows/ci.yml (README.md): 404 until the repo is public
+by hand   https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail (hackathon.md): 405, the site refuses automated requests
+by hand   https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules (hackathon.md): 405, the site refuses automated requests
+by hand   https://www.pexels.com/@markusspiske/ (docs/CREDITS.md): 403, the site refuses automated requests
+by hand   https://www.pexels.com/photo/night-dark-train-long-exposure-92082/ (docs/CREDITS.md): 403, the site refuses automated requests
+by hand   https://www.pexels.com/license/ (docs/CREDITS.md): 403, the site refuses automated requests
+web: 33 addresses, 26 open, 2 in our private repo, 5 to be opened by hand
+check-links: OK, no dead link
