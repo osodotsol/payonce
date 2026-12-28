@@ -116,8 +116,8 @@ time to time; after a reset the first command fails, because the old transaction
 ```mermaid
 flowchart LR
   App["Your app<br/>(keeps the key, signs)"] -->|"pay(key, to, amount)"| P[PayOnce]
-  P -->|"1. save first"| S[("Store<br/>SQLite")]
-  P -->|"2. send, then look up by hash"| R["Stellar RPC"]
+  P -->|"save first"| S[("Store<br/>SQLite")]
+  P -->|"then send, and look up by hash"| R["Stellar RPC"]
   R -->|"receipt mode"| C["Receipt contract<br/>one payment per key"]
   C --> L[("Stellar ledger")]
   R -->|"classic mode"| L
@@ -136,9 +136,9 @@ stateDiagram-v2
   [*] --> INTENT_SAVED: pay()
   INTENT_SAVED --> SIGNED: built, signed, saved
   SIGNED --> SENT: submitted, any reply
-  SENT --> SENT: not found, still valid, same bytes again
-  SENT --> CONFIRMED: found on the ledger, or receipt found
-  SENT --> PROVEN_DEAD: expired and missing twice, or failed and can be retried
+  SENT --> SENT: resend
+  SENT --> CONFIRMED: on the ledger
+  SENT --> PROVEN_DEAD: expired or failed
   PROVEN_DEAD --> SIGNED: new transaction
   PROVEN_DEAD --> CONFIRMED: receipt found
   INTENT_SAVED --> CONFIRMED: receipt found
@@ -147,7 +147,7 @@ stateDiagram-v2
   NEEDS_ATTENTION --> [*]
 ```
 
-Simplified: any open state ends in `NEEDS_ATTENTION` if the payment cannot be made, or if the server's history is too short to tell. The full table is in
+Simplified. "Resend" is always the same signed bytes, while they can still land. "Expired" means missing twice, a ledger apart, after the last valid ledger. Any open state ends in `NEEDS_ATTENTION` if the payment cannot be made, or if the server's history is too short to tell. The full table is in
 [transitions.ts](packages/payonce/src/transitions.ts), the rules in [docs/PLAN.md](docs/PLAN.md).
 
 ```ts
