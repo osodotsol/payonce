@@ -1,0 +1,22 @@
+date (UTC): 2026-12-28T23:04:24.610Z
+command: npm run test:store
+exit code: 0
+seconds: 16
+commit: b0d419bdee892829a3f842431209988b210ede0a, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ✓ test/store.test.ts (45 tests) 10758ms
+   ✓ SqliteStore on disk (7)
+     ✓ says StoreBusy while another process is writing, has written nothing, and works again afterwards 307ms
+     ✓ gives up opening after about five seconds, and says why 5567ms
+     ✓ two processes open the same new file at the same moment, 25 times: both always can (F-65) 4468ms
+
+ Test Files  1 passed (1)
+      Tests  45 passed (45)
+   Start at  00:04:27
+   Duration  12.76s (tests 96%, worker 2%, environment 1%)

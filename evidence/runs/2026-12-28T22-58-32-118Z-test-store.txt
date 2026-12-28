@@ -1,0 +1,21 @@
+date (UTC): 2026-12-28T22:58:32.118Z
+command: npm run test:store
+exit code: 0
+seconds: 16
+commit: 82018c2fb170f6c769fef81b7f5f81f554313760, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ✓ test/store.test.ts (45 tests) 8750ms
+   ✓ SqliteStore on disk (7)
+     ✓ gives up opening after about five seconds, and says why 5637ms
+     ✓ two processes open the same new file at the same moment, 25 times: both always can (F-65) 2587ms
+
+ Test Files  1 passed (1)
+      Tests  45 passed (45)
+   Start at  23:58:36
+   Duration  11.83s (tests 91%, worker 7%, environment 1%)

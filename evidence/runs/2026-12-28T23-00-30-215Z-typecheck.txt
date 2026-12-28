@@ -1,0 +1,11 @@
+date (UTC): 2026-12-28T23:00:30.215Z
+command: npm run typecheck
+exit code: 2
+seconds: 18
+commit: 82018c2fb170f6c769fef81b7f5f81f554313760, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+src/sqlite-store.ts(95,9): error TS2322: Type 'void' is not assignable to type 'SqliteStore'.
+src/sqlite-store.ts(95,9): error TS2409: Return type of constructor signature must be assignable to the instance type of the class.

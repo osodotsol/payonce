@@ -1,0 +1,225 @@
+date (UTC): 2026-12-28T23:04:43.513Z
+command: npm run test
+exit code: 0
+seconds: 104
+commit: b0d419bdee892829a3f842431209988b210ede0a, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ✓ test/snippets.test.ts (4 tests) 12482ms
+   ✓ before: a late confirmation makes the retry pay twice 5429ms
+   ✓ after: under the same late confirmation, and asked again after a restart, PayOnce pays once 5642ms
+   ✓ short: the five lines on the landing page, run twice, pay once 1382ms
+stdout | test/fuzz.test.ts > invariant fuzz > classic: every key lands at most once and every intent is final, 200 seeded runs
+fuzz classic: 200 runs {"faults":2461,"crashes":551,"attempts":751,"confirmed":577,"attention":23,"wrongToken":0}
+
+ ✓ test/lab.test.ts (37 tests) 14365ms
+   ✓ the limits (5)
+     ✓ gives the lock to one at a time, with an end, and only its holder can give it back 404ms
+     ✓ stops everybody at the payments or the XLM of the day, counts nothing then, and starts again the next day 326ms
+   ✓ a live run on a pretend testnet (18)
+     ✓ pays through lost replies and ends with the count from Horizon, PayOnce exactly once each 4100ms
+     ✓ never counts an earlier run's payments, even if the counter store was emptied and the numbers start again 6278ms
+     ✓ stops at its time limit, still counts, and says the time was up 756ms
+     ✓ stops paying and gives the lock back when the visitor leaves 501ms
+ ✓ test/cli.test.ts (46 tests) 17835ms
+   ✓ payonce init (4)
+     ✓ checks the RPC server and writes the config 657ms
+     ✓ does not replace a config without --force 433ms
+     ✓ never writes or repeats a secret key 310ms
+   ✓ payonce status and resume (5)
+     ✓ resume finishes an open payment once, and status shows it without a secret key 1586ms
+   ✓ arguments (18)
+     ✓ ["audit"] exits 2 and says why 780ms
+     ✓ the built command runs 13167ms
+ ✓ test/engine.test.ts (143 tests) 9128ms
+   ✓ a store that other processes keep busy, on MemoryStore (5)
+     ✓ pays once whichever write finds it busy (receipt) 409ms
+   ✓ a store that other processes keep busy, on SqliteStore (5)
+     ✓ pays once whichever write finds it busy (classic) 461ms
+     ✓ pays once whichever write finds it busy (receipt) 635ms
+ ✓ test/site.test.ts (13 tests) 8058ms
+   ✓ evidence to tables (5)
+     ✓ reads the single figures from the live records 401ms
+   ✓ the build stops when the evidence is not whole (8)
+     ✓ builds from an untouched copy 2304ms
+     ✓ without reports/chaos-2026-12-24T15-57-28-877Z.json 506ms
+     ✓ without reports/chaos-2026-12-24T15-57-28-877Z.manifest.json 417ms
+     ✓ without demo/chaos-2026-12-24T18-25-08-448Z.md 464ms
+     ✓ without spike-2026-12-23.md 570ms
+     ✓ with a changed file 365ms
+     ✓ without any demo report on the list 466ms
+     ✓ with a count that does not follow from the transactions 1900ms
+ ✓ test/mcp.test.ts (25 tests) 29934ms
+   ✓ payonce_pay (11)
+     ✓ a repeated call pays once and asks once, and the person sees what they approve 513ms
+   ✓ the program (2)
+     ✓ stops with exit code 2 and one line for the operator, and says nothing on standard output 14067ms
+     ✓ takes no arguments, and does not repeat a key that was given as one 14306ms
+ ✓ test/store.test.ts (45 tests) 21993ms
+   ✓ SqliteStore on disk (7)
+     ✓ gives up opening after about five seconds, and says why 5816ms
+     ✓ two processes open the same new file at the same moment, 25 times: both always can (F-65) 15126ms
+     ✓ four processes racing for one lock: one gets it (F10) 557ms
+ ✓ test/proxy.test.ts (22 tests) 3451ms
+   ✓ fault proxy (22)
+     ✓ dropReply: forwarded, and the client gets no answer 519ms
+     ✓ rewritePercent: falsifies some replies, from a list, the same ones for the same seed 653ms
+     ✓ the seed decides which calls fail, whatever other methods do in between 958ms
+ ✓ test/site-app.test.ts (14 tests) 2908ms
+   ✓ the check in the browser (6)
+     ✓ ends in VERIFY OK on the untouched report, and tells how far it is 369ms
+     ✓ ends in VERIFY FAILED when Horizon disagrees, forgets, is another network or does not answer 508ms
+   ✓ the recorded crash and the recorded receipt (3)
+     ✓ lists every live report, newest first, and counts a transaction once 563ms
+ ✓ test/live-scripts.test.ts (10 tests) 39197ms
+   ✓ live smoke scenarios on the fake ledger (6)
+     ✓ fails when the payee's balance is wrong 334ms
+   ✓ live script safety (4)
+     ✓ --help works for every script without any environment 14174ms
+     ✓ every script refuses another network, before it looks at anything else 13412ms
+     ✓ names missing or bad variables without echoing the secret 10517ms
+stdout | test/fuzz.test.ts > invariant fuzz > receipt: every key lands at most once and every intent is final, 200 seeded runs
+fuzz receipt: 200 runs {"faults":7500,"crashes":654,"attempts":1053,"confirmed":936,"attention":39,"wrongToken":34}
+
+ ✓ test/fuzz.test.ts (2 tests) 39465ms
+   ✓ invariant fuzz (2)
+     ✓ classic: every key lands at most once and every intent is final, 200 seeded runs 13168ms
+     ✓ receipt: every key lands at most once and every intent is final, 200 seeded runs 26291ms
+ ✓ test/lookup.test.ts (4 tests) 672ms
+   ✓ a lookup by payment ID (1)
+     ✓ makes the same key as the library, and finds the receipt the contract holds 552ms
+ ✓ test/agent.test.ts (27 tests) 1039ms
+ ✓ test/test-types.test.ts (6 tests) 863ms
+   ✓ README tables (2)
+     ✓ the receipts say what the reports say, and link to files that exist 543ms
+ ✓ test/evidence-scripts.test.ts (4 tests) 451ms
+ ✓ test/tx.test.ts (57 tests) 263ms
+ ✓ test/fake-rpc.test.ts (17 tests) 395ms
+ ✓ test/check-account.test.ts (24 tests) 1252ms
+   ✓ the live script, on the recorded chaos run played back by a pretend Horizon (2)
+     ✓ fails if a payment is missing from the ledger, or one more is there 376ms
+ ✓ test/record.test.ts (6 tests) 648ms
+ ✓ test/stellar.test.ts (20 tests) 169ms
+ ✓ test/audit.test.ts (28 tests) 283ms
+ ✓ test/naive.test.ts (10 tests) 211ms
+ ✓ test/transitions.test.ts (40 tests) 49ms
+ ✓ test/key.test.ts (8 tests) 27ms
+ ✓ test/client.test.ts (23 tests) 166ms
+ ✓ test/verify.test.ts (59 tests) 25225ms
+   ✓ verify (59)
+     ✓ passes on untouched evidence and asks Horizon about every transaction 845ms
+     ✓ --offline makes no request 318ms
+     ✓ fails when one byte of reports/chaos-1.json is changed 491ms
+     ✓ fails when one byte of demo/chaos-0.json is changed 335ms
+     ✓ fails when one byte of live/expiry-1.json is changed 682ms
+     ✓ fails on a missing file, an unlisted file and an empty list 706ms
+     ✓ fails when a count does not follow from the transactions, even with new checksums 724ms
+     ✓ fails when a transaction is counted twice 585ms
+     ✓ fails when the report says PASS although a protected sender missed somebody 554ms
+     ✓ fails when Horizon has another result 443ms
+     ✓ fails when Horizon has another ledger 583ms
+     ✓ fails when Horizon has no such transaction 548ms
+     ✓ fails when Horizon has a payment that the report leaves out 442ms
+     ✓ fails when Horizon has a transaction that was declared expired 946ms
+     ✓ fails when Horizon cannot be read, or is not on testnet 1135ms
+     ✓ fails when the manifest is missing, although the checksums fit 627ms
+     ✓ fails when the manifest is not complete 807ms
+     ✓ fails when the manifest names no payers 612ms
+     ✓ fails when the manifest is from another run 504ms
+     ✓ fails when the manifest plans more payments than the report counts 314ms
+     ✓ fails when the manifest plans a group that the report leaves out 455ms
+     ✓ fails when a protected sender had nothing to pay 469ms
+     ✓ fails when a payment was sent by an account that is not a payer 365ms
+     ✓ fails when Horizon does not know a payer 575ms
+     ✓ checks the newest finished report and names a newer unfinished one 421ms
+     ✓ checks the demo report as well, and never takes it for the chaos report 423ms
+     ✓ fails when a count in the demo report is wrong 427ms
+     ✓ fails when there is no finished demo report 495ms
+     ✓ counts the console kill run from its transactions, and again from Horizon 396ms
+     ✓ fails when the console kill report has a wrong total 320ms
+     ✓ fails when the console kill report has a wrong count before the restart 417ms
+     ✓ fails when the console kill report has a hash that is not among its transactions 359ms
+     ✓ fails when the console kill report has one transaction for two people 539ms
+     ✓ fails when the console kill report has PASS although one was missed 478ms
+     ✓ fails when the console kill report has PASS although the kill came after the last payment 390ms
+     ✓ fails when the console kill report has PASS without its counts 498ms
+     ✓ fails when Horizon has, for the console kill run, a second payment to a recipient 301ms
+     ✓ fails when Horizon has, for the console kill run, another amount 474ms
+     ✓ fails when Horizon has, for the console kill run, no such recipient 336ms
+     ✓ does not hold a failed console kill run against the evidence 318ms
+     ✓ fails when a live report has PASS without the Lab's counts 434ms
+     ✓ fails when a live report has another number of possible duplicates 393ms
+     ✓ fails when a live report has accounts that do not add up 309ms
+     ✓ fails when a live report has a repeat left out 311ms
+     ✓ fails when Horizon has another amount for the agent's payment 332ms
+ ✓ test/check-repo.test.ts (8 tests) 12239ms
+   ✓ checkFile (6)
+     ✓ finds a secret key without repeating it 379ms
+   ✓ checkHistory (1)
+     ✓ finds a key and an .env file that were committed and deleted again, and a key in a message 9900ms
+   ✓ checkRepo (1)
+     ✓ reads what is staged, not what is in the folder, and skips ignored files 1180ms
+ ✓ test/console-kill.test.ts (2 tests) 49326ms
+   ✓ the live console script on a pretend testnet (2)
+     ✓ passes when the killed console pays everyone once, and records what verify needs 30311ms
+     ✓ fails when a recipient is paid a second time, whoever sent it 18995ms
+ ✓ test/console.test.ts (17 tests) 54232ms
+   ✓ the console on a pretend testnet (5)
+     ✓ goes on after its process is killed, and never pays a row twice 28122ms
+     ✓ refuses a new list while one is open, and requests from other websites 11115ms
+     ✓ does not start with mainnet 6673ms
+     ✓ does not start with no key 4738ms
+     ✓ does not start with a wrong key 3189ms
+ ✓ test/chaos-scripts.test.ts (14 tests) 69020ms
+   ✓ live chaos scenarios on the fake ledger (10)
+     ✓ crash-recovery, classic mode: killed at each of the 5 points, every payment is made once 69000ms
+     ✓ crash-recovery, receipt mode: killed at each of the 5 points, every payment is made once 68943ms
+     ✓ race-receipt: both servers confirm, one pays, and the blocked duplicate is on the ledger 29675ms
+     ✓ expiry: the lost transaction is proven dead, replaced, and paid once 4498ms
+     ✓ proxy-faults: ten payments through lost replies, 503s and false replies, each made once 16017ms
+     ✓ mcp-agent: the real server process, a repeated tool call and a restart make one payment 35246ms
+     ✓ reports a payment that Horizon shows as paid twice 2588ms
+     ✓ reports a payment that Horizon shows as not paid at all 2516ms
+     ✓ one lost connection while counting does not waste the run 2739ms
+     ✓ a worker that is not killed where it should be is a failure, not a pass 20531ms
+ ✓ test/demo.test.ts (18 tests) 79099ms
+   ✓ chaos.mjs and demo.mjs (7)
+     ✓ scripts/live/chaos.mjs --help needs nothing 12292ms
+     ✓ scripts/demo.mjs --help needs nothing 13416ms
+     ✓ scripts/live/chaos.mjs refuses any network but testnet 12750ms
+     ✓ scripts/demo.mjs refuses any network but testnet 10501ms
+     ✓ chaos.mjs names missing or wrong variables and never repeats a value 25129ms
+     ✓ chaos.mjs --dry-run runs to PASS and says what it is 36548ms
+     ✓ demo.mjs --dry-run shows every recipient, the double payments and all hashes 65757ms
+   ✓ demo funding with the stand-in (2)
+     ✓ uses one Friendbot call, then funds the rest with createAccount multi-op transactions 739ms
+ ✓ test/chaos-run.test.ts (34 tests) 94933ms
+   ✓ chaos run on the fake ledger (11)
+     ✓ S1: PayOnce pays every payment once wherever it is protected 52794ms
+     ✓ S2: PayOnce pays every payment once wherever it is protected 44576ms
+     ✓ S3: PayOnce pays every payment once wherever it is protected 52119ms
+     ✓ S4: PayOnce pays every payment once wherever it is protected 78061ms
+     ✓ S5a: PayOnce pays every payment once wherever it is protected 32189ms
+     ✓ S5b: PayOnce pays every payment once wherever it is protected 18020ms
+     ✓ S5c: PayOnce pays every payment once wherever it is protected 12491ms
+     ✓ S4 makes every planned kill, even when all payments are in flight at once 44018ms
+     ✓ payonce chaos and payonce audit run the same code, and agree 10452ms
+     ✓ keeps what it has when a later scenario breaks, and says it failed 10210ms
+     ✓ a worker that cannot run is a failure, not a pass 4899ms
+
+ Test Files  32 passed (32)
+      Tests  787 passed (787)
+   Start at  00:04:46
+   Duration  100.59s (tests 92%, import 6%, transform 1%, worker 1%)
+
+
+Tests by type
+type unit: 503 passed of 503
+type integration: 227 passed of 227
+type attack: 31 passed of 31
+type live: 26 passed of 26

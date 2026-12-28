@@ -238,14 +238,14 @@ The contract has its own test for a second payment with the same key: `second_pa
 <!-- tests:start -->
 | Type | Passed | Command |
 | --- | --- | --- |
-| Unit: one part at a time, with a fake network, or none | 501 | `npm test` |
+| Unit: one part at a time, with a fake network, or none | 503 | `npm test` |
 | Contract: Rust tests of the receipt contract | 9 | `npm run test:contract` |
 | Integration: whole programs, local servers and real process kills, on a fake ledger | 227 | `npm test` |
 | Attack and fuzz: the named attacks and the seeded fuzz | 31 | `npm test` |
 | Live-script tests: the testnet scripts, run offline on a fake ledger | 26 | `npm test` |
-| **All** | **794** |  |
+| **All** | **796** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2026-12-28T22-44-37-191Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-28T22-46-39-970Z-test-contract.txt), commit `67b4ae1`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2026-12-28T23-06-30-765Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-28T23-08-14-360Z-test-contract.txt), commit `b0d419b`. Every test counts once.
 <!-- tests:end -->
 
 ## How to run

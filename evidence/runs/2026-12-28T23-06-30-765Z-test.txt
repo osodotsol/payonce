@@ -1,0 +1,209 @@
+date (UTC): 2026-12-28T23:06:30.765Z
+command: npm run test
+exit code: 0
+seconds: 100
+commit: b0d419bdee892829a3f842431209988b210ede0a, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+stdout | test/fuzz.test.ts > invariant fuzz > classic: every key lands at most once and every intent is final, 200 seeded runs
+fuzz classic: 200 runs {"faults":2461,"crashes":551,"attempts":751,"confirmed":577,"attention":23,"wrongToken":0}
+
+ ✓ test/cli.test.ts (46 tests) 13614ms
+   ✓ payonce init (4)
+     ✓ checks the RPC server and writes the config 469ms
+     ✓ does not replace a config without --force 354ms
+   ✓ payonce status and resume (5)
+     ✓ resume finishes an open payment once, and status shows it without a secret key 1402ms
+   ✓ arguments (18)
+     ✓ ["audit"] exits 2 and says why 324ms
+     ✓ the built command runs 10339ms
+ ✓ test/store.test.ts (45 tests) 18616ms
+   ✓ SqliteStore on disk (7)
+     ✓ gives up opening after about five seconds, and says why 5261ms
+     ✓ two processes open the same new file at the same moment, 25 times: both always can (F-65) 12468ms
+     ✓ four processes racing for one lock: one gets it (F10) 464ms
+ ✓ test/verify.test.ts (59 tests) 19304ms
+   ✓ verify (59)
+     ✓ fails when a count in the demo report is wrong 358ms
+     ✓ fails when there is no finished demo report 830ms
+     ✓ counts the console kill run from its transactions, and again from Horizon 574ms
+     ✓ fails when the console kill report has a wrong total 462ms
+     ✓ fails when the console kill report has a wrong count before the restart 388ms
+     ✓ fails when the console kill report has one transaction for two people 544ms
+     ✓ fails when the console kill report has PASS although one was missed 461ms
+     ✓ fails when the console kill report has PASS although the kill came after the last payment 890ms
+     ✓ fails when the console kill report has PASS although the console named another hash 655ms
+     ✓ fails when the console kill report has PASS without its counts 653ms
+     ✓ fails when Horizon has, for the console kill run, a second payment to a recipient 479ms
+     ✓ fails when Horizon has, for the console kill run, another transaction by the payer during the run 542ms
+     ✓ fails when Horizon has, for the console kill run, no such recipient 575ms
+     ✓ does not hold a failed console kill run against the evidence 554ms
+     ✓ counts the Lab, account check and MCP runs again 545ms
+     ✓ fails when a live report has a wrong naive count 576ms
+     ✓ fails when a live report has PASS although PayOnce missed somebody 638ms
+     ✓ fails when a live report has PASS without the Lab's counts 917ms
+     ✓ fails when a live report has another number of possible duplicates 479ms
+     ✓ fails when a live report has accounts that do not add up 422ms
+     ✓ fails when a live report has a repeat left out 478ms
+     ✓ fails when a live report has no chaos report to compare with 385ms
+     ✓ fails when a live report has a second MCP payment 818ms
+     ✓ fails when a live report has an answer with another hash 639ms
+     ✓ fails when a live report has fewer than three calls 335ms
+     ✓ fails when Horizon has a second PayOnce payment in the Lab run 444ms
+     ✓ fails when Horizon has another amount for the agent's payment 378ms
+     ✓ fails when Horizon has another transaction by the agent's payer 779ms
+ ✓ test/lab.test.ts (37 tests) 13352ms
+   ✓ a live run on a pretend testnet (18)
+     ✓ pays through lost replies and ends with the count from Horizon, PayOnce exactly once each 3331ms
+     ✓ never counts an earlier run's payments, even if the counter store was emptied and the numbers start again 5798ms
+     ✓ stops at its time limit, still counts, and says the time was up 993ms
+     ✓ stops paying and gives the lock back when the visitor leaves 396ms
+   ✓ the recorded run (1)
+     ✓ has the counts and the hashes of the report it is read from 467ms
+ ✓ test/mcp.test.ts (25 tests) 29399ms
+   ✓ payonce_pay (11)
+     ✓ a repeated call pays once and asks once, and the person sees what they approve 495ms
+   ✓ the program (2)
+     ✓ stops with exit code 2 and one line for the operator, and says nothing on standard output 13591ms
+     ✓ takes no arguments, and does not repeat a key that was given as one 14316ms
+ ✓ test/check-repo.test.ts (8 tests) 5180ms
+   ✓ checkFile (6)
+     ✓ finds a secret key without repeating it 573ms
+     ✓ finds hype words in the public docs only 426ms
+     ✓ keeps planning files in docs/ and docs/internal/ 351ms
+   ✓ checkHistory (1)
+     ✓ finds a key and an .env file that were committed and deleted again, and a key in a message 2183ms
+   ✓ checkRepo (1)
+     ✓ reads what is staged, not what is in the folder, and skips ignored files 1132ms
+ ✓ test/snippets.test.ts (4 tests) 13289ms
+   ✓ before: a late confirmation makes the retry pay twice 6412ms
+   ✓ after: under the same late confirmation, and asked again after a restart, PayOnce pays once 5519ms
+   ✓ short: the five lines on the landing page, run twice, pay once 1349ms
+stdout | test/fuzz.test.ts > invariant fuzz > receipt: every key lands at most once and every intent is final, 200 seeded runs
+fuzz receipt: 200 runs {"faults":7500,"crashes":654,"attempts":1053,"confirmed":936,"attention":39,"wrongToken":34}
+
+ ✓ test/fuzz.test.ts (2 tests) 36136ms
+   ✓ invariant fuzz (2)
+     ✓ classic: every key lands at most once and every intent is final, 200 seeded runs 11233ms
+     ✓ receipt: every key lands at most once and every intent is final, 200 seeded runs 24898ms
+ ✓ test/live-scripts.test.ts (10 tests) 37160ms
+   ✓ live script safety (4)
+     ✓ --help works for every script without any environment 12376ms
+     ✓ every script refuses another network, before it looks at anything else 12416ms
+     ✓ names missing or bad variables without echoing the secret 11421ms
+ ✓ test/engine.test.ts (143 tests) 8734ms
+   ✓ a store that other processes keep busy, on MemoryStore (5)
+     ✓ pays once whichever write finds it busy (receipt) 401ms
+   ✓ a store that other processes keep busy, on SqliteStore (5)
+     ✓ pays once whichever write finds it busy (classic) 565ms
+     ✓ pays once whichever write finds it busy (receipt) 723ms
+ ✓ test/site-app.test.ts (14 tests) 3130ms
+   ✓ the check in the browser (6)
+     ✓ ends in VERIFY OK on the untouched report, and tells how far it is 308ms
+     ✓ ends in VERIFY FAILED when Horizon disagrees, forgets, is another network or does not answer 530ms
+   ✓ the recorded crash and the recorded receipt (3)
+     ✓ tells the console kill in order: 5 landed before the restart, 20 in the end, each once 319ms
+     ✓ lists every live report, newest first, and counts a transaction once 712ms
+     ✓ names the receipt as the contract does, and says 'paid once' only if testnet's answers agree 338ms
+ ✓ test/check-account.test.ts (24 tests) 1165ms
+ ✓ test/proxy.test.ts (22 tests) 3863ms
+   ✓ fault proxy (22)
+     ✓ dropReply: forwarded, and the client gets no answer 524ms
+     ✓ rewritePercent: falsifies some replies, from a list, the same ones for the same seed 678ms
+     ✓ the seed decides which calls fail, whatever other methods do in between 983ms
+ ✓ test/test-types.test.ts (6 tests) 1035ms
+   ✓ README tables (2)
+     ✓ the receipts say what the reports say, and link to files that exist 633ms
+ ✓ test/agent.test.ts (27 tests) 831ms
+ ✓ test/lookup.test.ts (4 tests) 674ms
+   ✓ a lookup by payment ID (1)
+     ✓ makes the same key as the library, and finds the receipt the contract holds 466ms
+ ✓ test/record.test.ts (6 tests) 551ms
+ ✓ test/fake-rpc.test.ts (17 tests) 293ms
+ ✓ test/audit.test.ts (28 tests) 296ms
+ ✓ test/tx.test.ts (57 tests) 208ms
+ ✓ test/evidence-scripts.test.ts (4 tests) 1273ms
+   ✓ checksums (1)
+     ✓ cover every file, the generated ones too, and verify accepts them 697ms
+ ✓ test/transitions.test.ts (40 tests) 55ms
+ ✓ test/naive.test.ts (10 tests) 187ms
+ ✓ test/stellar.test.ts (20 tests) 159ms
+ ✓ test/key.test.ts (8 tests) 39ms
+ ✓ test/client.test.ts (23 tests) 159ms
+ ✓ test/site.test.ts (13 tests) 10326ms
+   ✓ evidence to tables (5)
+     ✓ gives every recipient a row with the transactions of each sender 315ms
+     ✓ reads the single figures from the live records 577ms
+   ✓ the build stops when the evidence is not whole (8)
+     ✓ builds from an untouched copy 3017ms
+     ✓ without reports/chaos-2026-12-24T15-57-28-877Z.json 635ms
+     ✓ without reports/chaos-2026-12-24T15-57-28-877Z.manifest.json 630ms
+     ✓ without demo/chaos-2026-12-24T18-25-08-448Z.md 715ms
+     ✓ without spike-2026-12-23.md 635ms
+     ✓ with a changed file 541ms
+     ✓ without any demo report on the list 504ms
+     ✓ with a count that does not follow from the transactions 2140ms
+ ✓ test/console-kill.test.ts (2 tests) 47823ms
+   ✓ the live console script on a pretend testnet (2)
+     ✓ passes when the killed console pays everyone once, and records what verify needs 27118ms
+     ✓ fails when a recipient is paid a second time, whoever sent it 20700ms
+ ✓ test/console.test.ts (17 tests) 53685ms
+   ✓ the console on a pretend testnet (5)
+     ✓ goes on after its process is killed, and never pays a row twice 24065ms
+     ✓ refuses a new list while one is open, and requests from other websites 12189ms
+     ✓ does not start with mainnet 8055ms
+     ✓ does not start with no key 5519ms
+     ✓ does not start with a wrong key 3534ms
+ ✓ test/chaos-scripts.test.ts (14 tests) 68140ms
+   ✓ live chaos scenarios on the fake ledger (10)
+     ✓ crash-recovery, classic mode: killed at each of the 5 points, every payment is made once 67573ms
+     ✓ crash-recovery, receipt mode: killed at each of the 5 points, every payment is made once 68107ms
+     ✓ race-receipt: both servers confirm, one pays, and the blocked duplicate is on the ledger 27791ms
+     ✓ expiry: the lost transaction is proven dead, replaced, and paid once 4411ms
+     ✓ proxy-faults: ten payments through lost replies, 503s and false replies, each made once 16494ms
+     ✓ mcp-agent: the real server process, a repeated tool call and a restart make one payment 34093ms
+     ✓ reports a payment that Horizon shows as paid twice 2401ms
+     ✓ reports a payment that Horizon shows as not paid at all 2503ms
+     ✓ one lost connection while counting does not waste the run 2641ms
+     ✓ a worker that is not killed where it should be is a failure, not a pass 20169ms
+ ✓ test/demo.test.ts (18 tests) 77891ms
+   ✓ chaos.mjs and demo.mjs (7)
+     ✓ scripts/live/chaos.mjs --help needs nothing 10114ms
+     ✓ scripts/demo.mjs --help needs nothing 10129ms
+     ✓ scripts/live/chaos.mjs refuses any network but testnet 10597ms
+     ✓ scripts/demo.mjs refuses any network but testnet 10295ms
+     ✓ chaos.mjs names missing or wrong variables and never repeats a value 22522ms
+     ✓ chaos.mjs --dry-run runs to PASS and says what it is 36980ms
+     ✓ demo.mjs --dry-run shows every recipient, the double payments and all hashes 66757ms
+   ✓ demo funding with the stand-in (2)
+     ✓ uses one Friendbot call, then funds the rest with createAccount multi-op transactions 723ms
+ ✓ test/chaos-run.test.ts (34 tests) 92063ms
+   ✓ chaos run on the fake ledger (11)
+     ✓ S1: PayOnce pays every payment once wherever it is protected 50671ms
+     ✓ S2: PayOnce pays every payment once wherever it is protected 42877ms
+     ✓ S3: PayOnce pays every payment once wherever it is protected 49369ms
+     ✓ S4: PayOnce pays every payment once wherever it is protected 77137ms
+     ✓ S5a: PayOnce pays every payment once wherever it is protected 30500ms
+     ✓ S5b: PayOnce pays every payment once wherever it is protected 20372ms
+     ✓ S5c: PayOnce pays every payment once wherever it is protected 13717ms
+     ✓ S4 makes every planned kill, even when all payments are in flight at once 42010ms
+     ✓ payonce chaos and payonce audit run the same code, and agree 10377ms
+     ✓ keeps what it has when a later scenario breaks, and says it failed 11567ms
+     ✓ a worker that cannot run is a failure, not a pass 4833ms
+
+ Test Files  32 passed (32)
+      Tests  787 passed (787)
+   Start at  00:06:33
+   Duration  97.00s (tests 91%, import 7%, worker 1%, transform 1%)
+
+
+Tests by type
+type unit: 503 passed of 503
+type integration: 227 passed of 227
+type attack: 31 passed of 31
+type live: 26 passed of 26

@@ -1,0 +1,46 @@
+date (UTC): 2026-12-28T23:02:12.544Z
+command: npm run test:attack
+exit code: 0
+seconds: 32
+commit: 82018c2fb170f6c769fef81b7f5f81f554313760, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+ RUN  v5.1.2 C:/Users/USER/payonce/packages/payonce
+
+ ✓ test/store.test.ts (45 tests | 44 skipped) 178ms
+ ✓ test/engine.test.ts (143 tests | 115 skipped) 2174ms
+stdout | test/fuzz.test.ts > invariant fuzz > classic: every key lands at most once and every intent is final, 200 seeded runs
+fuzz classic: 200 runs {"faults":2461,"crashes":551,"attempts":751,"confirmed":577,"attention":23,"wrongToken":0}
+
+stdout | test/fuzz.test.ts > invariant fuzz > receipt: every key lands at most once and every intent is final, 200 seeded runs
+fuzz receipt: 200 runs {"faults":7500,"crashes":654,"attempts":1053,"confirmed":936,"attention":39,"wrongToken":34}
+
+ ✓ test/fuzz.test.ts (2 tests) 25791ms
+   ✓ invariant fuzz (2)
+     ✓ classic: every key lands at most once and every intent is final, 200 seeded runs 8821ms
+     ✓ receipt: every key lands at most once and every intent is final, 200 seeded runs 16965ms
+
+ Test Files  3 passed (3)
+      Tests  31 passed | 159 skipped (190)
+   Start at  00:02:14
+   Duration  29.60s (tests 85%, import 11%, worker 2%, environment 1%)
+
+
+Security Lab
+ok    Same key twice (engine.test.ts, 2 passed)
+ok    Same key, different amount, recipient or asset (engine.test.ts, 2 passed)
+ok    Crash between sign and send (engine.test.ts, 4 passed)
+ok    Crash after send, before the result is saved (engine.test.ts, 4 passed)
+ok    Two workers retry at once, one store (engine.test.ts, 2 passed)
+ok    Four processes race for one lock (store.test.ts, 1 passed)
+ok    Two servers retry at once, separate stores, receipt mode (engine.test.ts, 2 passed)
+ok    The transaction expired and never landed (engine.test.ts, 4 passed)
+ok    Not found, but not proven dead yet (engine.test.ts, 2 passed)
+ok    `TRY_AGAIN_LATER` after the payment landed (engine.test.ts, 2 passed)
+ok    `DUPLICATE` for a payment that never arrived (engine.test.ts, 2 passed)
+ok    The ledger says only "trapped" and hides `AlreadyPaid` (engine.test.ts, 2 passed)
+ok    Random faults, crashes, stalls and racing workers (fuzz.test.ts, 2 passed)
+SECURITY LAB OK: 13 of 13 attacks held off
