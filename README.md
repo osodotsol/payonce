@@ -16,7 +16,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 
 <!-- badges:start -->
 [![CI](https://github.com/osodotsol/payonce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osodotsol/payonce/actions/workflows/ci.yml)
-[![Tests: 803 passed](https://img.shields.io/badge/tests-803%20passed-brightgreen)](evidence/runs/2026-12-29T08-00-28-220Z-test.txt)
+[![Tests: 804 passed](https://img.shields.io/badge/tests-804%20passed-brightgreen)](evidence/runs/2026-12-29T08-19-23-382Z-test.txt)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-lightgrey)](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 <!-- badges:end -->
@@ -32,7 +32,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | The same faults, with our deliberately naive sender | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 1 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | The demo on the final code (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 17 of 20 in S5b paid more than once | [demo, 29 Dec 2026](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
-| Tests that pass | 803 | [recorded output](evidence/runs/2026-12-29T08-00-28-220Z-test.txt) |
+| Tests that pass | 804 | [recorded output](evidence/runs/2026-12-29T08-19-23-382Z-test.txt) |
 | Network | Stellar testnet | [contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) |
 <!-- sofar:end -->
 
@@ -126,7 +126,7 @@ npm run verify
 <summary><b>Expected output, every line</b> (from a recorded run)</summary>
 
 ```text
-ok    checksums: 120 files in evidence/SHA256SUMS
+ok    checksums: 133 files in evidence/SHA256SUMS
       reports/chaos-2026-12-24T15-57-28-877Z.json, result PASS
 ok    counts chaos S1 naive: 100 payments, 82 once, 18 more than once, 0 missing
 ok    counts chaos S1 classic: 100 payments, 100 once, 0 more than once, 0 missing
@@ -148,6 +148,14 @@ ok    counts chaos S5c naive: 100 payments, 17 once, 83 more than once, 0 missin
 ok    counts chaos S5c classic: 100 payments, 95 once, 5 more than once, 0 missing
 ok    the chaos report's manifest is complete and fits it
 ok    the chaos report's verdict fits its counts
+      demo/chaos-2026-12-29T07-51-59-950Z.json, result PASS
+ok    counts demo S1 naive: 20 payments, 17 once, 3 more than once, 0 missing
+ok    counts demo S1 classic: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S1 receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S5b naive: 20 payments, 3 once, 17 more than once, 0 missing
+ok    counts demo S5b receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    the demo report's manifest is complete and fits it
+ok    the demo report's verdict fits its counts
       demo/chaos-2026-12-24T18-25-08-448Z.json, result PASS
 ok    counts demo S1 naive: 20 payments, 17 once, 3 more than once, 0 missing
 ok    counts demo S1 classic: 20 payments, 20 once, 0 more than once, 0 missing
@@ -162,6 +170,8 @@ ok    counts live/lab-hosted-2026-12-26T14-49-46-575Z.json: naive 5 payments, 4 
 ok    counts live/mcp-agent-2026-12-26T14-48-52-735Z.json: the same call answered 3 times, 1 payment
 ok    ledger, reports/chaos-2026-12-24T15-57-28-877Z.json: 2056 transactions, same result and ledger on Horizon
 ok    ledger, reports/chaos-2026-12-24T15-57-28-877Z.json: no payment by its 30 payers was left out
+ok    ledger, demo/chaos-2026-12-29T07-51-59-950Z.json: 125 transactions, same result and ledger on Horizon
+ok    ledger, demo/chaos-2026-12-29T07-51-59-950Z.json: no payment by its 60 payers was left out
 ok    ledger, demo/chaos-2026-12-24T18-25-08-448Z.json: 109 transactions, same result and ledger on Horizon
 ok    ledger, demo/chaos-2026-12-24T18-25-08-448Z.json: no payment by its 60 payers was left out
 ok    ledger, live/check-account-2026-12-26T14-48-08-886Z.json: 478 transactions
@@ -181,7 +191,7 @@ ok    recount, live/mcp-agent-2026-12-26T14-48-52-735Z.json: Horizon shows that 
 VERIFY OK
 ```
 
-Copied from [this recorded run](evidence/runs/2026-12-29T08-00-28-261Z-verify.txt).
+Copied from [this recorded run](evidence/runs/2026-12-29T08-19-23-414Z-verify.txt).
 
 </details>
 <!-- verify:end -->
@@ -392,14 +402,14 @@ Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos
 <!-- tests:start -->
 | Type | Passed | Command |
 | --- | --- | --- |
-| Unit: one part at a time, with a fake network, or none | 510 | `npm test` |
+| Unit: one part at a time, with a fake network, or none | 511 | `npm test` |
 | Contract: Rust tests of the receipt contract | 9 | `npm run test:contract` |
 | Integration: whole programs, local servers and real process kills, on a fake ledger | 227 | `npm test` |
 | Attack and fuzz: the named attacks and the seeded fuzz | 31 | `npm test` |
 | Live-script tests: the testnet scripts, run offline on a fake ledger | 26 | `npm test` |
-| **All** | **803** |  |
+| **All** | **804** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2026-12-29T08-00-28-220Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-29T08-02-32-372Z-test-contract.txt), commit `5cb9ee0`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2026-12-29T08-19-23-382Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-29T08-20-48-895Z-test-contract.txt), commit `8726153`. Every test counts once.
 <!-- tests:end -->
 
 These blocks are written by `npm run stats`. Every record, row by row: [docs/CLAIMS.md](docs/CLAIMS.md#receipts). All files: [evidence/README.md](evidence/README.md). All fees: [evidence/COSTS.md](evidence/COSTS.md).
