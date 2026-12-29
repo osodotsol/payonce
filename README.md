@@ -19,7 +19,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 
 <!-- badges:start -->
 [![CI](https://github.com/osodotsol/payonce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osodotsol/payonce/actions/workflows/ci.yml)
-[![Tests: 796 passed](https://img.shields.io/badge/tests-796%20passed-brightgreen)](evidence/runs/2026-12-28T23-06-30-765Z-test.txt)
+[![Tests: 803 passed](https://img.shields.io/badge/tests-803%20passed-brightgreen)](evidence/runs/2026-12-29T08-00-28-220Z-test.txt)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-lightgrey)](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 <!-- badges:end -->
@@ -35,7 +35,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | The same faults, with a deliberately naive sender we wrote | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 1 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | The one setup PayOnce does not protect: classic mode, two separate stores | 5 of 100 paid more than once | [same run, S5c](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
-| Tests that pass | 796 | [recorded output](evidence/runs/2026-12-28T23-06-30-765Z-test.txt) |
+| Tests that pass | 803 | [recorded output](evidence/runs/2026-12-29T08-00-28-220Z-test.txt) |
 | Payments on mainnet | None. Everything here is testnet | [limits](#limits-and-safety) |
 <!-- sofar:end -->
 
@@ -131,7 +131,7 @@ npm run verify
 <summary><b>Expected output, every line</b> (from a recorded run)</summary>
 
 ```text
-ok    checksums: 112 files in evidence/SHA256SUMS
+ok    checksums: 120 files in evidence/SHA256SUMS
       reports/chaos-2026-12-24T15-57-28-877Z.json, result PASS
 ok    counts chaos S1 naive: 100 payments, 82 once, 18 more than once, 0 missing
 ok    counts chaos S1 classic: 100 payments, 100 once, 0 more than once, 0 missing
@@ -186,7 +186,7 @@ ok    recount, live/mcp-agent-2026-12-26T14-48-52-735Z.json: Horizon shows that 
 VERIFY OK
 ```
 
-Copied from [this recorded run](evidence/runs/2026-12-28T23-04-43-546Z-verify.txt).
+Copied from [this recorded run](evidence/runs/2026-12-29T08-00-28-261Z-verify.txt).
 
 </details>
 <!-- verify:end -->
@@ -400,14 +400,14 @@ Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos
 <!-- tests:start -->
 | Type | Passed | Command |
 | --- | --- | --- |
-| Unit: one part at a time, with a fake network, or none | 503 | `npm test` |
+| Unit: one part at a time, with a fake network, or none | 510 | `npm test` |
 | Contract: Rust tests of the receipt contract | 9 | `npm run test:contract` |
 | Integration: whole programs, local servers and real process kills, on a fake ledger | 227 | `npm test` |
 | Attack and fuzz: the named attacks and the seeded fuzz | 31 | `npm test` |
 | Live-script tests: the testnet scripts, run offline on a fake ledger | 26 | `npm test` |
-| **All** | **796** |  |
+| **All** | **803** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2026-12-28T23-06-30-765Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-28T23-08-14-360Z-test-contract.txt), commit `b0d419b`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2026-12-29T08-00-28-220Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-29T08-02-32-372Z-test-contract.txt), commit `5cb9ee0`. Every test counts once.
 <!-- tests:end -->
 
 These blocks are written by `npm run stats`. Every record, row by row: [docs/CLAIMS.md](docs/CLAIMS.md#receipts). All files: [evidence/README.md](evidence/README.md). All fees: [evidence/COSTS.md](evidence/COSTS.md).

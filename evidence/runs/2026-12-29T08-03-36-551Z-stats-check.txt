@@ -1,0 +1,16 @@
+date (UTC): 2026-12-29T08:03:36.551Z
+command: npm run stats:check
+exit code: 0
+seconds: 5
+commit: 5cb9ee0b8c6f6a0273b4a1f745eb79edad0902be, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 stats:check
+> node scripts/stats.mjs --check
+
+README.md: every generated block is what evidence/ says
+docs/CLAIMS.md: every generated block is what evidence/ says
+docs/SECURITY-LAB.md: every generated block is what evidence/ says

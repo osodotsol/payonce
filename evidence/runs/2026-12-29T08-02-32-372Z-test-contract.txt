@@ -1,0 +1,28 @@
+date (UTC): 2026-12-29T08:02:32.372Z
+command: npm run test:contract
+exit code: 0
+seconds: 45
+commit: 5cb9ee0b8c6f6a0273b4a1f745eb79edad0902be, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+> payonce-monorepo@0.0.0 test:contract
+> cargo test
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.78s
+     Running unittests src\lib.rs (target\debug\deps\receipt-44f752762e151eb8.exe)
+
+running 9 tests
+test test::bad_amount_zero_and_negative ... ok
+test test::pay_without_payers_auth_fails ... ok
+test test::receipt_returns_token_to_amount_and_ledger ... ok
+test test::second_pay_returns_already_paid_and_moves_no_money ... ok
+test test::pays_once_per_key ... ok
+test test::pay_requires_the_payer_in_the_auth_list ... ok
+test test::different_keys_under_same_payer_are_both_paid ... ok
+test test::same_key_under_different_payer_is_independent ... ok
+test test::receipt_tells_tokens_apart_and_a_key_is_paid_in_one_token_only ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
