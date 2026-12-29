@@ -1,0 +1,48 @@
+Possible duplicate payments on mainnet, counted (scripts/live/mainnet-scan.mjs) — method and pass rules
+Written 2026-12-29 (UTC), before the code and before any run. Fixed in advance; not edited after seeing a result.
+Applies to: node scripts/live/mainnet-scan.mjs on Stellar mainnet. Read-only: public GET requests to Horizon. It needs no
+key, signs nothing and sends no transaction.
+Seen before this was written: the number of the first ledger closed at the start time below, the operation counts of the 20
+ledgers after it, and how many payments that first ledger had. No account and no payment was looked at.
+
+The sample
+- Range: the 720 mainnet ledgers 66233543 to 66234262. The first closed at 2026-12-28 12:00:00 UTC; 720 ledgers are about
+  one hour.
+- A payment is what "payonce check-account" counts: a successful payment, path payment, or contract transfer of an asset,
+  out of an account (G...), to somebody else, of more than zero.
+- Candidates: every account with at least 20 such payments in the range.
+- Sample: the 100 candidates whose SHA-256 of "payonce-mainnet-scan-1|" and the address comes first in order; all of them if
+  there are fewer than 100. So nobody picks the accounts, and the same range always gives the same sample.
+- For each sampled account: its operations in the 24 hours up to the end of the range, newest first, 2,000 at most.
+
+The judgement
+- The same function as "payonce check-account" (chaos/audit/check-account.mjs), with its default window of 10 minutes.
+- A possible duplicate is a set of two or more payments by the account with the same recipient, asset and amount.
+- Strong: some of them have the same memo or the same PayOnce receipt key, or lie within 10 minutes of each other.
+  Weak: the same recipient, asset and amount, and none of these.
+- Every account goes into exactly one group: at least one strong, only weak, or none.
+- Also counted: how many accounts have a strong one for each reason; how many have strong ones only inside single
+  transactions, which no retry can cause; and how many had more than 2,000 operations, so that not all were read.
+
+What it cannot know
+- Whether any repeat was a mistake. The ledger does not show intent. Repeats can be legitimate: trading and arbitrage bots,
+  exchanges that pay the same deposit address, airdrops, rewards, and recurring pay look exactly the same. A strong possible
+  duplicate is a question for the account's owner, not an error found.
+- How common this is on Stellar. The sample is of accounts that paid at least 20 times in one hour: busy, automated ones. It
+  says nothing about other accounts or other hours, and the share must not be given as a rate of double payments.
+- Who owns an account, or which software it uses.
+
+What is published
+- Totals only. No account, no transaction hash, no recipient and no amount goes into a report, a log or any file of this
+  repo. The raw list stays on the operator's machine, outside the repo; the script refuses a folder inside it.
+
+Rules. PASS means the count was made as described. It says nothing about whether the numbers are good or bad.
+S1  Horizon said it was mainnet, and every ledger of the range was read to its end.
+S2  Every sampled account was read and judged; none was skipped because of an error.
+S3  The three groups add up to the number of accounts scanned.
+S4  The report has no account address and no transaction hash in it.
+
+General rules
+- Whatever the numbers are, they are reported. A run that fails stays as written, and a rerun is allowed only if both
+  reports stay in evidence/live/.
+- A dry run uses made-up accounts, is never evidence, and writes no report.

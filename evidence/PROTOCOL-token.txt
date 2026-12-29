@@ -1,0 +1,51 @@
+Payout in an issued token, killed in the middle of the list (scripts/live/token-kill.mjs) — pass rules
+Written 2026-12-29 (UTC), before the code and before any live run. Fixed in advance; not edited after seeing a result.
+Applies to: node scripts/live/token-kill.mjs on Stellar testnet, in receipt mode.
+
+The token
+- TUSD, a USDC-style test token we issued: an ordinary Stellar asset with 7 decimals and a code of 4 letters, used through
+  its Stellar Asset Contract. It is not USDC, it is worth nothing, and no report may call it USDC.
+- Its issuer is a throwaway testnet account made for the run. The issuer's key is only ever in the script's memory.
+
+What the run does
+1. The payer creates the issuer and 20 new recipient accounts. Nobody else knows them.
+2. The payer and every recipient open a trustline for TUSD. The issuer sends the payer 1,000 TUSD, far more than the list
+   needs, so that a second payment would not fail for lack of money.
+3. Deploys the Stellar Asset Contract of TUSD.
+4. Starts the payout console (apps/console/server.mjs) as a process of its own, in receipt mode, loads a list with the 20
+   recipients and presses "Pay all". Every row has its own recipient and its own amount of TUSD.
+5. Kills that process without warning once at least 5 rows are CONFIRMED and at least one is not final.
+6. Waits until Horizon has caught up and counts the payments that landed before the restart.
+7. Starts a new process on the same data folder. It is not told to go on: it has to do that by itself.
+8. When every row is final, counts again. Then loads the same list once more, presses "Pay all", and counts a third time.
+
+How a run is judged
+- Every payment count comes from Horizon alone (chaos/audit). What the console says is never used as a count.
+- "Paid" means a successful transaction from the payer to that recipient, of exactly that amount of TUSD of this issuer,
+  that called pay() of the receipt contract with the key of that row.
+- "Horizon has caught up" means it shows a ledger at least 2 later than the RPC server's latest ledger, read when the
+  console was dead or had finished.
+
+Rules. PASS means every one of them holds; a run that fails any rule is a FAIL.
+R1  The kill was real and in the middle: the first process ended by the kill, and Horizon shows at least 1 and at most 19
+    of the 20 recipients paid before the restart, nobody twice.
+R2  The second process is another process, and it finished the list without being asked: every row is CONFIRMED.
+R3  After it finished, Horizon shows each of the 20 recipients paid exactly once in TUSD: 0 twice, 0 missing.
+R4  Loading and paying the same list again changes nothing: Horizon still shows each recipient paid exactly once.
+R5  The payer made no other payment during the run.
+R6  The transaction hash the console reports for each row is the one Horizon shows for that recipient.
+R7  Exact amounts: on Horizon, every recipient's TUSD balance is exactly the amount of its row, and the payer's is exactly
+    1,000 TUSD less the sum of the list.
+R8  Receipts: for every row the receipt contract holds a receipt with the token contract of TUSD, that recipient, that amount
+    and the ledger in which Horizon shows the payment. Horizon does not show what a contract stores, so this one rule reads
+    the receipts from the contract through the RPC server. No payment is counted from them.
+
+General rules
+- Not a pass rule, only reported: how long the restart took, and how many transactions failed on the ledger.
+- Failed runs are reported: the FAIL result, its reasons and its files stay as written. A rerun is allowed only if both
+  reports stay in evidence/live/.
+- A run that stops before the kill (for example because testnet did not answer) is a FAIL with its error, and says nothing
+  about the console.
+- Testnet only. A dry run on the pretend ledger is never evidence, and writes no report.
+- What a PASS does not show: that real USDC was paid. An issuer can freeze or claw back a token, or require approval of every
+  holder. TUSD uses none of these, and this run does not test them.
