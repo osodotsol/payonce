@@ -44,7 +44,7 @@ npm run verify
 It checks five things and prints a line for each check:
 
 1. **Files.** Every file in `evidence/` still has the checksum in [evidence/SHA256SUMS](evidence/SHA256SUMS).
-2. **Counts.** The totals in the newest full chaos report and in the demo report are counted again from the transactions they list.
+2. **Counts.** The totals in the newest full chaos report and in both demo reports are counted again from the transactions they list.
 3. **Ledger.** Every transaction in those reports and in the live reports is read from Horizon, Stellar's public server, and compared: same
    result, same ledger number.
 4. **The killed payout app.** Its payments are counted again from Horizon, for each recipient and for the payer.
@@ -76,7 +76,12 @@ then the count for each type. The contract's own tests need Rust: `npm run test:
 npm run demo
 ```
 
-It takes about 7 minutes, plus the build ([our recorded run](evidence/demo/chaos-2026-12-24T18-25-08-448Z.md), "Started" and "Finished").
+It takes 7 to 10 minutes, plus the build.
+
+<!-- demo:start -->
+**The demo on the final code, 29 Dec 2026: PASS.** PayOnce: 0 of 60 paid more than once, 0 missing. The naive sender paid more than once: 3 of 20 in S1, 17 of 20 in S5b. [Report](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md).
+<!-- demo:end -->
+
 It makes throwaway testnet accounts and pays people twice over: first with our **deliberately naive** sender, built to
 fail the way real retry code fails, then with PayOnce. There are two situations:
 

@@ -44,7 +44,7 @@ export function receiptsTable(root) {
   const counts = (list) => `${n(sum(list, "paidMoreThanOnce"))} of ${n(sum(list, "expected"))} paid more than once, ${n(sum(list, "missing"))} missing`;
 
   const full = chaos(root, "reports").at(-1);
-  const others = [...chaos(root, "reports").slice(0, -1).map((r) => ["Quick run", r]), ...chaos(root, "demo").map((r) => ["Demo run", r])];
+  const others = [...chaos(root, "reports").slice(0, -1).map((r) => ["Quick run", r]), ...chaos(root, "demo").map((r, i, all) => [i === all.length - 1 ? "Demo run on the final code" : "Demo run", r])];
   const date = day(full.data.startedAt);
   const kept = runs(full.data, payonce);
   row(`**PayOnce, full chaos run:** lost replies, false replies, slow servers, ${sum(kept.map((r) => ({ audit: r })), "crashes")} process kills, two workers`, `**${counts(kept)}**`, date, link("report", full.file));
@@ -135,6 +135,20 @@ export function badges(root) {
   ].join("\n");
 }
 
+/** The newest demo run: the library, the contract and the chaos code have not changed since. */
+function finalDemo(root) {
+  const { file, data } = chaos(root, "demo").at(-1);
+  const kept = runs(data, payonce);
+  const naive = data.scenarios.map((s) => `${twice(runs(data, (id, r) => id === s.id && naiveRuns(id, r)))} in ${s.id}`).join(", ");
+  return { file, date: `${day(data.startedAt)} ${data.startedAt.slice(0, 4)}`, result: data.result, ours: `${n(sum(kept, "paidMoreThanOnce"))} of ${n(sum(kept, "expected"))} paid more than once, ${n(sum(kept, "missing"))} missing`, naive };
+}
+
+/** The same in a sentence, for JUDGES.md. */
+export function demoLine(root) {
+  const d = finalDemo(root);
+  return `**The demo on the final code, ${d.date}: ${d.result}.** PayOnce: ${d.ours}. The naive sender paid more than once: ${d.naive}. [Report](evidence/${d.file}).`;
+}
+
 /** The headline figures. */
 export function soFarTable(root) {
   const { file, data } = chaos(root, "reports").at(-1);
@@ -142,10 +156,12 @@ export function soFarTable(root) {
   const crash = live(root, "crash-recovery");
   const kill = live(root, "console-kill");
   const { total, file: tests } = testCount(root);
+  const demo = finalDemo(root);
   const rows = [
     ["Payments PayOnce made while we broke things on purpose", `**${n(sum(kept, "expected"))}: ${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing**`, link(`full run, ${day(data.startedAt)}`, file)],
     ["The same faults, with our deliberately naive sender", `${twice(runs(data, naiveRuns))} paid more than once`, link("same run", file)],
     ["Programs killed on purpose, PayOnce side", `${kills(kept)} in the full run, ${crash.seen.cases.length} inside a single payment, ${kill.seen["at the kill"].exit.signal ? 1 : 0} in a payout app. Everybody was paid once`, `${link("full run", file)}, ${link("inside a payment", crash.file)}, ${link("payout app", kill.file)}`],
+    ["The demo on the final code (`npm run demo`)", `${demo.result}. PayOnce: ${demo.ours}. Naive sender: ${demo.naive} paid more than once`, link(`demo, ${demo.date}`, demo.file)],
     ["Tests that pass", total, link("recorded output", tests)],
     ["Network", "Stellar testnet", "[contract](https://stellar.expert/explorer/testnet/contract/" + live(root, "lab-hosted").seen.receiptContract + ")"],
   ];

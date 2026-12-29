@@ -332,6 +332,17 @@ describe("verify", () => {
     expect(text).toContain(`ledger, ${DEMO}: no payment by its 1 payers was left out`);
   });
 
+  it("checks every finished demo report, not only the newest", async () => {
+    const [report, manifest] = [DEMO, "demo/chaos-0.manifest.json"].map((f) => JSON.parse(readFileSync(path(f), "utf8")));
+    put("demo/chaos-9.json", { ...report, runId: "chaos-9", startedAt: "2027-01-01T00:00:00Z" });
+    put("demo/chaos-9.manifest.json", { ...manifest, runId: "chaos-9" });
+    writeSums([...FILES, "demo/chaos-9.json", "demo/chaos-9.manifest.json"]);
+    expect(await run()).toBe(true);
+    for (const f of [DEMO, "demo/chaos-9.json"]) expect(lines.join("\n")).toContain(`ledger, ${f}: 2 transactions, same result and ledger on Horizon`);
+    edit(DEMO, (d) => { d.scenarios[0].runs[0].audit.missing = 1; }); // the older one
+    await expectFailure(/missing is 1 in the report, but the transactions give 0/, { offline: true });
+  });
+
   it("fails when a count in the demo report is wrong", async () => {
     edit(DEMO, (d) => { d.scenarios[0].runs[0].audit.missing = 1; });
     await expectFailure(/missing is 1 in the report, but the transactions give 0/, { offline: true });

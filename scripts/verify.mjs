@@ -50,19 +50,20 @@ export function checkSums(root) {
 
 // ---------- 2. The counts follow from the recorded transactions ----------
 
-/** The newest finished testnet report in a folder of evidence/, and the names of newer ones that did not finish. */
-export function latestChaosReport(root, folder = "reports") {
+/** The finished testnet reports in a folder of evidence/, newest first, and the names of those that did not finish. */
+export function finishedReports(root, folder) {
   const dir = join(root, folder);
   const reports = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => /^chaos-.*\.json$/.test(f) && !f.endsWith(".manifest.json"))
     .map((file) => ({ file: `${folder}/${file}`, data: readJson(join(dir, file)) }))
     .filter((r) => !r.data.dryRun)
     .sort((a, b) => String(b.data.startedAt).localeCompare(String(a.data.startedAt)));
-  const at = reports.findIndex((r) => r.data.finishedAt && ["PASS", "FAIL"].includes(r.data.result));
-  if (at < 0) return { report: null, unfinished: reports.map((r) => r.file) };
-  const { file, data } = reports[at];
-  const manifestFile = join(root, file.replace(/\.json$/, ".manifest.json"));
-  return { report: { file, data, manifest: existsSync(manifestFile) ? readJson(manifestFile) : null }, unfinished: reports.slice(0, at).map((r) => r.file) };
+  const done = (r) => Boolean(r.data.finishedAt) && ["PASS", "FAIL"].includes(r.data.result);
+  const withManifest = ({ file, data }) => {
+    const manifestFile = join(root, file.replace(/\.json$/, ".manifest.json"));
+    return { file, data, manifest: existsSync(manifestFile) ? readJson(manifestFile) : null };
+  };
+  return { finished: reports.filter(done).map(withManifest), unfinished: reports.filter((r) => !done(r)).map((r) => r.file) };
 }
 
 const isPaid = (t) => String(t.outcome).startsWith("paid");
@@ -388,11 +389,18 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
 
   // The demo has a folder of its own, so that it never stands in for the chaos report.
   const reports = [];
+  const toCheck = [];
   for (const [folder, kind] of [["reports", "chaos"], ["demo", "demo"]]) {
     await attempt(`${kind} report`, () => {
-      const { report, unfinished } = latestChaosReport(evidenceRoot, folder);
+      const { finished, unfinished } = finishedReports(evidenceRoot, folder);
       for (const f of unfinished) print(`note  ${f} did not finish and is not checked`);
-      if (!report) throw new Error(`evidence/${folder}/ has no finished ${kind} report`);
+      if (!finished.length) throw new Error(`evidence/${folder}/ has no finished ${kind} report`);
+      // The newest full run, and every demo run.
+      toCheck.push(...(kind === "demo" ? finished : finished.slice(0, 1)).map((report) => ({ kind, report })));
+    });
+  }
+  for (const { kind, report } of toCheck) {
+    await attempt(`${kind} report`, () => {
       reports.push(report);
       print(`      ${report.file}, result ${report.data.result}`);
       for (const run of report.data.scenarios.flatMap((s) => s.runs)) {

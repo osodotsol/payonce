@@ -501,11 +501,14 @@ Decided by Samuel on 26 Dec 2026.
 
 - The README tells one story and shows fewer tables. The full receipts table, the honesty table, the claims ledger and the
   comparison with other tools are in `docs/CLAIMS.md`; the attacks with their full test names are in `docs/SECURITY-LAB.md`.
-- `npm run stats` fills nine blocks of the README and one in each of those two files. CI runs `npm run stats:check`. After
+- `npm run stats` fills nine blocks of the README, and one each in `JUDGES.md` and those two files. CI runs `npm run stats:check`. After
   `npm run record -- test` or `verify`, run `npm run stats` again, because the README links to the newest recorded run.
 - **"11 issues" are 8 issues and 3 pull requests** in 10 projects (`docs/market-evidence.md`), so the README says "issues and pull requests".
-- **The live run in `docs/images/live-run.png`** (28 Dec, 23:30 UTC) is a demo, not evidence. Its three payments to one person were read
-  from Horizon on 29 Dec. That the naive sender said "not paid" about them is Samuel's observation; the picture does not show that row.
+- **The live run in `docs/images/live-run.png`** (28 Dec, 23:30 UTC) is a demo, not evidence. The caption says only what the picture shows. A line
+  that the naive sender had said "not paid" about a person it paid three times was removed, because no recorded file shows it: the
+  chaos and demo reports hold only totals of what it said, and in the recorded Lab run (26 Dec) it said "paid" for all five.
+- **The demo on the final code** (29 Dec, 07:51 UTC) is in `evidence/demo/` next to the one of 24 Dec. The library, the contract and the
+  chaos code did not change after `b0d419b`. `verify` now checks every finished demo report, not only the newest.
 - **`check-repo` also reads commits** after `ee6330c`: the author must be Samuel, and co-author and AI attribution lines are
   refused (D12). `.githooks/commit-msg` does the same before a commit. `AI_USAGE.md` is left out of the scan of the text, not of the scan for secrets.
 

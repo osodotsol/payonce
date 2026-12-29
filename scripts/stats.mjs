@@ -1,4 +1,4 @@
-// Fills the generated blocks of README.md, docs/CLAIMS.md and docs/SECURITY-LAB.md: the stats from the latest chaos report
+// Fills the generated blocks of README.md, JUDGES.md, docs/CLAIMS.md and docs/SECURITY-LAB.md: the stats from the latest chaos report
 // in evidence/reports/, and the tables and lists of scripts/readme-tables.mjs. Nobody types a figure.
 //   node scripts/stats.mjs --check   writes nothing; fails if a block is not what the files say
 // Command: npm run stats
@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { headline, judge } from "../chaos/report.mjs";
-import { attacksTable, badges, findings, killProof, limitLine, receiptsTable, shortAttacksTable, soFarTable, testsTable, verifyOutput } from "./readme-tables.mjs";
+import { attacksTable, badges, demoLine, findings, killProof, limitLine, receiptsTable, shortAttacksTable, soFarTable, testsTable, verifyOutput } from "./readme-tables.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPORTS = join(ROOT, "evidence", "reports");
@@ -57,6 +57,7 @@ export function fill(readme, name, text) {
 /** The documents with generated blocks, and what fills each block. Links are written for the root, and moved for docs/. */
 const DOCS = {
   "README.md": { badges, sofar: soFarTable, kill: killProof, findings, verify: verifyOutput, limit: limitLine, tests: testsTable, attacks: shortAttacksTable },
+  "JUDGES.md": { demo: demoLine },
   "docs/CLAIMS.md": { receipts: receiptsTable },
   "docs/SECURITY-LAB.md": { attacks: attacksTable },
 };

@@ -31,6 +31,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | Payments PayOnce made while we broke things on purpose | **1,000: 0 paid twice, 0 missing** | [full run, 24 Dec](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | The same faults, with our deliberately naive sender | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 1 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
+| The demo on the final code (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 17 of 20 in S5b paid more than once | [demo, 29 Dec 2026](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
 | Tests that pass | 803 | [recorded output](evidence/runs/2026-12-29T08-00-28-220Z-test.txt) |
 | Network | Stellar testnet | [contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) |
 <!-- sofar:end -->
@@ -75,8 +76,6 @@ In the [live Lab](https://payonce-lemon.vercel.app/app/live/), two senders pay t
 
 ![Live run: the naive sender paid 3 of 5 people more than once, PayOnce paid 5 of 5 exactly once](docs/images/live-run.png)
 *Live demo, 28 Dec 2026, 23:30 UTC, Stellar testnet: the naive sender paid 3 of 5 people more than once, PayOnce paid 5 of 5 exactly once.*
-
-In the same run, the naive sender said "not paid" about one of the five. The ledger shows 3 payments to that person: [first](https://stellar.expert/explorer/testnet/tx/0dab59cfc4a1a36ee28ef195c88dbebf55aaf1e6232b15d6f24fec57f77c2037), [second](https://stellar.expert/explorer/testnet/tx/96d4d875883d02a690e428627270b968e2b703b15a39fc4ef129583873725a95), [third](https://stellar.expert/explorer/testnet/tx/a9eee834ef2807f9224433912568b83779d6cb26bead39dbe85af3afdfad1627).
 
 Lost replies are one kind of trouble. The next is worse: the whole app dies.
 
@@ -441,7 +440,7 @@ Needs Node 24. The contract tests also need Rust.
 
 ```bash
 npm ci
-npm run demo                 # both senders under the same faults, on testnet, about 7 minutes
+npm run demo                 # both senders under the same faults, on testnet, 7 to 10 minutes
 npm run demo -- --dry-run    # the same on a pretend ledger, no network
 npm run test:attack          # the Security Lab
 npm run test:contract        # the contract's tests

@@ -16,6 +16,7 @@ Every row is read from the file it links to by `npm run stats`. The naive sender
 | **Known limit (S5c):** the same in classic mode, which does not protect this | 5 of 100 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Quick run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 9 of 40 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
 | Demo run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 4 of 40 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/demo/chaos-2026-12-24T18-25-08-448Z.md) |
+| Demo run on the final code: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 20 of 40 paid more than once, 0 missing | testnet, recorded 29 Dec | [report](../evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
 | One signed payment sent 6 times | Paid once, although 2 of 6 replies were `TRY_AGAIN_LATER` | testnet, recorded 23 Dec | [spike](../evidence/spike-2026-12-23.md) |
 | Process killed at a named point inside a payment, 10 times | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
 | Payout app killed between two payments and started again, then the same list paid again | 20 of 20 paid once | testnet, recorded 25 Dec | [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |

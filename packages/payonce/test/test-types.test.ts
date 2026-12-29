@@ -55,7 +55,7 @@ describe("README tables", () => {
     const { shortAttacksTable } = await load("scripts/readme-tables.mjs");
     expect(text("README.md")).toContain(shortAttacksTable());
     const { fillAll } = await load("scripts/stats.mjs");
-    for (const doc of ["docs/CLAIMS.md", "docs/SECURITY-LAB.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
+    for (const doc of ["JUDGES.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
   });
   it("the README and JUDGES.md name the three ways to use it, in the same words and order", () => {
     const ways = ["library you add to your payout app", "MCP server, so AI agents can pay safely", "free check that finds possible double payments on any Stellar account"];
