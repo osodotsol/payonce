@@ -51,7 +51,7 @@ describe("README tables", () => {
   });
   it("the README has every generated block, and it and JUDGES.md open with the invariant", async () => {
     for (const doc of ["README.md", "JUDGES.md"]) expect(text(doc).slice(0, 1800)).toContain(`**${INVARIANT}**`);
-    for (const name of ["badges", "sofar", "kill", "verify", "findings", "attacks", "stats", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
+    for (const name of ["badges", "sofar", "kill", "verify", "findings", "limit", "attacks", "stats", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
     const { shortAttacksTable } = await load("scripts/readme-tables.mjs");
     expect(text("README.md")).toContain(shortAttacksTable());
     const { fillAll } = await load("scripts/stats.mjs");
@@ -67,10 +67,10 @@ describe("README tables", () => {
     }
   });
   it("the kill table and the findings hold what the records say", async () => {
-    const { findings, killProof, verifyOutput } = await load("scripts/readme-tables.mjs");
+    const { findings, killProof, limitLine, verifyOutput } = await load("scripts/readme-tables.mjs");
     const root = fileURLToPath(new URL("evidence", ROOT));
     expect(killProof(root)).toContain("We killed it after 5. We started it again. It finished the list, and 20 of 20 people were paid once");
-    expect(findings(root)).toMatch(/In classic mode they do not\.\*\* 5 of 100/);
+    expect(limitLine(root)).toContain("5 of 100 paid more than once");
     expect(findings(root) + killProof(root)).not.toMatch(/undefined|NaN|Infinity/);
     expect(verifyOutput(root)).toMatch(/^ok {4}ledger, [^]*^VERIFY OK$/m);
   });

@@ -144,11 +144,10 @@ export function soFarTable(root) {
   const { total, file: tests } = testCount(root);
   const rows = [
     ["Payments PayOnce made while we broke things on purpose", `**${n(sum(kept, "expected"))}: ${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing**`, link(`full run, ${day(data.startedAt)}`, file)],
-    ["The same faults, with a deliberately naive sender we wrote", `${twice(runs(data, naiveRuns))} paid more than once`, link("same run", file)],
+    ["The same faults, with our deliberately naive sender", `${twice(runs(data, naiveRuns))} paid more than once`, link("same run", file)],
     ["Programs killed on purpose, PayOnce side", `${kills(kept)} in the full run, ${crash.seen.cases.length} inside a single payment, ${kill.seen["at the kill"].exit.signal ? 1 : 0} in a payout app. Everybody was paid once`, `${link("full run", file)}, ${link("inside a payment", crash.file)}, ${link("payout app", kill.file)}`],
-    ["The one setup PayOnce does not protect: classic mode, two separate stores", `${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once`, link("same run, S5c", file)],
     ["Tests that pass", total, link("recorded output", tests)],
-    ["Payments on mainnet", "None. Everything here is testnet", "[limits](#limits-and-safety)"],
+    ["Network", "Stellar testnet", "[contract](https://stellar.expert/explorer/testnet/contract/" + live(root, "lab-hosted").seen.receiptContract + ")"],
   ];
   return table(["What", "Result", "Proof"], rows);
 }
@@ -192,7 +191,6 @@ export function findings(root) {
   const [naiveLost, lost] = of("S1", "S2", "S3");
   const [naiveKilled, killed] = of("S4");
   const [naiveTwo, two] = of("S5b");
-  const unsafe = runs(data, (id, r) => id === "S5c" && r.sender === "classic");
   const spike = readFileSync(join(root, "spike-2026-12-23.md"), "utf8");
   const statuses = /send statuses ([A-Z_, ]+)/.exec(spike)[1].split(",").map((s) => s.trim());
   const landed = /\b[0-9a-f]{64}\b/.exec(spike)[0];
@@ -203,13 +201,18 @@ export function findings(root) {
     `**Neither does a crash.** With ${kills(killed)} kills in the middle of its lists, PayOnce paid ${twice(killed)} more than once. The naive sender, killed ${kills(naiveKilled)} times: ${twice(naiveKilled)}. (${report}; ${check("counts chaos S4")})`,
     `**Nor does a crash inside a payment.** We killed the program at ${crash.seen.cases.length} named points, for example after sending and before saving the result: ${once(crash.seen["payments counted on Horizon"])}. (${link("data", crash.file)}; ${check("ledger, live/crash-recovery")})`,
     `**Two servers that do not know each other pay once, in receipt mode.** PayOnce: ${twice(two)} paid more than once. The naive sender: ${twice(naiveTwo)}. (${report}; ${check("counts chaos S5b")})`,
-    `**In classic mode they do not.** ${twice(unsafe)} were paid more than once. This is our documented limit. (${report}; ${check("counts chaos S5c")})`,
-    `**The contract stops the second payment, and that is not free.** The blocked duplicate moved no money and cost ${n(race.seen["the blocked duplicate"].feeCharged)} stroops in fees (1 XLM is 10,000,000 stroops). (${link("data", race.file)}; ${check("ledger, live/race-receipt")})`,
+    `**The contract stops the second payment.** The blocked duplicate moved no money and cost ${n(race.seen["the blocked duplicate"].feeCharged)} stroops in fees (1 XLM is 10,000,000 stroops). (${link("data", race.file)}; ${check("ledger, live/race-receipt")})`,
     `**A new transaction is safe once the old one is proven dead.** After the first one expired, ${once(expiry.seen["payments counted on Horizon"])}. (${link("data", expiry.file)}; ${check("ledger, live/expiry")})`,
     `**A reply can say "try later" after the money has moved.** We sent one signed payment ${statuses.length} times. It landed once, and ${statuses.filter((s) => s === "TRY_AGAIN_LATER").length} of the ${statuses.length} replies were \`TRY_AGAIN_LATER\`. (${link("data", "spike-2026-12-23.md")}; check: ${txLink(landed, "the transaction")}, by hand)`,
     `**An AI agent that repeats itself pays once.** The same tool call, sent ${answers.length} times, made ${mcp.seen["payments counted on Horizon"][0].timesPaid} payment. (${link("data", mcp.file)}; ${check("counts live/mcp-agent")})`,
     `**Past double payments can be found from public history alone.** The account check found ${account.seen.totals.strong} of the ${account.seen["totals in the report"].moreThanOnce} repeats that the naive sender made. (${link("data", account.file)}; ${check("counts live/check-account")})`,
   ].map((text, i) => `${i + 1}. ${text}`).join("\n");
+}
+
+/** The measured limit, for the README's list of limits. */
+export function limitLine(root) {
+  const { file, data } = chaos(root, "reports").at(-1);
+  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).`;
 }
 
 /** What `npm run verify` printed in the newest recorded run that passed. */

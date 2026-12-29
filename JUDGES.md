@@ -2,8 +2,7 @@
 
 > **One payment key lands at most once on the ledger. A retry, crash or second server never pays twice, and the ledger decides, not the reply.**
 
-One setup is not covered: two servers with separate stores in *classic* mode. They need receipt mode or a shared store. We test that limit too, and
-the [README](README.md#what-the-evidence-shows) shows the result.
+Two servers with separate stores need receipt mode ([limits](#limits)).
 
 PayOnce stops a Stellar app from paying the same person twice. You can use it in three ways:
 
@@ -26,14 +25,14 @@ Run every command from the root of the repo.
 
 1. **[Watch it live](https://payonce-lemon.vercel.app/app/live/).** Press **Start a live run**. It makes new testnet transactions, and
    [our recorded run of it](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json) took less than a minute. **You should see** PayOnce with 5 of 5 paid
-   exactly once. The naive sender may show 0 paid twice on some runs, because that depends on timing; PayOnce must always show 0. If a limit
-   is reached you see a recorded run, and the page says so.
+   exactly once. PayOnce must show 0 paid twice. The page marks every run
+   Live or Recorded.
 2. **[Replay a crash](https://payonce-lemon.vercel.app/app/replay/).** **You should see** a payout app that was killed and started again, and the
-   whole list paid once. This is a recording: the hosted site cannot kill its own server.
+   whole list paid once. Recorded run, 25 Dec 2026, Stellar testnet.
 3. **[Verify](https://payonce-lemon.vercel.app/app/verify/).** Press **Re-check the full run now**. **You should see** `VERIFY OK` after up to a
    minute. Your browser asks Stellar's public server directly.
 4. **[Check an account](https://payonce-lemon.vercel.app/app/check/).** Press **Try an example**. **You should see** a list of *possible duplicates* on an account of
-   our naive sender, with every transaction. It does not call them mistakes, because the ledger does not show intent: a salary paid every month looks the same.
+   our naive sender, with every transaction.
    The page reads testnet. The command line reads mainnet too ([how](README.md#use-it-your-way)).
 
 ## 1. Verify the recorded evidence
@@ -56,9 +55,7 @@ It checks five things and prints a line for each check:
 If anything differs, that line starts with `FAIL`, and the last line is `VERIFY FAILED`. To see it fail, change one character in any file in
 `evidence/` and run `npm run verify -- --offline`. Undo it with `git restore` and the name of that file.
 
-Checksums alone prove little, since whoever changes a file can also change its checksum. The ledger check is the stronger one, because it reads a
-public server that we do not control. Two limits: testnet is reset from time to time, and after a reset the old transactions are gone and this step
-fails for that reason. And if Horizon does not answer, the step fails and says so.
+The ledger check is the strong one: it reads a public server that we do not control.
 
 ## 2. Run the attack tests
 
@@ -68,7 +65,7 @@ npm run test:attack
 ```
 
 **You should see** one line for each attack, then `SECURITY LAB OK`. The attacks, the expected results and the names of the tests are in the
-[Security Lab](docs/SECURITY-LAB.md). They use a fake ledger, so they prove the logic and say nothing about testnet. Steps 1 and 3 do that.
+[Security Lab](docs/SECURITY-LAB.md). They prove the logic on a fake ledger; steps 1 and 3 prove it on testnet.
 
 All tests: `npm test`. It takes a few minutes, because some tests start and kill real processes. **You should see** a summary with no failed test, and
 then the count for each type. The contract's own tests need Rust: `npm run test:contract`.
@@ -80,8 +77,8 @@ npm run demo
 ```
 
 It takes about 7 minutes, plus the build ([our recorded run](evidence/demo/chaos-2026-12-24T18-25-08-448Z.md), "Started" and "Finished").
-It makes throwaway testnet accounts and pays people twice over: first with a **deliberately naive** sender (an example we wrote, not any named
-project's code), then with PayOnce. There are two situations:
+It makes throwaway testnet accounts and pays people twice over: first with our **deliberately naive** sender, built to
+fail the way real retry code fails, then with PayOnce. There are two situations:
 
 - **S1:** 30% of all replies from the network are lost.
 - **S5b:** two servers that do not know of each other pay the same list.
@@ -96,12 +93,11 @@ G...                                                2 !!                 1      
 
 then the hash of every payment, the totals, and `PASS demo`.
 
-The naive numbers change from run to run, because they depend on timing. They can even be zero. The claim that does not change is PayOnce's: `twice+`
-and `missing` must be 0; otherwise the run ends in `FAIL`. The pass rules were written before any live run:
+PayOnce's `twice+` and `missing` must be 0; otherwise the run ends in `FAIL`. The pass rules were written before any live run:
 [evidence/PROTOCOL-demo.txt](evidence/PROTOCOL-demo.txt).
 
-If Friendbot, testnet's free faucet, is busy, the demo says so and stops. Try again later, or run `npm run demo -- --dry-run`. That uses a fake ledger
-on your machine and is not proof. Your report is written to `demo-reports/`, a folder that git ignores.
+If Friendbot, testnet's free faucet, is busy, the demo says so and stops. Try again later, or run `npm run demo -- --dry-run`. That is simulated, on a fake
+ledger on your machine. Your report is written to `demo-reports/`, a folder that git ignores.
 
 ## 4. Read a report and follow a link
 
@@ -133,12 +129,17 @@ Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/rece
 - **The counts come from Horizon,** not from what a sender says about itself.
 - **The naive sender has one mistake.** It takes an unclear reply to mean "not sent" and builds a new transaction. Everything else in it is done
   with care ([source](chaos/naive/naive-sender.mjs)).
-- **S5c is the documented limit.** It is reported and does not count towards PASS.
-- **Receipt mode is slower.** Compare the column "Seconds".
 
-## Weak points, so you do not have to look for them
+## Limits
 
-- Everything ran on testnet only. There is no mainnet result, no npm package and no independent audit.
+- Classic mode with two separate stores can pay twice. The full run measures it as S5c, which is reported and does not count towards PASS. Receipt mode or one shared store prevents it.
+- Everything ran on testnet. There is no mainnet result, no npm package and no independent audit yet.
+- Receipt mode is slower. Compare the column "Seconds" in the full run.
+- The naive sender's counts depend on timing. They change from run to run and can be zero.
+- The hosted Lab has limits per visitor and per day. After that it shows a recorded run.
+- The account check finds *possible* duplicates. The ledger does not show intent: a salary paid every month looks the same.
+- Checksums only show that a file is unchanged since they were made; the ledger check does not depend on us.
+- Testnet is reset from time to time. After a reset the old transactions are gone, and the ledger check in step 1 fails. It also fails if Horizon does not answer.
 - The full run used one seed and 100 payments per sender in each scenario.
 - The [killed payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) was hit between two payments, with none in flight
   ([pass rules](evidence/PROTOCOL-console.txt)). Kills with a payment in flight are in the

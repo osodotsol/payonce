@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { headline, judge } from "../chaos/report.mjs";
-import { attacksTable, badges, findings, killProof, receiptsTable, shortAttacksTable, soFarTable, testsTable, verifyOutput } from "./readme-tables.mjs";
+import { attacksTable, badges, findings, killProof, limitLine, receiptsTable, shortAttacksTable, soFarTable, testsTable, verifyOutput } from "./readme-tables.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPORTS = join(ROOT, "evidence", "reports");
@@ -21,7 +21,9 @@ export function statsText(data, reportName) {
   if (data.dryRun) throw new Error("this is a dry run: it proves nothing about testnet");
   if (!data.finishedAt || !["PASS", "FAIL"].includes(data.result) || data.error) throw new Error("this run did not finish");
   if (data.result === "PASS" && judge({ ...data, unexpected: [] }).result !== "PASS") throw new Error("the report contradicts itself");
-  return `${headline(data)}\n\nResult: ${data.result}. Report: [${reportName}](evidence/reports/${reportName}).`;
+  // The README has the limits in one place, its own section, and names the naive sender in its own words.
+  const text = headline(data).split("\n").filter((l) => !l.startsWith("Documented limit")).join("\n").replace(/a deliberately naive example \([^)]*\)/, "our deliberately naive sender");
+  return `${text}\n\nResult: ${data.result}. Report: [${reportName}](evidence/reports/${reportName}).`;
 }
 
 export function withStats(readme, data, reportName) {
@@ -54,7 +56,7 @@ export function fill(readme, name, text) {
 
 /** The documents with generated blocks, and what fills each block. Links are written for the root, and moved for docs/. */
 const DOCS = {
-  "README.md": { badges, sofar: soFarTable, kill: killProof, findings, verify: verifyOutput, tests: testsTable, attacks: shortAttacksTable },
+  "README.md": { badges, sofar: soFarTable, kill: killProof, findings, verify: verifyOutput, limit: limitLine, tests: testsTable, attacks: shortAttacksTable },
   "docs/CLAIMS.md": { receipts: receiptsTable },
   "docs/SECURITY-LAB.md": { attacks: attacksTable },
 };

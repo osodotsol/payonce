@@ -501,7 +501,7 @@ Decided by Samuel on 26 Dec 2026.
 
 - The README tells one story and shows fewer tables. The full receipts table, the honesty table, the claims ledger and the
   comparison with other tools are in `docs/CLAIMS.md`; the attacks with their full test names are in `docs/SECURITY-LAB.md`.
-- `npm run stats` fills eight blocks of the README and one in each of those two files. CI runs `npm run stats:check`. After
+- `npm run stats` fills nine blocks of the README and one in each of those two files. CI runs `npm run stats:check`. After
   `npm run record -- test` or `verify`, run `npm run stats` again, because the README links to the newest recorded run.
 - **"11 issues" are 8 issues and 3 pull requests** in 10 projects (`docs/market-evidence.md`), so the README says "issues and pull requests".
 - **The live run in `docs/images/live-run.png`** (28 Dec, 23:30 UTC) is a demo, not evidence. Its three payments to one person were read
