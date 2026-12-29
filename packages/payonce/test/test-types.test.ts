@@ -51,9 +51,33 @@ describe("README tables", () => {
   });
   it("the README has every generated block, and it and JUDGES.md open with the invariant", async () => {
     for (const doc of ["README.md", "JUDGES.md"]) expect(text(doc).slice(0, 1800)).toContain(`**${INVARIANT}**`);
-    for (const name of ["stats", "receipts", "tests", "attacks"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
-    const { attacksTable } = await load("scripts/readme-tables.mjs");
-    expect(text("README.md")).toContain(attacksTable());
+    for (const name of ["badges", "sofar", "kill", "verify", "findings", "attacks", "stats", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
+    const { shortAttacksTable } = await load("scripts/readme-tables.mjs");
+    expect(text("README.md")).toContain(shortAttacksTable());
+    const { fillAll } = await load("scripts/stats.mjs");
+    for (const doc of ["docs/CLAIMS.md", "docs/SECURITY-LAB.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
+  });
+  it("the README and JUDGES.md name the three ways to use it, in the same words and order", () => {
+    const ways = ["library you add to your payout app", "MCP server, so AI agents can pay safely", "free check that finds possible double payments on any Stellar account"];
+    const readme = text("README.md");
+    for (const part of [readme.slice(0, readme.indexOf("## ")), readme.slice(readme.indexOf("## Use it your way")), text("JUDGES.md")]) {
+      const at = ways.map((w) => part.indexOf(w));
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    }
+  });
+  it("the kill table and the findings hold what the records say", async () => {
+    const { findings, killProof, verifyOutput } = await load("scripts/readme-tables.mjs");
+    const root = fileURLToPath(new URL("evidence", ROOT));
+    expect(killProof(root)).toContain("We killed it after 5. We started it again. It finished the list, and 20 of 20 people were paid once");
+    expect(findings(root)).toMatch(/In classic mode they do not\.\*\* 5 of 100/);
+    expect(findings(root) + killProof(root)).not.toMatch(/undefined|NaN|Infinity/);
+    expect(verifyOutput(root)).toMatch(/^ok {4}ledger, [^]*^VERIFY OK$/m);
+  });
+  it("the README counts the outside reports as the list does", () => {
+    const rows = text("docs/market-evidence.md").split("\n").filter((l) => /\[(issue|PR) #\d+\]/.test(l) && l.startsWith("|"));
+    const projects = new Set(rows.map((l) => l.split("|")[1]!.trim()));
+    expect(text("README.md")).toContain(`${rows.length} public issues and pull requests in ${projects.size} Stellar projects`);
   });
 });
 
@@ -64,7 +88,7 @@ describe("check-links", () => {
     expect([...anchorsIn("# Who it's for\n## 1. Run [it](x)\n")]).toEqual(["who-its-for", "1-run-it"]);
     const root = fileURLToPath(ROOT);
     expect(localProblem(root, "docs/ROADMAP.md", "../LICENSE")).toBeNull();
-    expect(localProblem(root, "README.md", "#receipts")).toBeNull();
+    expect(localProblem(root, "README.md", "#security-lab")).toBeNull();
     expect(localProblem(root, "README.md", "gone.md")).toBe("no such file");
     expect(localProblem(root, "README.md", "JUDGES.md#gone")).toBe("no such heading");
   });

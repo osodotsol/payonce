@@ -497,6 +497,18 @@ Decided by Samuel on 26 Dec 2026.
   throws `StoreBusy` with the file's name. The test lets two processes open 25 new files at the same millisecond: before the fix, 21
   of 25 rounds failed; now none may. Only the open path of `SqliteStore` changed.
 
+## README rebuild, 29 Dec (Samuel's brief)
+
+- The README tells one story and shows fewer tables. The full receipts table, the honesty table, the claims ledger and the
+  comparison with other tools are in `docs/CLAIMS.md`; the attacks with their full test names are in `docs/SECURITY-LAB.md`.
+- `npm run stats` fills eight blocks of the README and one in each of those two files. CI runs `npm run stats:check`. After
+  `npm run record -- test` or `verify`, run `npm run stats` again, because the README links to the newest recorded run.
+- **"11 issues" are 8 issues and 3 pull requests** in 10 projects (`docs/market-evidence.md`), so the README says "issues and pull requests".
+- **The live run in `docs/images/live-run.png`** (28 Dec, 23:30 UTC) is a demo, not evidence. Its three payments to one person were read
+  from Horizon on 29 Dec. That the naive sender said "not paid" about them is Samuel's observation; the picture does not show that row.
+- **`check-repo` also reads commits** after `ee6330c`: the author must be Samuel, and co-author and AI attribution lines are
+  refused (D12). `.githooks/commit-msg` does the same before a commit. `AI_USAGE.md` is left out of the scan of the text, not of the scan for secrets.
+
 ## M2b deviations from PLAN
 
 - The fault proxy is in `chaos/` as planned, but arrives in M2 (PLAN's build order says M3, its milestone

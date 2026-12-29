@@ -3,15 +3,21 @@
 > **One payment key lands at most once on the ledger. A retry, crash or second server never pays twice, and the ledger decides, not the reply.**
 
 One setup is not covered: two servers with separate stores in *classic* mode. They need receipt mode or a shared store. We test that limit too, and
-the [README](README.md#receipts) shows the result.
+the [README](README.md#what-the-evidence-shows) shows the result.
+
+PayOnce stops a Stellar app from paying the same person twice. You can use it in three ways:
+
+1. **A library you add to your payout app.** See it work: [Watch it live](https://payonce-lemon.vercel.app/app/live/).
+2. **An MCP server, so AI agents can pay safely.** See the settings: [Connect an agent](https://payonce-lemon.vercel.app/app/agent/).
+3. **A free check that finds possible double payments on any Stellar account.** Try it: [Check an account](https://payonce-lemon.vercel.app/app/check/).
 
 Nothing here needs a wallet, an account, a key or real money. Everything runs on Stellar testnet or on your own machine. Every step says what you should see.
 
 | You have | Do this |
 | --- | --- |
 | 3 minutes and a browser | [The live site](#the-live-site-3-minutes) |
-| Node 24 and git | `npm run verify` ([step 1](#1-verify-the-recorded-evidence)). It works without `npm install` |
-| 10 minutes more | `npm install`, `npm run test:attack`, `npm run demo` ([steps 2](#2-run-the-attack-tests) and [3](#3-run-the-demo)) |
+| Node 24 and git | `npm run verify` ([step 1](#1-verify-the-recorded-evidence)). It works without installing anything |
+| 10 minutes more | `npm ci`, `npm run test:attack`, `npm run demo` ([steps 2](#2-run-the-attack-tests) and [3](#3-run-the-demo)) |
 | The scoring sheet | [hackathon.md](hackathon.md): each criterion, with files, tests and demo moments |
 
 Run every command from the root of the repo.
@@ -26,9 +32,9 @@ Run every command from the root of the repo.
    whole list paid once. This is a recording: the hosted site cannot kill its own server.
 3. **[Verify](https://payonce-lemon.vercel.app/app/verify/).** Press **Re-check the full run now**. **You should see** `VERIFY OK` after up to a
    minute. Your browser asks Stellar's public server directly.
-
-Also there: [Check an account](https://payonce-lemon.vercel.app/app/check/). Press **Try an example**. **You should see** a list of *possible duplicates* on an account of
-our naive sender, with every transaction. It does not call them mistakes, because the ledger does not show intent: a salary paid every month looks the same.
+4. **[Check an account](https://payonce-lemon.vercel.app/app/check/).** Press **Try an example**. **You should see** a list of *possible duplicates* on an account of
+   our naive sender, with every transaction. It does not call them mistakes, because the ledger does not show intent: a salary paid every month looks the same.
+   The page reads testnet. The command line reads mainnet too ([how](README.md#use-it-your-way)).
 
 ## 1. Verify the recorded evidence
 
@@ -57,12 +63,12 @@ fails for that reason. And if Horizon does not answer, the step fails and says s
 ## 2. Run the attack tests
 
 ```powershell
-npm install
+npm ci
 npm run test:attack
 ```
 
 **You should see** one line for each attack, then `SECURITY LAB OK`. The attacks, the expected results and the names of the tests are in the
-[README](README.md#security-lab). They use a fake ledger, so they prove the logic and say nothing about testnet. Steps 1 and 3 do that.
+[Security Lab](docs/SECURITY-LAB.md). They use a fake ledger, so they prove the logic and say nothing about testnet. Steps 1 and 3 do that.
 
 All tests: `npm test`. It takes a few minutes, because some tests start and kill real processes. **You should see** a summary with no failed test, and
 then the count for each type. The contract's own tests need Rust: `npm run test:contract`.
@@ -143,4 +149,4 @@ Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/rece
 - The [account check](evidence/live/check-account-2026-12-26T14-48-08-886Z.json) was tested on accounts of our own naive sender
   ([pass rules](evidence/PROTOCOL-audit-account.txt)).
 
-Every claim with its status: [Claims ledger](README.md#claims-ledger). All limits: [Limits and safety](README.md#limits-and-safety).
+Every claim with its status: [Claims ledger](docs/CLAIMS.md#claims-ledger). All limits: [Limits and safety](README.md#limits-and-safety).

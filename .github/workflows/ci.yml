@@ -10,13 +10,17 @@ jobs:
     name: TypeScript (lint, typecheck, test, build)
     runs-on: ubuntu-latest
     steps:
+      # All commits, because check-repo reads the authors and messages of the new ones.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run check-repo
+      - run: npm run stats:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

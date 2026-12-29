@@ -1,18 +1,17 @@
-// Fills the README's generated blocks: the stats from the latest chaos report in evidence/reports/, and the tables of
-// receipts, tests and attacks (scripts/readme-tables.mjs). Nobody types a figure.
+// Fills the generated blocks of README.md, docs/CLAIMS.md and docs/SECURITY-LAB.md: the stats from the latest chaos report
+// in evidence/reports/, and the tables and lists of scripts/readme-tables.mjs. Nobody types a figure.
 //   node scripts/stats.mjs --check   writes nothing; fails if a block is not what the files say
 // Command: npm run stats
-// Proves: every figure in the README's generated blocks is copied from evidence/, never typed.
+// Proves: every figure in the generated blocks is copied from evidence/, never typed.
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { headline, judge } from "../chaos/report.mjs";
-import { attacksTable, receiptsTable, testsTable } from "./readme-tables.mjs";
+import { attacksTable, badges, findings, killProof, receiptsTable, shortAttacksTable, soFarTable, testsTable, verifyOutput } from "./readme-tables.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPORTS = join(ROOT, "evidence", "reports");
-const README = join(ROOT, "README.md");
 const START = "<!-- stats:start -->";
 const END = "<!-- stats:end -->";
 const NONE = "No testnet chaos run has been recorded yet.";
@@ -29,7 +28,7 @@ export function withStats(readme, data, reportName) {
   const [start, end] = [readme.indexOf(START), readme.indexOf(END)];
   if (start < 0 || end < start) throw new Error("the README has no place for the stats");
   const text = statsText(data, reportName);
-  return `${readme.slice(0, start + START.length)}\n${text.replaceAll("\n", "\n\n")}\n${readme.slice(end)}`;
+  return `${readme.slice(0, start + START.length)}\n${text.replace(/\n+/g, "\n\n")}\n${readme.slice(end)}`;
 }
 
 /** The newest finished chaos report in evidence/reports/, or null. */
@@ -53,22 +52,35 @@ export function fill(readme, name, text) {
   return `${readme.slice(0, start + open.length)}\n${text}\n${readme.slice(end)}`;
 }
 
-/** The README with all its generated blocks filled. */
-export function fillAll(readme, evidence = join(ROOT, "evidence")) {
-  const latest = latestReport(join(evidence, "reports"));
-  if (!latest) throw new Error(NONE);
-  let text = withStats(readme, latest.data, latest.name);
-  for (const [name, make] of [["receipts", receiptsTable], ["tests", testsTable], ["attacks", attacksTable]]) text = fill(text, name, make(evidence));
+/** The documents with generated blocks, and what fills each block. Links are written for the root, and moved for docs/. */
+const DOCS = {
+  "README.md": { badges, sofar: soFarTable, kill: killProof, findings, verify: verifyOutput, tests: testsTable, attacks: shortAttacksTable },
+  "docs/CLAIMS.md": { receipts: receiptsTable },
+  "docs/SECURITY-LAB.md": { attacks: attacksTable },
+};
+const fromDocs = (text) => text.replace(/\]\((?!https?:|#)/g, "](../");
+
+/** One of the documents with all its generated blocks filled. */
+export function fillAll(text, doc = "README.md", evidence = join(ROOT, "evidence")) {
+  if (doc === "README.md") {
+    const latest = latestReport(join(evidence, "reports"));
+    if (!latest) throw new Error(NONE);
+    text = withStats(text, latest.data, latest.name);
+  }
+  for (const [name, make] of Object.entries(DOCS[doc])) text = fill(text, name, doc.startsWith("docs/") ? fromDocs(make(evidence)) : make(evidence));
   return text;
 }
 
 if (import.meta.main) {
   try {
-    const old = readFileSync(README, "utf8").replaceAll("\r\n", "\n");
-    const text = fillAll(old);
-    if (!process.argv.includes("--check")) writeFileSync(README, text);
-    else if (text !== old) throw new Error("README.md is not what evidence/ says. Run: npm run stats");
-    console.log(process.argv.includes("--check") ? "README.md: every generated block is what evidence/ says" : "README.md: generated blocks filled");
+    const check = process.argv.includes("--check");
+    for (const doc of Object.keys(DOCS)) {
+      const old = readFileSync(join(ROOT, doc), "utf8").replaceAll("\r\n", "\n");
+      const text = fillAll(old, doc);
+      if (!check) writeFileSync(join(ROOT, doc), text);
+      else if (text !== old) throw new Error(`${doc} is not what evidence/ says. Run: npm run stats`);
+      console.log(`${doc}: ${check ? "every generated block is what evidence/ says" : "generated blocks filled"}`);
+    }
   } catch (e) {
     console.error(`stats: ${e.message}`);
     process.exitCode = 2;

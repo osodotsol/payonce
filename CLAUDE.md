@@ -54,7 +54,7 @@ npm run site:build    # library, then the site in apps/site/.next
 npm run console:dry-run # payout console on a pretend ledger
 npm run build:mcp     # library, then packages/payonce-mcp/dist
 npm run record -- test typecheck verify check-repo  # keep full outputs in evidence/runs/
-npm run stats         # fill the README's generated blocks (stats, receipts, tests, attacks) from evidence/
+npm run stats         # fill the generated blocks of README, docs/CLAIMS.md and docs/SECURITY-LAB.md from evidence/; again after `record`
 npm run test:attack   # the Security Lab's named attack tests only; not next to npm test
 npm run check-links   # links in the public documents
 stellar contract build  # builds target\wasm32v1-none\release\receipt.wasm

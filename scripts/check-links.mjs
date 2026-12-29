@@ -4,8 +4,7 @@
 //
 //   node scripts/check-links.mjs --offline   files and headings only
 //
-// Links to this repo on GitHub cannot be checked while it is private; they are listed. Some sites refuse automated
-// requests; these are listed too, never counted as good. It only reads.
+// Some sites refuse automated requests; these are listed, never counted as good. It only reads.
 
 import { existsSync, readFileSync } from "node:fs";
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
@@ -13,8 +12,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const DOCS = ["README.md", "JUDGES.md", "hackathon.md", "SECURITY.md", "AI_USAGE.md", "docs/market-evidence.md", "docs/HOW-WE-BUILT.md", "docs/CREDITS.md", "docs/ROADMAP.md", "packages/payonce-mcp/README.md", "apps/console/README.md", "apps/site/README.md"];
-const OWN = "https://github.com/osodotsol/payonce";
+const DOCS = ["README.md", "JUDGES.md", "hackathon.md", "SECURITY.md", "AI_USAGE.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md", "docs/HOW-WE-BUILT.md", "docs/CREDITS.md", "docs/ROADMAP.md", "packages/payonce-mcp/README.md", "apps/console/README.md", "apps/site/README.md"];
 // Node gives each address of a server 250 ms to answer, which is too short on a slow line.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 const REFUSED = [401, 403, 405, 429];
@@ -61,19 +59,18 @@ async function main(offline) {
   }
   console.log(`files and headings: ${local} links in ${DOCS.length} documents`);
   if (!offline) {
-    const count = { ok: 0, own: 0, refused: 0 };
+    const count = { ok: 0, refused: 0 };
     const queue = [...web];
     await Promise.all(Array.from({ length: 8 }, async () => {
       for (let next; (next = queue.shift()); ) {
         const [url, docs] = next;
         const code = await status(url);
         if (code >= 200 && code < 400) count.ok++;
-        else if (url.startsWith(OWN)) { count.own++; report("private", url, docs, `${code} until the repo is public`); }
         else if (REFUSED.includes(code)) { count.refused++; report("by hand", url, docs, `${code}, the site refuses automated requests`); }
         else { bad++; report("DEAD", url, docs, code); }
       }
     }));
-    console.log(`web: ${web.size} addresses, ${count.ok} open, ${count.own} in our private repo, ${count.refused} to be opened by hand`);
+    console.log(`web: ${web.size} addresses, ${count.ok} open, ${count.refused} to be opened by hand`);
   }
   console.log(bad ? `check-links: ${bad} dead link(s)` : "check-links: OK, no dead link");
   return bad ? 1 : 0;

@@ -72,7 +72,7 @@ describe("the output of a check", () => {
   it("is searched for secrets of every kind we know, without repeating them", async () => {
     const { secretsIn } = await load("record-run.mjs");
     const value = "x9".repeat(12);
-    for (const text of [`key ${Keypair.random().secret()}`, `it said ${value}`, "-----BEGIN PRIVATE KEY-----", `UPSTASH_TOKEN=${"a1".repeat(12)}`, `authorization: Bearer ${"a1".repeat(12)}`, `ghp_${"a".repeat(36)}`]) {
+    for (const text of [`key ${Keypair.random().secret()}`, `it said ${value}`, "-----BEGIN " + "PRIVATE KEY-----", `UPSTASH_TOKEN=${"a1".repeat(12)}`, `authorization: Bearer ${"a1".repeat(12)}`, `ghp_${"a".repeat(36)}`]) {
       const kinds = secretsIn(text, { MY_TOKEN: value }) as string[];
       expect(kinds.length, text.slice(0, 12)).toBeGreaterThan(0);
       expect(kinds.join()).not.toContain(value);
