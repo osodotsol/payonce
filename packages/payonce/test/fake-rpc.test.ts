@@ -12,7 +12,7 @@ const signer = { publicKey: payer.publicKey(), sign: (tx: Parameters<typeof sign
 
 async function classicTx(rpc: FakeRpc, amount = "5", ledgerWindow = 10): Promise<SignedTx> {
   const ctx = { networkPassphrase: Networks.TESTNET, sequence: await rpc.accountSequence(payer.publicKey()), latestLedger: await rpc.latestLedger(), ledgerWindow };
-  const signed = await signTx(buildClassicPayment({ payer: payer.publicKey(), to, asset: "native", amount }, ctx), signer);
+  const signed = await signTx(buildClassicPayment({ key, payer: payer.publicKey(), to, asset: "native", amount }, ctx), signer);
   rpc.track(signed.txHash, key);
   return signed;
 }
@@ -99,7 +99,7 @@ describe("FakeRpc", () => {
   it("refuses to count while a landed payment has no key", async () => {
     const rpc = new FakeRpc();
     const ctx = { networkPassphrase: Networks.TESTNET, sequence: "100", latestLedger: 1000 };
-    await rpc.send((await signTx(buildClassicPayment({ payer: payer.publicKey(), to, asset: "native", amount: "5" }, ctx), signer)).signedXdr);
+    await rpc.send((await signTx(buildClassicPayment({ key, payer: payer.publicKey(), to, asset: "native", amount: "5" }, ctx), signer)).signedXdr);
     rpc.advance();
     expect(() => rpc.paidCount(key)).toThrow(/no intent key/);
   });

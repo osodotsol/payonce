@@ -21,6 +21,37 @@ async function crash(w: World, point: string, nth = 1): Promise<void> {
   await expect(w.start(new Proc().killAt(point, nth)).pay(payment())).rejects.toThrow(Killed);
 }
 
+/** Two payments that differ in nothing but their key. */
+const invoices = [payment({ key: "invoice-1" }), payment({ key: "invoice-2" })] as const;
+
+describe.each(STORES)("F-66: two payments with the same recipient, asset and amount are two transactions (%s)", (kind) => {
+  const paidOnceEach = (w: World, a: { evidence: { txHash: string | null } | null }, b: typeof a) => {
+    expect([a, b]).toMatchObject([CONFIRMED, CONFIRMED]);
+    expect(b.evidence?.txHash).not.toBe(a.evidence?.txHash);
+    expect([w.paid("invoice-1"), w.paid("invoice-2")]).toEqual([1, 1]);
+    expect(w.rpc.history().filter((t) => t.status === "SUCCESS")).toHaveLength(2);
+  };
+
+  it.each(MODES)("two apps with stores of their own pay from one account at the same moment (%s)", async (mode) => {
+    const w = new World(mode, kind);
+    const [first, second] = [w.start(), w.start(new Proc(), { store: w.newStore() })];
+    const [a, b] = await Promise.all([first.pay(invoices[0]), second.pay(invoices[1])]);
+    paidOnceEach(w, a, b);
+  });
+
+  it.each(MODES)("one app, and a server that still shows the ledger before the first payment (%s)", async (mode) => {
+    const w = new World(mode, kind);
+    const old = { sequence: await w.rpc.accountSequence(w.payer), ledger: await w.rpc.latestLedger() };
+    const app = w.start();
+    const a = await app.pay(invoices[0]);
+    // The next two reads are answered by a node that is behind, as a load balancer may do.
+    const { accountSequence, latestLedger } = w.rpc;
+    w.rpc.accountSequence = async () => { w.rpc.accountSequence = accountSequence; return old.sequence; };
+    w.rpc.latestLedger = async () => { w.rpc.latestLedger = latestLedger; return old.ledger; };
+    paidOnceEach(w, a, await app.pay(invoices[1]));
+  });
+});
+
 describe.each(STORES)("failure states on %s", (kind) => {
   const world = (mode: "classic" | "receipt" = "classic", opts = {}) => new World(mode, kind, opts);
 
@@ -561,6 +592,15 @@ describe.each(STORES)("payBatch and resume on %s", (kind) => {
 
   it("rejects a bad concurrency", async () => {
     await expect(new World("classic", kind).start().payBatch(payments, { concurrency: 0 })).rejects.toThrow(/concurrency/);
+  });
+
+  it.each([0, -1, 1.5, NaN, Infinity, "4" as unknown as number])("F-67: concurrency %s is refused before anything is saved, so resume() has nothing to pay", async (concurrency) => {
+    const w = new World("classic", kind);
+    const app = w.start();
+    await expect(app.payBatch([payment()], { concurrency })).rejects.toThrow(/concurrency/);
+    expect(app.status("p1")).toBeNull();
+    expect(await app.resume()).toEqual([]);
+    expect(w.sent()).toBe(0);
   });
 
   it("an RPC outage throws and leaves the payment open; resume finishes it", async () => {

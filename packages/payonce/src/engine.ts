@@ -227,6 +227,9 @@ class Engine implements PayOnce {
   }
 
   async payBatch(payments: Payment[], opts: BatchOptions = {}): Promise<BatchItem[]> {
+    // Before anything is saved: a payment that is saved will be paid, now or by resume() (F-67).
+    const concurrency = opts.concurrency ?? 4;
+    if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error("concurrency must be a positive integer");
     const items: BatchItem[] = payments.map((p) => ({ key: p.key }));
     const done = (item: BatchItem) => report(opts.onItem, item, items.indexOf(item));
     const mine: [BatchItem, Uint8Array][] = [];
@@ -241,7 +244,7 @@ class Engine implements PayOnce {
         done(item);
       }
     }
-    await this.each(mine, opts.concurrency ?? 4, (key) => this.drive(key, this.newOwner()), done);
+    await this.each(mine, concurrency, (key) => this.drive(key, this.newOwner()), done);
     await this.each(stored, 1, (key) => this.waitForStored(key), done);
     return items;
   }
@@ -355,7 +358,6 @@ class Engine implements PayOnce {
     job: (key: Uint8Array, index: number) => Promise<PayResult>,
     done: (item: BatchItem) => void = () => {},
   ): Promise<void> {
-    if (!Number.isInteger(limit) || limit < 1) throw new Error("concurrency must be a positive integer");
     let nextIndex = 0;
     const worker = async () => {
       while (nextIndex < work.length) {

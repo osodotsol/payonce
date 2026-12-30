@@ -5,6 +5,7 @@ import {
   Asset,
   BASE_FEE,
   Contract,
+  Memo,
   Operation,
   StrKey,
   TimeoutInfinite,
@@ -51,10 +52,13 @@ export interface BuildContext {
   fee?: string;
 }
 
-export interface ReceiptPaymentParams extends PaymentParams {
-  receiptContract: string;
-  /** The 32-byte intent key. */
+export interface KeyedPaymentParams extends PaymentParams {
+  /** The 32-byte intent key: a hash of the network, the namespace and the business key. */
   key: Uint8Array;
+}
+
+export interface ReceiptPaymentParams extends KeyedPaymentParams {
+  receiptContract: string;
 }
 
 export interface BuiltTx {
@@ -157,11 +161,12 @@ function toDecimal(units: bigint): string {
 
 // ---------- Building ----------
 
-function buildTx(payer: string, operation: xdr.Operation, ctx: BuildContext, maxLedger: number): Transaction {
+function buildTx(payer: string, operation: xdr.Operation, ctx: BuildContext, maxLedger: number, memo: Memo = Memo.none()): Transaction {
   return (
     new TransactionBuilder(new Account(payer, ctx.sequence), {
       fee: ctx.fee ?? BASE_FEE,
       networkPassphrase: ctx.networkPassphrase,
+      memo,
     })
       .addOperation(operation)
       .setLedgerbounds(0, maxLedger)
@@ -177,12 +182,20 @@ function assertExpiry(tx: Transaction, maxLedger: number): void {
   if (tx.timeBounds && tx.timeBounds.maxTime !== "0") throw new Error("built transaction has a time bound");
 }
 
-/** A native or issued-asset payment (classic mode). */
-export function buildClassicPayment(params: PaymentParams, ctx: BuildContext): BuiltTx {
+function checkKey(key: Uint8Array): void {
+  if (!(key instanceof Uint8Array) || key.length !== 32) throw new InvalidPayment("key must be 32 bytes");
+}
+
+/**
+ * A native or issued-asset payment (classic mode). Its memo is the intent key. Without it, two payments of the same amount
+ * to the same recipient could be one and the same transaction, which pays once and confirms both (F-66).
+ */
+export function buildClassicPayment(params: KeyedPaymentParams, ctx: BuildContext): BuiltTx {
   const { asset, amount } = validatePayment(params, "classic");
+  checkKey(params.key);
   const maxLedger = maxLedgerFor(ctx);
 
-  const tx = buildTx(params.payer, Operation.payment({ destination: params.to, asset, amount: toDecimal(amount) }), ctx, maxLedger);
+  const tx = buildTx(params.payer, Operation.payment({ destination: params.to, asset, amount: toDecimal(amount) }), ctx, maxLedger, Memo.hash(Buffer.from(params.key)));
   assertExpiry(tx, maxLedger);
   return { tx, builtAtLedger: ctx.latestLedger, maxLedger };
 }
@@ -198,7 +211,7 @@ export async function buildReceiptPayment(
 ): Promise<BuiltTx> {
   const { amount } = validatePayment(params, "receipt");
   if (!StrKey.isValidContract(params.receiptContract)) throw new InvalidPayment("receiptContract must be a contract address (C...)");
-  if (!(params.key instanceof Uint8Array) || params.key.length !== 32) throw new InvalidPayment("key must be 32 bytes");
+  checkKey(params.key);
   const token = tokenContract(params.asset, ctx.networkPassphrase);
   const maxLedger = maxLedgerFor(ctx);
 

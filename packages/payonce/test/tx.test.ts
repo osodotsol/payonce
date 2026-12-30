@@ -1,6 +1,7 @@
 import { Asset, Keypair, Networks, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { intentKey } from "../src/key.js";
+import { txHashHex } from "../src/stellar.js";
 import {
   InvalidPayment,
   SimulationFailed,
@@ -9,7 +10,7 @@ import {
   signTx,
   toUnits,
   type BuildContext,
-  type PaymentParams,
+  type KeyedPaymentParams,
   type ReceiptPaymentParams,
   type Signer,
 } from "../src/tx.js";
@@ -19,8 +20,8 @@ const payer = Keypair.random();
 const to = Keypair.random().publicKey();
 const issuer = Keypair.random().publicKey();
 const ctx: BuildContext = { networkPassphrase: Networks.TESTNET, sequence: "100", latestLedger: 1000 };
-const classic: PaymentParams = { payer: payer.publicKey(), to, asset: "native", amount: "10000000" };
-const receipt: ReceiptPaymentParams = { ...classic, receiptContract: FAKE_CONTRACT, key: intentKey("test", "k") };
+const classic: KeyedPaymentParams = { payer: payer.publicKey(), to, asset: "native", amount: "10000000", key: intentKey("test", "k") };
+const receipt: ReceiptPaymentParams = { ...classic, receiptContract: FAKE_CONTRACT };
 const signer: Signer = { publicKey: payer.publicKey(), sign: (tx) => (tx.sign(payer), tx) };
 
 /** Re-read the transaction from its bytes, so tests check what would actually be sent. */
@@ -58,6 +59,30 @@ describe("buildClassicPayment", () => {
     ["9223372036854775807", "922337203685.4775807"],
   ])("converts %s units to %s exactly", (amount, decimal) => {
     expect(reparse(buildClassicPayment({ ...classic, amount }, ctx).tx).operations[0]).toMatchObject({ amount: decimal });
+  });
+});
+
+describe("a classic transaction belongs to one payment (F-66)", () => {
+  it("carries the intent key as its memo, on the wire too", () => {
+    const { memo } = reparse(buildClassicPayment(classic, ctx).tx);
+    expect(memo.type).toBe("hash");
+    expect(Buffer.from(memo.value as Uint8Array)).toEqual(Buffer.from(classic.key));
+  });
+
+  it("two keys with the same details never give the same transaction, and one key always does", () => {
+    const hashOf = (key: Uint8Array) => txHashHex(buildClassicPayment({ ...classic, key }, ctx).tx);
+    const [one, two] = [intentKey("ns", "invoice-1"), intentKey("ns", "invoice-2")];
+    expect(hashOf(one)).not.toBe(hashOf(two));
+    expect(hashOf(one)).toBe(hashOf(intentKey("ns", "invoice-1")));
+    expect(hashOf(one)).not.toBe(hashOf(intentKey("other", "invoice-1")));
+  });
+
+  it.each([["of 31 bytes", new Uint8Array(31)], ["as hex", "ab".repeat(16) as unknown as Uint8Array], ["left out", undefined as unknown as Uint8Array]])("refuses a key %s", (_name, key) => {
+    expect(() => buildClassicPayment({ ...classic, key }, ctx)).toThrow(InvalidPayment);
+  });
+
+  it("receipt mode has no memo: the key is an argument of the call", async () => {
+    expect(reparse((await buildReceiptPayment(receipt, ctx, new FakeRpc())).tx).memo.type).toBe("none");
   });
 });
 
