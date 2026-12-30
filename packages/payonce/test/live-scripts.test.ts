@@ -13,7 +13,7 @@ const path = (name: string) => fileURLToPath(new URL(`${name}.mjs`, DIR));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- plain JavaScript modules
 const load = (name: string): Promise<any> => import(/* @vite-ignore */ new URL(`${name}.mjs`, DIR).href);
 
-const NAMES = ["smoke-classic", "smoke-receipt", "smoke-failed", "crash-recovery", "race-receipt", "expiry", "proxy-faults", "console-kill"] as const;
+const NAMES = ["smoke-classic", "smoke-receipt", "smoke-failed", "crash-recovery", "race-receipt", "expiry", "proxy-faults", "console-kill", "token-kill"] as const;
 const payer = Keypair.random();
 const PAYEE = Keypair.random().publicKey();
 

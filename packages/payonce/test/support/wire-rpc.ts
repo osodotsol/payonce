@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { Networks, SorobanDataBuilder, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr, type Transaction } from "@stellar/stellar-sdk";
+import { Asset, Networks, SorobanDataBuilder, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr, type Transaction } from "@stellar/stellar-sdk";
 import { txHashHex } from "../../src/stellar.js";
 import { FakeRpc } from "./fake-rpc.js";
 
@@ -46,6 +46,9 @@ function accountXdr(account: string, sequence: string): string {
 export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
   const sent = new Map<string, Transaction>();
   let friendbotRequests = 0;
+  /** Issued assets by their token contract, known from the trustlines. */
+  const issued = new Map<string, Asset>();
+  const assetFields = (a?: Asset) => (!a || a.isNative() ? { asset_type: "native" } : { asset_type: "credit_alphanum4", asset_code: a.getCode(), asset_issuer: a.getIssuer() });
   const range = () => ({ latestLedger: fake.ledger, latestLedgerCloseTime: "0", oldestLedgerCloseTime: "0" });
 
   const methods: Record<string, (params: { keys: string[]; transaction: string; hash: string }) => Promise<unknown>> = {
@@ -58,8 +61,9 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
     },
     simulateTransaction: async ({ transaction }) => {
       const tx = TransactionBuilder.fromXdr(transaction, Networks.TESTNET) as Transaction;
-      const { args } = (tx.operations[0] as unknown as { func: { value: { args: xdr.ScVal[] } } }).func.value;
+      const { args } = (tx.operations[0] as unknown as { func: { value: { args?: xdr.ScVal[] } } }).func.value;
       const base = { id: "1", latestLedger: fake.ledger, minResourceFee: "5000", transactionData: new SorobanDataBuilder().setResourceFee(5000).build().toXdr("base64") };
+      if (!args) return { ...base, results: [{ auth: [], xdr: xdr.ScVal.scvVoid().toXdr("base64") }] }; // not a call: a contract is created
       if (args.length !== 2) {
         const sim = await fake.simulate(tx);
         return "error" in sim ? { id: "1", latestLedger: fake.ledger, error: sim.error } : { ...base, results: [{ auth: [], xdr: xdr.ScVal.scvVoid().toXdr("base64") }] };
@@ -77,6 +81,7 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
       const tx = TransactionBuilder.fromXdr(transaction, Networks.TESTNET) as Transaction;
       const hash = txHashHex(tx);
       sent.set(hash, tx);
+      for (const op of tx.operations as unknown as { type: string; line: Asset }[]) if (op.type === "changeTrust") issued.set(op.line.contractId(Networks.TESTNET), op.line);
       const reply = await fake.send(transaction);
       return { status: reply.status, hash, ...range(), ...(reply.resultCode && { errorResultXdr: REFUSED[reply.resultCode] }) };
     },
@@ -95,20 +100,40 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
       if (tx.source !== account) return [];
       const ok = t.status === "SUCCESS";
       return tx.operations.map((o, n) => {
-        const op = o as unknown as { type: string; destination: string; amount: string; startingBalance: string; func: { value: { args: xdr.ScVal[]; contractAddress: xdr.ScAddress; functionName: string | Uint8Array } } };
+        const op = o as unknown as { type: string; source?: string; asset: Asset; line: Asset; destination: string; amount: string; startingBalance: string; func: { value: { args?: xdr.ScVal[]; contractAddress: xdr.ScAddress; functionName: string | Uint8Array } } };
         const base = {
-          paging_token: String((i + 1) * 1000 + n), transaction_hash: t.hash, transaction_successful: ok, source_account: account, created_at: new Date().toISOString(),
+          paging_token: String((i + 1) * 1000 + n), transaction_hash: t.hash, transaction_successful: ok, source_account: op.source ?? account, created_at: new Date().toISOString(),
           transaction: { ledger: t.ledger, fee_charged: String(FEE) },
         };
         if (op.type === "createAccount") return { ...base, type: "create_account", funder: account, account: op.destination, starting_balance: op.startingBalance };
-        if (op.type === "payment") return { ...base, type: "payment", asset_type: "native", from: account, to: op.destination, amount: op.amount };
+        if (op.type === "changeTrust") return { ...base, type: "change_trust", ...assetFields(op.line), trustor: op.source ?? account };
+        if (op.type === "payment") return { ...base, type: "payment", ...assetFields(op.asset), from: op.source ?? account, to: op.destination, amount: op.amount };
         const { args } = op.func.value;
+        if (!args) return { ...base, type: "invoke_host_function", asset_balance_changes: null, parameters: null };
         const digits = String(scValToNative(args[3] as xdr.ScVal)).padStart(8, "0");
-        const change = { type: "transfer", asset_type: "native", from: account, to: scValToNative(args[2] as xdr.ScVal), amount: `${digits.slice(0, -7)}.${digits.slice(-7)}` };
+        const change = { type: "transfer", ...assetFields(issued.get(scValToNative(args[1] as xdr.ScVal))), from: account, to: scValToNative(args[2] as xdr.ScVal), amount: `${digits.slice(0, -7)}.${digits.slice(-7)}` };
         const call = [xdr.ScVal.scvAddress(op.func.value.contractAddress), xdr.ScVal.scvSymbol(op.func.value.functionName as string)];
         return { ...base, type: "invoke_host_function", asset_balance_changes: ok ? [change] : null, parameters: [...call, ...args].map((a) => ({ value: a.toXdr("base64") })) };
       });
     });
+
+  /** What an account holds of each issued asset, added up from the payments that landed. */
+  function issuedBalances(account: string) {
+    const sources = new Set([...sent.values()].map((tx) => tx.source));
+    type Move = { type: string; from: string; to: string; amount: string; asset_code?: string; asset_issuer?: string };
+    const moves = [...sources].flatMap(horizonOperations).filter((o) => o.transaction_successful)
+      .flatMap((o) => (o.type === "payment" ? [o] : ((o as { asset_balance_changes?: unknown[] }).asset_balance_changes ?? []))) as Move[];
+    return [...issued.values()].map((a) => {
+      let held = 0n;
+      for (const m of moves.filter((x) => x.asset_code === a.getCode() && x.asset_issuer === a.getIssuer())) {
+        const units = BigInt(m.amount.replace(".", ""));
+        if (m.to === account) held += units;
+        if (m.from === account) held -= units;
+      }
+      const digits = held.toString().padStart(8, "0");
+      return { ...assetFields(a), balance: `${digits.slice(0, -7)}.${digits.slice(-7)}` };
+    });
+  }
 
   function get(url: URL): unknown {
     if (url.searchParams.has("addr")) {
@@ -117,7 +142,7 @@ export async function startWireRpc(fake: FakeRpc, ledgerMs: number) {
     }
     const [, , account, list] = url.pathname.split("/");
     if (!account) return { network_passphrase: Networks.TESTNET, history_latest_ledger: fake.ledger, history_latest_ledger_closed_at: new Date().toISOString() };
-    if (list !== "operations") return { id: account, balances: [{ asset_type: "native", balance: "10000.0000000" }] };
+    if (list !== "operations") return { id: account, balances: [...issuedBalances(account), { asset_type: "native", balance: "10000.0000000" }] };
     const [cursor, limit] = ["cursor", "limit"].map((n) => Number(url.searchParams.get(n)));
     const all = horizonOperations(account);
     if (url.searchParams.get("order") === "desc") return { _embedded: { records: all.reverse().filter((o) => !cursor || Number(o.paging_token) < cursor).slice(0, limit) } };

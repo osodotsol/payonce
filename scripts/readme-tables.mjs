@@ -24,6 +24,15 @@ function live(root, script) {
   throw new Error(`evidence/live/ has no ${script} run that passed`);
 }
 
+/** The same, or null if none has passed yet. */
+function liveIfAny(root, script) {
+  try {
+    return live(root, script);
+  } catch {
+    return null;
+  }
+}
+
 function chaos(root, folder) {
   return readdirSync(join(root, folder)).filter((f) => /^chaos-.*\.json$/.test(f) && !f.endsWith(".manifest.json")).sort()
     .map((f) => ({ file: `${folder}/${f.replace(/\.json$/, ".md")}`, data: JSON.parse(readFileSync(join(root, folder, f), "utf8")) }))
@@ -62,6 +71,11 @@ export function receiptsTable(root) {
   const kill = live(root, "console-kill");
   const after = kill.seen["Horizon after paying the same list again"];
   row("Payout app killed between two payments and started again, then the same list paid again", `${after.paidOnce} of ${after.expected} paid once`, kill.date, link("record", kill.file));
+  const token = liveIfAny(root, "token-kill");
+  if (token) {
+    const t = token.seen["Horizon after paying the same list again"];
+    row("The same kill, paid in TUSD, a USDC-style test token we issued", `${t.paidOnce} of ${t.expected} paid once, ${token.seen["receipts in the contract"].length} receipts`, token.date, link("record", token.file));
+  }
   const proxy = live(root, "proxy-faults");
   row("Lost replies, 503 errors and false replies", once(proxy.seen["payments counted on Horizon"]), proxy.date, link("record", proxy.file));
   const expiry = live(root, "expiry");
@@ -225,10 +239,18 @@ export function findings(root) {
   ].map((text, i) => `${i + 1}. ${text}`).join("\n");
 }
 
-/** The measured limit, for the README's list of limits. */
+/** Which assets were really paid. */
+function assetLimit(root) {
+  const token = liveIfAny(root, "token-kill");
+  if (!token && readdirSync(join(root, "live")).some((f) => f.startsWith("token-kill-2"))) return "- **No run with an issued asset has passed yet.** The runs that failed are in [evidence/live/](evidence/README.md).";
+  if (!token) return "- **Every recorded payment was in XLM.** Issued assets such as USDC are tested offline.";
+  return `- **Real USDC has not been paid.** One recorded run used TUSD, a USDC-style test token we issued (${link("record", token.file)}). Every other recorded payment was in XLM.`;
+}
+
+/** The measured limits, for the README's list of limits. */
 export function limitLine(root) {
   const { file, data } = chaos(root, "reports").at(-1);
-  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).`;
+  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).\n${assetLimit(root)}`;
 }
 
 /** What `npm run verify` printed in the newest recorded run that passed. */

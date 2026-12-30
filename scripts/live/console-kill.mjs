@@ -69,26 +69,32 @@ function startConsole(ctx, { port, data, name }) {
 
 const states = (batch) => batch.rows.reduce((n, r) => ({ ...n, [r.state]: (n[r.state] ?? 0) + 1 }), {});
 
+/**
+ * With `ctx.token`, the list is paid in an issued asset: { name, asset, unit, startingBalance, amountOf, prepare }. `prepare` makes the token once the
+ * recipients exist, and gives the ledger in which that was done. Gives what the caller needs for checks of its own.
+ */
 export async function scenario(ctx) {
-  const { report, horizonUrl } = ctx;
+  const { report, horizonUrl, token = null } = ctx;
+  const asset = token?.asset ?? "native";
   const mode = ctx.receiptContract ? "receipt" : "classic";
   const client = new ctx.lib.RpcClient({ rpcUrl: ctx.rpcUrl, networkPassphrase: ctx.passphrase, server: ctx.server });
   const count = ctx.recipients ?? 20;
   report.observe("mode", mode);
 
-  // 1. Recipients that nobody else knows, each with an amount of its own: 0.1000001, 0.1000002, ...
-  const recipients = Array.from({ length: count }, (_, i) => ({
-    id: `console-kill:${ctx.runId}:${i + 1}`, address: Keypair.random().publicKey(), amount: `0.1${String(i + 1).padStart(6, "0")}`,
+  // 1. Recipients that nobody else knows, each with an amount of its own: 0.1000001, 0.1000002, ... Their keys never leave this process.
+  const recipients = Array.from({ length: count }, () => Keypair.random()).map((keypair, i) => ({
+    id: `${token?.name ?? "console-kill"}:${ctx.runId}:${i + 1}`, address: keypair.publicKey(), keypair, amount: token?.amountOf(i) ?? `0.1${String(i + 1).padStart(6, "0")}`,
   }));
   ctx.say(`  ..   creating ${count} recipient accounts`);
-  const created = await createAccounts({ client, funder: ctx.keypair, pollMs: ctx.watchMs ?? 1000 }, recipients.map((r) => ({ address: r.address, amount: "1" })));
-  const setup = await client.getTx(created.at(-1));
+  const created = await createAccounts({ client, funder: ctx.keypair, pollMs: ctx.watchMs ?? 1000 }, recipients.map((r) => ({ address: r.address, amount: token?.startingBalance ?? "1" })));
+  let setup = await client.getTx(created.at(-1));
   for (const hash of created) report.transaction(hash, (await client.getTx(hash)).ledger, "SUCCESS");
+  if (token) setup = { ledger: await token.prepare(client, recipients) };
 
   const manifest = {
     runId: ctx.runId, network: "testnet", payers: [ctx.payer], complete: false,
     ...(mode === "receipt" && { keyNamespace: `${ctx.passphrase}|${NAMESPACE}`, receiptContract: ctx.receiptContract }),
-    expected: recipients.map((r) => ({ businessKey: r.id, recipient: r.address, amount: r.amount, asset: "native", mode })),
+    expected: recipients.map((r) => ({ businessKey: r.id, recipient: r.address, amount: r.amount, asset, mode })),
   };
   /** Count on Horizon, once it shows everything that can have landed by now. */
   const countPayments = async (when) => {
@@ -110,7 +116,7 @@ export async function scenario(ctx) {
   const data = join(ctx.workDir, "console-data");
   mkdirSync(data, { recursive: true });
   const port = await freePort();
-  const csv = ["id,name,address,amount", ...recipients.map((r, i) => `${r.id},Recipient ${i + 1},${r.address},${r.amount}`)].join("\n");
+  const csv = ["id,name,address,amount,asset", ...recipients.map((r, i) => `${r.id},Recipient ${i + 1},${r.address},${r.amount},${asset}`)].join("\n");
   const consoles = [];
   const launch = (name) => {
     const started = startConsole(ctx, { port, data, name });
@@ -145,7 +151,7 @@ export async function scenario(ctx) {
 
     const once = (r) => r.summary.paidOnce === count && r.summary.paidMoreThanOnce === 0 && r.summary.missing === 0 && r.summary.unexpected === 0;
     const after = await countPayments("after the restart");
-    report.check(`R3: Horizon shows each of the ${count} recipients paid exactly once`, once(after), after.summary);
+    report.check(`R3: Horizon shows each of the ${count} recipients paid exactly once${token ? ` in ${token.unit}` : ""}`, once(after), after.summary);
 
     // 6. The same list once more.
     await second.load(csv);
@@ -157,20 +163,21 @@ export async function scenario(ctx) {
 
     const rows = last.rows.map((row, i) => {
       const shown = end.rows.find((r) => r.id === row.businessKey);
-      return { recipient: row.recipient, amount: recipients[i].amount, timesPaid: row.timesPaid, hashes: row.payments.map((p) => p.hash), consoleSays: { state: shown?.state, txHash: shown?.evidence?.txHash } };
+      return { ...(token && { id: row.businessKey, asset, key: row.onChainKey }), recipient: row.recipient, amount: recipients[i].amount, timesPaid: row.timesPaid, hashes: row.payments.map((p) => p.hash), consoleSays: { state: shown?.state, txHash: shown?.evidence?.txHash } };
     });
     report.observe("per recipient", rows);
     report.check("R6: the console reports the transactions that Horizon shows", rows.every((r) => r.hashes.length === 1 && r.hashes[0] === r.consoleSays.txHash), rows.filter((r) => r.hashes[0] !== r.consoleSays.txHash));
     for (const p of last.rows.flatMap((r) => r.payments)) report.transaction(p.hash, p.ledger, "SUCCESS");
     for (const f of last.failed) report.transaction(f.hash, f.ledger, "FAILED");
+    return { client, rows, payments: last.rows };
   } finally {
     await Promise.all(consoles.map((c) => c.kill()));
     report.observe("what the console printed", consoles.map((c) => ({ pid: c.pid, lines: c.output })));
   }
 }
 
-/** The same scenario on a pretend ledger. Never evidence, so it writes no report. */
-async function dryRun() {
+/** A scenario on a pretend ledger. Never evidence, so it writes no report. */
+export async function dryRun({ name = "console-kill", run = scenario, receiptContract } = {}) {
   const { mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { Networks, rpc } = await import("@stellar/stellar-sdk");
@@ -179,15 +186,15 @@ async function dryRun() {
   const workDir = mkdtempSync(join(tmpdir(), "payonce-console-kill-"));
   try {
     const keypair = await friendbotAccount(world.url);
-    const report = newReport("console-kill", console.log);
-    await scenario({
-      lib: await import("payonce"), report, say: console.log, keypair, payer: keypair.publicKey(), passphrase: Networks.TESTNET,
+    const report = newReport(name, console.log);
+    await run({
+      receiptContract, lib: await import("payonce"), report, say: console.log, keypair, payer: keypair.publicKey(), passphrase: Networks.TESTNET,
       rpcUrl: world.url, horizonUrl: world.url, server: new rpc.Server(world.url, { allowHttp: true }), workDir,
       runId: "dry-run", sleep: (ms) => new Promise((r) => setTimeout(r, ms)), watchMs: 50, patienceMs: 120_000,
       workerEnv: { ...process.env, PAYER_SECRET: keypair.secret() }, consoleEnv: { CONSOLE_DRY_RUN: "1", POLL_MS: "100", LOCK_TTL_MS: "2000" },
     });
     const ok = passes(report.data, null);
-    console.log(`${ok ? "PASS" : "FAIL"} console-kill, DRY RUN: this proves nothing about testnet, and no report was written`);
+    console.log(`${ok ? "PASS" : "FAIL"} ${name}, DRY RUN: this proves nothing about testnet, and no report was written`);
     process.exitCode = ok ? 0 : 1;
   } finally {
     await world.stop();
