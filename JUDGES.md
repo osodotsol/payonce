@@ -79,7 +79,7 @@ npm run demo
 It takes 7 to 10 minutes, plus the build.
 
 <!-- demo:start -->
-**The demo on the final code, 29 Dec 2026: PASS.** PayOnce: 0 of 60 paid more than once, 0 missing. The naive sender paid more than once: 3 of 20 in S1, 17 of 20 in S5b. [Report](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md).
+**The newest demo, 29 Dec 2026: PASS.** PayOnce: 0 of 60 paid more than once, 0 missing. The naive sender paid more than once: 3 of 20 in S1, 17 of 20 in S5b. [Report](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md).
 <!-- demo:end -->
 
 It makes throwaway testnet accounts and pays people twice over: first with our **deliberately naive** sender, built to
@@ -138,9 +138,8 @@ Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/rece
 ## Limits
 
 - Classic mode with two separate stores can pay twice. The full run measures it as S5c, which is reported and does not count towards PASS. Receipt mode or one shared store prevents it.
-- In classic mode, two payments with different names but the same recipient, asset and amount, built in the same ledger, can become one transaction: one is paid,
-  both end as `CONFIRMED`. Our security review of 29 Dec found it ([tests](packages/payonce/test/known-limits.test.ts), F-66 in
-  [DECISIONS](docs/DECISIONS.md#security-review-29-dec)). Receipt mode is not affected.
+- PayOnce cannot add a memo of yours, so do not pay an exchange address that needs one. In classic mode the memo holds a hash of the payment's name
+  (F-66 and F-72 in [DECISIONS](docs/DECISIONS.md#security-review-29-dec)).
 - Everything ran on testnet. There is no mainnet result, no npm package and no independent audit yet.
 - Receipt mode is slower. Compare the column "Seconds" in the full run.
 - The naive sender's counts depend on timing. They change from run to run and can be zero.

@@ -1,7 +1,9 @@
 // The lists behind the README's generated tables: every test has a type, every named attack is a real test, and the
 // tables hold what the evidence files say.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -73,6 +75,23 @@ describe("README tables", () => {
     expect(limitLine(root)).toContain("5 of 100 paid more than once");
     expect(findings(root) + killProof(root)).not.toMatch(/undefined|NaN|Infinity/);
     expect(verifyOutput(root)).toMatch(/^ok {4}ledger, [^]*^VERIFY OK$/m);
+  });
+  it("a demo is called final only if it ran after the library's last change", async () => {
+    const { demoLine } = await load("scripts/readme-tables.mjs");
+    const demo = readdirSync(new URL("evidence/demo", ROOT)).filter((f) => /^chaos-.*Z\.json$/.test(f)).sort().at(-1) as string;
+    const data = JSON.parse(text(`evidence/demo/${demo}`));
+    const root = mkdtempSync(join(tmpdir(), "payonce-tables-test-"));
+    try {
+      mkdirSync(join(root, "demo"));
+      const lineFor = (startedAt: string) => {
+        writeFileSync(join(root, "demo", demo), JSON.stringify({ ...data, startedAt }));
+        return demoLine(root) as string;
+      };
+      expect(lineFor("2026-12-29T07:51:59.950Z")).toMatch(/^\*\*The newest demo, 29 Dec 2026/);
+      expect(lineFor("2026-12-30T09:00:00.000Z")).toMatch(/^\*\*The demo on the final code, 30 Dec 2026/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
   it("the README counts the outside reports as the list does", () => {
     const rows = text("docs/market-evidence.md").split("\n").filter((l) => /\[(issue|PR) #\d+\]/.test(l) && l.startsWith("|"));

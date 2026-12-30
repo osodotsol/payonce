@@ -16,7 +16,7 @@ Every row is read from the file it links to by `npm run stats`. The naive sender
 | **Known limit (S5c):** the same in classic mode, which does not protect this | 5 of 100 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Quick run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 9 of 40 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
 | Demo run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 4 of 40 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/demo/chaos-2026-12-24T18-25-08-448Z.md) |
-| Demo run on the final code: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 20 of 40 paid more than once, 0 missing | testnet, recorded 29 Dec | [report](../evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
+| Demo run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 20 of 40 paid more than once, 0 missing | testnet, recorded 29 Dec | [report](../evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
 | One signed payment sent 6 times | Paid once, although 2 of 6 replies were `TRY_AGAIN_LATER` | testnet, recorded 23 Dec | [spike](../evidence/spike-2026-12-23.md) |
 | Process killed at a named point inside a payment, 10 times | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
 | Payout app killed between two payments and started again, then the same list paid again | 20 of 20 paid once | testnet, recorded 25 Dec | [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
@@ -56,7 +56,7 @@ The pass rules were [written before the runs](../evidence/PROTOCOL-chaos.txt). T
 | An agent's repeated tool call pays once | SUPPORTED | Tested with an MCP client, one run: [record](../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | Works with Claude Desktop | UNMEASURED | Not tried there. Tested with an MCP client: [record](../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | The account check finds repeats | SUPPORTED | On our naive sender's accounts: [record](../evidence/live/check-account-2026-12-26T14-48-08-886Z.json). It cannot tell what was intended |
-| `CONFIRMED` means that this very payment was made | PARTIAL | Yes in receipt mode. In classic mode, two equal payments built in the same ledger can become one transaction, and both end as `CONFIRMED`. Severity: critical, not fixed yet: [F-66](DECISIONS.md#security-review-29-dec), [tests](../packages/payonce/test/known-limits.test.ts) |
+| `CONFIRMED` means that this very payment was made | SUPPORTED | Every transaction carries the key of its payment: as an argument in receipt mode, as a memo in classic mode since 30 Dec ([F-66](DECISIONS.md#security-review-29-dec)). Tested offline: [tx](../packages/payonce/test/tx.test.ts), [engine](../packages/payonce/test/engine.test.ts) |
 | A receipt stops a retry after its storage time | UNMEASURED | The storage time on testnet is [about 7 days](../evidence/receipt-lifetime.md). We have not tested what happens later |
 | The deployed contract can be built again from this source | SUPPORTED | Same hash with the pinned compiler: [record](../evidence/reproducible-build.md). CI compares it on every push |
 | USDC and other issued assets work on a real network | UNMEASURED | Every recorded payment was in XLM. Issued assets are tested offline: [tx tests](../packages/payonce/test/tx.test.ts) |
@@ -65,20 +65,20 @@ The pass rules were [written before the runs](../evidence/PROTOCOL-chaos.txt). T
 | Runs on mainnet | NOT_CLAIMED | Nothing here has paid on mainnet. The library refuses it unless you allow it and set a cap, tested offline only |
 | Independent security audit, npm package | NOT_CLAIMED | Neither exists yet |
 
-## Open findings of our security review
+## Findings of our security review
 
-A fresh review of the contract and the payment code by an AI agent on 29 Dec, not an independent audit. The library and the contract are frozen, so what is in them is
-documented here and not changed. Details, and the findings of level "info": [DECISIONS](DECISIONS.md#security-review-29-dec).
+A fresh review of the contract and the payment code by an AI agent on 29 Dec, not an independent audit. The two serious findings were fixed on 30 Dec, each with
+a test that fails without the fix. The low ones are documented here. Details, and the findings of level "info": [DECISIONS](DECISIONS.md#security-review-29-dec).
 
 | Finding | Severity | Status |
 | --- | --- | --- |
-| F-66: in classic mode, two equal payments can become one transaction; both end as `CONFIRMED` | Critical | Open, [reproduced](../packages/payonce/test/known-limits.test.ts). Use receipt mode |
-| F-67: `payBatch` with a wrong `concurrency` throws after it has saved the payments, so a later `resume()` pays them | Medium | Open, [reproduced](../packages/payonce/test/known-limits.test.ts). Pass a whole number above 0 |
+| F-66: in classic mode, two equal payments could become one transaction, and both ended as `CONFIRMED` | Critical | **Fixed** 30 Dec: the memo is the payment's key. [Tests](../packages/payonce/test/engine.test.ts) |
+| F-67: `payBatch` with a wrong `concurrency` threw after it had saved the payments, so a later `resume()` paid them | Medium | **Fixed** 30 Dec: checked before anything is saved. [Test](../packages/payonce/test/engine.test.ts) |
 | F-68: names that are not well-formed Unicode can share one key | Low | Open, [reproduced](../packages/payonce/test/known-limits.test.ts) |
 | F-69: receipts live about 7 days on testnet, not about 31 | Low | Open. The documents are corrected |
 | F-70: one failed simulation ends a payment as `NEEDS_ATTENTION` | Low | Open |
 | F-71: the receipt contract is configured in two places that are not compared | Low | Open. Give both the same value, as our apps do |
-| F-72: there is no memo, so an exchange address that needs one cannot be credited | Low | Open. Do not pay such addresses |
+| F-72: the app cannot set a memo, so an exchange address that needs one cannot be credited | Low | Open. Do not pay such addresses. In classic mode the memo is taken by F-66 |
 | F-73: money sent to the receipt contract or to a token's own contract is lost | Low | Fixed in the payout console, open in the library |
 | F-74: a lock taken with a wrong clock can hold up later payments | Low | Open. It delays and never pays twice |
 

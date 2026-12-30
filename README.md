@@ -31,7 +31,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | Payments PayOnce made while we broke things on purpose | **1,000: 0 paid twice, 0 missing** | [full run, 24 Dec](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | The same faults, with our deliberately naive sender | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 1 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
-| The demo on the final code (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 17 of 20 in S5b paid more than once | [demo, 29 Dec 2026](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
+| The newest demo (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 17 of 20 in S5b paid more than once | [demo, 29 Dec 2026](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
 | Tests that pass | 804 | [recorded output](evidence/runs/2026-12-29T08-19-23-382Z-test.txt) |
 | Network | Stellar testnet | [contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) |
 <!-- sofar:end -->
@@ -438,7 +438,7 @@ Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer
 | Two servers with separate stores pay once in receipt mode | SUPPORTED |
 | A second server never pays twice, in every setup | PARTIAL: not in classic mode with separate stores |
 | Every payment also arrives | PARTIAL: none was missing in our runs; when unsure, PayOnce stops and says so |
-| `CONFIRMED` means that this very payment was made | PARTIAL: yes in receipt mode. In classic mode, two equal payments can become one ([limits](#limits-and-safety)) |
+| `CONFIRMED` means that this very payment was made | SUPPORTED: every transaction carries the key of its payment |
 | USDC and other issued assets on a real network | UNMEASURED: tested offline only |
 | How often this happens to real projects | UNMEASURED |
 | Mainnet, independent audit, npm package | NOT_CLAIMED |
@@ -472,9 +472,11 @@ What can send, and what cannot:
 - **Classic mode needs one shared store.** Several workers on one SQLite file are safe. Separate stores need receipt mode.
 <!-- limit:start -->
 - **Classic mode with two separate stores can pay twice.** Measured: 5 of 100 paid more than once ([S5c](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), check: `counts chaos S5c`).
+- **The newest change is tested offline only so far.** Since 30 Dec a classic payment carries its key as a memo ([F-66](docs/DECISIONS.md#security-review-29-dec)). The recorded runs are older.
 - **Every recorded payment was in XLM.** Issued assets such as USDC are tested offline.
 <!-- limit:end -->
-- **In classic mode, two equal payments can become one.** Two different names for the same recipient, asset and amount, built from the same account in the same ledger, can give one and the same transaction. It pays once, and both names end as `CONFIRMED` ([tests](packages/payonce/test/known-limits.test.ts), F-66 in [DECISIONS](docs/DECISIONS.md#security-review-29-dec)). Receipt mode is not affected. The proposed fix is written down there.
+- **PayOnce cannot add a memo of yours.** Do not pay an exchange address that needs one: in classic mode the memo holds the payment's key.
+- **The key of a classic payment is public, as a hash.** Somebody who guesses a payment's name and your namespace can check the guess on the ledger. The name itself is not shown.
 - **The account check finds possible duplicates.** It cannot know what was intended: a monthly salary looks the same.
 - **The MCP server is tested with an MCP client.** Chat apps such as Claude Desktop are untested.
 - **The naive sender's counts depend on timing,** so they change from run to run.

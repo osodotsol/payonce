@@ -53,7 +53,7 @@ export function receiptsTable(root) {
   const counts = (list) => `${n(sum(list, "paidMoreThanOnce"))} of ${n(sum(list, "expected"))} paid more than once, ${n(sum(list, "missing"))} missing`;
 
   const full = chaos(root, "reports").at(-1);
-  const others = [...chaos(root, "reports").slice(0, -1).map((r) => ["Quick run", r]), ...chaos(root, "demo").map((r, i, all) => [i === all.length - 1 ? "Demo run on the final code" : "Demo run", r])];
+  const others = [...chaos(root, "reports").slice(0, -1).map((r) => ["Quick run", r]), ...chaos(root, "demo").map((r, i, all) => [i === all.length - 1 && isFinal(r.data) ? "Demo run on the final code" : "Demo run", r])];
   const date = day(full.data.startedAt);
   const kept = runs(full.data, payonce);
   row(`**PayOnce, full chaos run:** lost replies, false replies, slow servers, ${sum(kept.map((r) => ({ audit: r })), "crashes")} process kills, two workers`, `**${counts(kept)}**`, date, link("report", full.file));
@@ -149,18 +149,22 @@ export function badges(root) {
   ].join("\n");
 }
 
-/** The newest demo run: the library, the contract and the chaos code have not changed since. */
+/** The library changed last on 30 Dec (F-66, F-67). Runs before this used classic transactions without a memo. */
+const LAST_CHANGE = "2026-12-30T01:00:00Z";
+const isFinal = (data) => data.startedAt >= LAST_CHANGE;
+
+/** The newest demo run, and whether it ran on the library as it is now. */
 function finalDemo(root) {
   const { file, data } = chaos(root, "demo").at(-1);
   const kept = runs(data, payonce);
   const naive = data.scenarios.map((s) => `${twice(runs(data, (id, r) => id === s.id && naiveRuns(id, r)))} in ${s.id}`).join(", ");
-  return { file, date: `${day(data.startedAt)} ${data.startedAt.slice(0, 4)}`, result: data.result, ours: `${n(sum(kept, "paidMoreThanOnce"))} of ${n(sum(kept, "expected"))} paid more than once, ${n(sum(kept, "missing"))} missing`, naive };
+  return { file, final: isFinal(data), date: `${day(data.startedAt)} ${data.startedAt.slice(0, 4)}`, result: data.result, ours: `${n(sum(kept, "paidMoreThanOnce"))} of ${n(sum(kept, "expected"))} paid more than once, ${n(sum(kept, "missing"))} missing`, naive };
 }
 
 /** The same in a sentence, for JUDGES.md. */
 export function demoLine(root) {
   const d = finalDemo(root);
-  return `**The demo on the final code, ${d.date}: ${d.result}.** PayOnce: ${d.ours}. The naive sender paid more than once: ${d.naive}. [Report](evidence/${d.file}).`;
+  return `**${d.final ? "The demo on the final code" : "The newest demo"}, ${d.date}: ${d.result}.** PayOnce: ${d.ours}. The naive sender paid more than once: ${d.naive}. [Report](evidence/${d.file}).`;
 }
 
 /** The headline figures. */
@@ -175,7 +179,7 @@ export function soFarTable(root) {
     ["Payments PayOnce made while we broke things on purpose", `**${n(sum(kept, "expected"))}: ${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing**`, link(`full run, ${day(data.startedAt)}`, file)],
     ["The same faults, with our deliberately naive sender", `${twice(runs(data, naiveRuns))} paid more than once`, link("same run", file)],
     ["Programs killed on purpose, PayOnce side", `${kills(kept)} in the full run, ${crash.seen.cases.length} inside a single payment, ${kill.seen["at the kill"].exit.signal ? 1 : 0} in a payout app. Everybody was paid once`, `${link("full run", file)}, ${link("inside a payment", crash.file)}, ${link("payout app", kill.file)}`],
-    ["The demo on the final code (`npm run demo`)", `${demo.result}. PayOnce: ${demo.ours}. Naive sender: ${demo.naive} paid more than once`, link(`demo, ${demo.date}`, demo.file)],
+    [`${demo.final ? "The demo on the final code" : "The newest demo"} (\`npm run demo\`)`, `${demo.result}. PayOnce: ${demo.ours}. Naive sender: ${demo.naive} paid more than once`, link(`demo, ${demo.date}`, demo.file)],
     ["Tests that pass", total, link("recorded output", tests)],
     ["Network", "Stellar testnet", "[contract](https://stellar.expert/explorer/testnet/contract/" + live(root, "lab-hosted").seen.receiptContract + ")"],
   ];
@@ -250,7 +254,7 @@ function assetLimit(root) {
 /** The measured limits, for the README's list of limits. */
 export function limitLine(root) {
   const { file, data } = chaos(root, "reports").at(-1);
-  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).\n${assetLimit(root)}`;
+  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).\n${finalDemo(root).final ? "" : "- **The newest change is tested offline only so far.** Since 30 Dec a classic payment carries its key as a memo ([F-66](docs/DECISIONS.md#security-review-29-dec)). The recorded runs are older.\n"}${assetLimit(root)}`;
 }
 
 /** What `npm run verify` printed in the newest recorded run that passed. */

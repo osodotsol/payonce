@@ -514,8 +514,8 @@ Decided by Samuel on 26 Dec 2026.
 
 ## Upgrade round 1, 29 Dec (Samuel's brief)
 
-- Additive only: the engine, the state machine, the stores, the key, the transactions and the contract are unchanged since `b0d419b`, so the demo of
-  29 Dec is still on the final library code.
+- Round 1 was additive only and changed nothing in the library or the contract. On 30 Dec Samuel asked for F-66 and F-67 to be fixed, so `tx.ts` and `engine.ts` changed
+  after the demo of 29 Dec. `npm run stats` calls a demo "on the final code" only if it ran after that change.
 - **Token payout:** `scripts/live/token-kill.mjs`, pass rules in `evidence/PROTOCOL-token.txt`. It uses the console kill's scenario with TUSD, a
   USDC-style test token we issue in the run. Horizon does not show what a contract stores, so rule R8 reads the receipts through RPC; every payment is still counted from Horizon.
 - **Mainnet scan:** `scripts/live/mainnet-scan.mjs`, method in `evidence/PROTOCOL-mainnet-scan.txt`. It uses the same judging function as `check-account`, not the command
@@ -526,18 +526,21 @@ Decided by Samuel on 26 Dec 2026.
 
 ## Security review, 29 Dec
 
-By the `security-reviewer` agent, without our own conclusions as input: the contract, `engine`, `store`, `sqlite-store`, `tx` and `client`. It is not an independent audit. The library
-and the contract are frozen in this round, so findings in them are written down and not fixed. F-66 to F-68 are reproduced in
-`packages/payonce/test/known-limits.test.ts`; F-69 was checked on testnet; the others were found by reading. No new way to pay twice was found in receipt mode.
+By the `security-reviewer` agent, without our own conclusions as input: the contract, `engine`, `store`, `sqlite-store`, `tx` and `client`. It is not an independent audit. F-66 and
+F-67 were reproduced first and then fixed on 30 Dec; the low findings are written down and not fixed. F-68 is reproduced in `packages/payonce/test/known-limits.test.ts`; F-69 was checked on testnet; the others were found by reading. No new way to pay twice was found in receipt mode.
 
-- **F-66, critical: in classic mode, two equal payments can become one transaction (library, open).** Nothing of the payment key is in a classic
-  transaction. Two keys with the same recipient, asset and amount, built with the same sequence number and at the same ledger, give the same bytes and the same hash. The
-  ledger pays once, both lookups find that hash, and both payments end as `CONFIRMED`: one was never made. It takes two apps or stores
-  on one payer account, or one store and an RPC server that answers from before the first payment. Receipt mode is safe, because the key is an
-  argument of the call. **Proposed fix:** put the key into the transaction as a hash memo, and make `tx_hash` unique in the store. The memo makes a hash of the namespace and the business
-  key public. Our audits count on the ledger, so a payment lost like this would have shown up as missing there; none was. Until it is fixed: receipt mode.
-- **F-67, medium: `payBatch` checks `concurrency` too late (library, open).** With 0 or `NaN` it saves every payment and then throws, so the app believes that nothing
-  happened, and the next `resume()` pays. Proposed fix: check it first.
+- **F-66, critical: in classic mode, two equal payments could become one transaction (library, fixed 30 Dec).** Nothing of the payment key was in a classic
+  transaction. Two keys with the same recipient, asset and amount, built with the same sequence number and at the same ledger, gave the same bytes and the same hash. The
+  ledger paid once, both lookups found that hash, and both payments ended as `CONFIRMED`: one was never made. It took two apps or stores
+  on one payer account, or one store and an RPC server that answers from before the first payment. Receipt mode was never affected, because the key is an
+  argument of the call. Our audits count on the ledger, so a payment lost like this would have shown up as missing there; none was in the recorded PayOnce runs.
+  **Fix:** the memo of every classic transaction is `MemoHash` of the 32-byte payment key, SHA-256 of network, namespace and business key. Two keys can no longer give the same
+  transaction, and one key still gives the same one. Tests: two apps on one account, and a server that is behind, on both stores (`engine.test.ts`); the memo in the
+  bytes (`tx.test.ts`). They fail without the fix. **What follows:** the hash is public, so somebody who guesses a name and the namespace can check the guess;
+  transactions signed before the update keep their bytes and are still followed by hash; `check-account` now marks a classic payment of PayOnce that landed twice as "same memo". The proposed
+  unique `tx_hash` in the store was left out: with the memo it would guard against nothing, and the store stays as it is.
+- **F-67, medium: `payBatch` checked `concurrency` too late (library, fixed 30 Dec).** With 0 or `NaN` it saved every payment and then threw, so the app believed that nothing
+  had happened, and the next `resume()` paid. **Fix:** checked before anything is saved. The test tries six wrong values and then calls `resume()`.
 - **F-68, low: names that are not well-formed Unicode can share a key (library, open).** A lone surrogate becomes U+FFFD in UTF-8. The agent layer is safe, because it
   writes its IDs as JSON. Proposed fix: refuse such names with `isWellFormed()`.
 - **F-69, low: receipts live about 7 days on testnet, not 31 (contract, open).** `extend_ttl` acts only when less than 17,280 ledgers are left, and a new entry
@@ -547,7 +550,9 @@ and the contract are frozen in this round, so findings in them are written down 
   and its key cannot be used again. Nothing was sent. Proposed fix: only known errors are final.
 - **F-71, low: the receipt contract is configured in the engine and in `RpcClient`, and nobody compares them (library, open).** If they differ, a paid payment is never confirmed,
   or is confirmed from another contract's receipt. The CLI, the console and the MCP server pass one value to both.
-- **F-72, low: no memo (library, open).** A payment to an exchange address that needs a memo arrives without one. Decide it together with F-66, which would use the memo.
+- **F-72, low: the app cannot set a memo (library, open).** A payment to an exchange address that needs a memo arrives without the right one, as before. **With F-66:** a
+  transaction has room for one memo, and in classic mode the payment's key now takes it. So a memo option can only come for receipt mode, where the key is in
+  the call, or as muxed addresses (M...), which name the customer in the address and leave the memo free. Until then: do not pay such addresses.
 - **F-73, low: money sent to the receipt contract or to a token's contract is lost (fixed in the console, open in the library).** Neither can give it back. The
   payout console now refuses such rows, with a test. The agent layer only pays accounts, so it was never affected.
 - **F-74, low: lock times follow the machine's clock, and waits have no limit (library, open).** A lock taken while the clock was hours ahead holds up later payments. It delays and
