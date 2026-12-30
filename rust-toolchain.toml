@@ -1,0 +1,6 @@
+# The compiler that built the deployed receipt contract (evidence/receipt-contract-token.md). Another version gives another
+# wasm hash, and then CI fails. rustup installs this one by itself.
+[toolchain]
+channel = "1.99.1"
+targets = ["wasm32v1-none"]
+profile = "minimal"

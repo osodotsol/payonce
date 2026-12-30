@@ -28,6 +28,8 @@ const LEGACY = {
   "horizon-operations.json": ["How Horizon lists the three M2a payments; used to test the payment counter.", "read from Horizon (see note in the file)"],
   "horizon-operations-m2b.json": ["Every operation of the four M2b runs as Horizon lists them; used to test the ledger audit.", "read from Horizon (see note in the file)"],
   "COSTS.md": ["Cost table: Horizon fee_charged of every transaction in the reports, plus measured deploy, upload and blocked-duplicate costs.", "npm run evidence:sums"],
+  "receipt-lifetime.md": ["How long testnet keeps a receipt, read from the ledger: about 7 days, not the 31 the contract asks for.", "stellar network settings --network testnet (command in the file)"],
+  "reproducible-build.md": ["The deployed contract built again from this source, with two compilers on two systems.", "stellar contract build --locked (commands in the file)"],
   "PROTOCOL-chaos.txt": ["Pass rules for the chaos run, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-demo.txt": ["Pass rules for the demo, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-console.txt": ["Pass rules for the payout console being killed in the middle of a list, fixed before any live run.", "read only (fixed before the run)"],
