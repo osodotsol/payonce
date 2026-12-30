@@ -512,6 +512,50 @@ Decided by Samuel on 26 Dec 2026.
 - **`check-repo` also reads commits** after `ee6330c`: the author must be Samuel, and co-author and AI attribution lines are
   refused (D12). `.githooks/commit-msg` does the same before a commit. `AI_USAGE.md` is left out of the scan of the text, not of the scan for secrets.
 
+## Upgrade round 1, 29 Dec (Samuel's brief)
+
+- Additive only: the engine, the state machine, the stores, the key, the transactions and the contract are unchanged since `b0d419b`, so the demo of
+  29 Dec is still on the final library code.
+- **Token payout:** `scripts/live/token-kill.mjs`, pass rules in `evidence/PROTOCOL-token.txt`. It uses the console kill's scenario with TUSD, a
+  USDC-style test token we issue in the run. Horizon does not show what a contract stores, so rule R8 reads the receipts through RPC; every payment is still counted from Horizon.
+- **Mainnet scan:** `scripts/live/mainnet-scan.mjs`, method in `evidence/PROTOCOL-mainnet-scan.txt`. It uses the same judging function as `check-account`, not the command
+  itself, because the command reads back from now: accounts that were busy after the range would use up its limit on operations that do not count. Totals only.
+- **Reproducible build:** `rust-toolchain.toml` pins Rust 1.99.1. CI used "stable", which was 1.101.0 and gave another wasm (`f31e2aad…`). See
+  `evidence/reproducible-build.md`.
+- **The deadline** is now 1 Jan 2027, 18:00 UTC+1 (Rules, section 2; read by Samuel).
+
+## Security review, 29 Dec
+
+By the `security-reviewer` agent, without our own conclusions as input: the contract, `engine`, `store`, `sqlite-store`, `tx` and `client`. It is not an independent audit. The library
+and the contract are frozen in this round, so findings in them are written down and not fixed. F-66 to F-68 are reproduced in
+`packages/payonce/test/known-limits.test.ts`; F-69 was checked on testnet; the others were found by reading. No new way to pay twice was found in receipt mode.
+
+- **F-66, critical: in classic mode, two equal payments can become one transaction (library, open).** Nothing of the payment key is in a classic
+  transaction. Two keys with the same recipient, asset and amount, built with the same sequence number and at the same ledger, give the same bytes and the same hash. The
+  ledger pays once, both lookups find that hash, and both payments end as `CONFIRMED`: one was never made. It takes two apps or stores
+  on one payer account, or one store and an RPC server that answers from before the first payment. Receipt mode is safe, because the key is an
+  argument of the call. **Proposed fix:** put the key into the transaction as a hash memo, and make `tx_hash` unique in the store. The memo makes a hash of the namespace and the business
+  key public. Our audits count on the ledger, so a payment lost like this would have shown up as missing there; none was. Until it is fixed: receipt mode.
+- **F-67, medium: `payBatch` checks `concurrency` too late (library, open).** With 0 or `NaN` it saves every payment and then throws, so the app believes that nothing
+  happened, and the next `resume()` pays. Proposed fix: check it first.
+- **F-68, low: names that are not well-formed Unicode can share a key (library, open).** A lone surrogate becomes U+FFFD in UTF-8. The agent layer is safe, because it
+  writes its IDs as JSON. Proposed fix: refuse such names with `isWellFormed()`.
+- **F-69, low: receipts live about 7 days on testnet, not 31 (contract, open).** `extend_ttl` acts only when less than 17,280 ledgers are left, and a new entry
+  already gets the network's minimum of 120,960. So the extension never runs. Measured in `evidence/receipt-lifetime.md`. README, `docs/CLAIMS.md` and `SECURITY.md` are corrected;
+  `docs/PLAN.md` and the comment in the contract still say 31. What a second payment does after that time is not measured. Proposed fix: a threshold just below the extension.
+- **F-70, low: one failed simulation is final (engine, open).** A passing fault, for example a node that has not seen a new account yet, ends a payment as `NEEDS_ATTENTION`,
+  and its key cannot be used again. Nothing was sent. Proposed fix: only known errors are final.
+- **F-71, low: the receipt contract is configured in the engine and in `RpcClient`, and nobody compares them (library, open).** If they differ, a paid payment is never confirmed,
+  or is confirmed from another contract's receipt. The CLI, the console and the MCP server pass one value to both.
+- **F-72, low: no memo (library, open).** A payment to an exchange address that needs a memo arrives without one. Decide it together with F-66, which would use the memo.
+- **F-73, low: money sent to the receipt contract or to a token's contract is lost (fixed in the console, open in the library).** Neither can give it back. The
+  payout console now refuses such rows, with a test. The agent layer only pays accounts, so it was never affected.
+- **F-74, low: lock times follow the machine's clock, and waits have no limit (library, open).** A lock taken while the clock was hours ahead holds up later payments. It delays and
+  cannot pay twice.
+- **Info, open:** the ledger range in a lookup is not checked to be a number; the resource fee that the RPC server proposes has no upper limit; a success in receipt mode does not
+  compare the receipt with the payment again; fee-bumped copies are not recognised; a wrong signing key shows up only as `tooManyAttempts`; the cause of an RPC error may hold the server's URL; a busy store outside
+  a transaction is not always reported as `StoreBusy`.
+
 ## M2b deviations from PLAN
 
 - The fault proxy is in `chaos/` as planned, but arrives in M2 (PLAN's build order says M3, its milestone

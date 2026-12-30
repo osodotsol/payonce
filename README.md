@@ -438,6 +438,7 @@ Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer
 | Two servers with separate stores pay once in receipt mode | SUPPORTED |
 | A second server never pays twice, in every setup | PARTIAL: not in classic mode with separate stores |
 | Every payment also arrives | PARTIAL: none was missing in our runs; when unsure, PayOnce stops and says so |
+| `CONFIRMED` means that this very payment was made | PARTIAL: yes in receipt mode. In classic mode, two equal payments can become one ([limits](#limits-and-safety)) |
 | USDC and other issued assets on a real network | UNMEASURED: tested offline only |
 | How often this happens to real projects | UNMEASURED |
 | Mainnet, independent audit, npm package | NOT_CLAIMED |
@@ -471,15 +472,16 @@ What can send, and what cannot:
 - **Classic mode needs one shared store.** Several workers on one SQLite file are safe. Separate stores need receipt mode.
 <!-- limit:start -->
 - **Classic mode with two separate stores can pay twice.** Measured: 5 of 100 paid more than once ([S5c](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), check: `counts chaos S5c`).
-<!-- limit:end -->
 - **Every recorded payment was in XLM.** Issued assets such as USDC are tested offline.
+<!-- limit:end -->
+- **In classic mode, two equal payments can become one.** Two different names for the same recipient, asset and amount, built from the same account in the same ledger, can give one and the same transaction. It pays once, and both names end as `CONFIRMED` ([tests](packages/payonce/test/known-limits.test.ts), F-66 in [DECISIONS](docs/DECISIONS.md#security-review-29-dec)). Receipt mode is not affected. The proposed fix is written down there.
 - **The account check finds possible duplicates.** It cannot know what was intended: a monthly salary looks the same.
 - **The MCP server is tested with an MCP client.** Chat apps such as Claude Desktop are untested.
 - **The naive sender's counts depend on timing,** so they change from run to run.
 - **The number of teams with this problem is unmeasured.** The [public reports](docs/market-evidence.md) do not say that anybody lost money.
 - **Testnet is reset from time to time.** After a reset the old transactions are gone, and `npm run verify` can only check files and counts (`--offline`).
 - **Receipt mode costs more and is slower.** Compare the fees in [COSTS.md](evidence/COSTS.md) and the "Seconds" column of the [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md).
-- **Receipts do not live for ever.** The contract keeps one for [about 31 days](contracts/receipt/src/lib.rs), and PayOnce does not extend it.
+- **Receipts do not live for ever.** On testnet the contract's storage keeps one for [about 7 days](evidence/receipt-lifetime.md), and PayOnce does not extend it.
 - **A blocked duplicate still costs a fee.** It moves no money.
 - **Servers forget old transactions.** An old unfinished payment is settled from its receipt, or ends as `NEEDS_ATTENTION`.
 - **Large lists from one account are slow,** because one payment is in flight at a time.

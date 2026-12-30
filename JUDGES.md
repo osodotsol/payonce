@@ -138,6 +138,9 @@ Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/rece
 ## Limits
 
 - Classic mode with two separate stores can pay twice. The full run measures it as S5c, which is reported and does not count towards PASS. Receipt mode or one shared store prevents it.
+- In classic mode, two payments with different names but the same recipient, asset and amount, built in the same ledger, can become one transaction: one is paid,
+  both end as `CONFIRMED`. Our security review of 29 Dec found it ([tests](packages/payonce/test/known-limits.test.ts), F-66 in
+  [DECISIONS](docs/DECISIONS.md#security-review-29-dec)). Receipt mode is not affected.
 - Everything ran on testnet. There is no mainnet result, no npm package and no independent audit yet.
 - Receipt mode is slower. Compare the column "Seconds" in the full run.
 - The naive sender's counts depend on timing. They change from run to run and can be zero.

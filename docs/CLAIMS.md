@@ -56,12 +56,31 @@ The pass rules were [written before the runs](../evidence/PROTOCOL-chaos.txt). T
 | An agent's repeated tool call pays once | SUPPORTED | Tested with an MCP client, one run: [record](../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | Works with Claude Desktop | UNMEASURED | Not tried there. Tested with an MCP client: [record](../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | The account check finds repeats | SUPPORTED | On our naive sender's accounts: [record](../evidence/live/check-account-2026-12-26T14-48-08-886Z.json). It cannot tell what was intended |
-| A receipt stops a retry after its storage time of about 31 days | UNMEASURED | The time is set in the [contract](../contracts/receipt/src/lib.rs). We have not tested what happens later |
+| `CONFIRMED` means that this very payment was made | PARTIAL | Yes in receipt mode. In classic mode, two equal payments built in the same ledger can become one transaction, and both end as `CONFIRMED`. Severity: critical, not fixed yet: [F-66](DECISIONS.md#security-review-29-dec), [tests](../packages/payonce/test/known-limits.test.ts) |
+| A receipt stops a retry after its storage time | UNMEASURED | The storage time on testnet is [about 7 days](../evidence/receipt-lifetime.md). We have not tested what happens later |
+| The deployed contract can be built again from this source | SUPPORTED | Same hash with the pinned compiler: [record](../evidence/reproducible-build.md). CI compares it on every push |
 | USDC and other issued assets work on a real network | UNMEASURED | Every recorded payment was in XLM. Issued assets are tested offline: [tx tests](../packages/payonce/test/tx.test.ts) |
 | How often this happens to real projects | UNMEASURED | [Market evidence](market-evidence.md) lists reports, not a rate |
 | Live crash in the hosted Lab | NOT_CLAIMED | A [recorded replay](https://payonce-lemon.vercel.app/app/replay/) instead: [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | Runs on mainnet | NOT_CLAIMED | Nothing here has paid on mainnet. The library refuses it unless you allow it and set a cap, tested offline only |
 | Independent security audit, npm package | NOT_CLAIMED | Neither exists yet |
+
+## Open findings of our security review
+
+A fresh review of the contract and the payment code by an AI agent on 29 Dec, not an independent audit. The library and the contract are frozen, so what is in them is
+documented here and not changed. Details, and the findings of level "info": [DECISIONS](DECISIONS.md#security-review-29-dec).
+
+| Finding | Severity | Status |
+| --- | --- | --- |
+| F-66: in classic mode, two equal payments can become one transaction; both end as `CONFIRMED` | Critical | Open, [reproduced](../packages/payonce/test/known-limits.test.ts). Use receipt mode |
+| F-67: `payBatch` with a wrong `concurrency` throws after it has saved the payments, so a later `resume()` pays them | Medium | Open, [reproduced](../packages/payonce/test/known-limits.test.ts). Pass a whole number above 0 |
+| F-68: names that are not well-formed Unicode can share one key | Low | Open, [reproduced](../packages/payonce/test/known-limits.test.ts) |
+| F-69: receipts live about 7 days on testnet, not about 31 | Low | Open. The documents are corrected |
+| F-70: one failed simulation ends a payment as `NEEDS_ATTENTION` | Low | Open |
+| F-71: the receipt contract is configured in two places that are not compared | Low | Open. Give both the same value, as our apps do |
+| F-72: there is no memo, so an exchange address that needs one cannot be credited | Low | Open. Do not pay such addresses |
+| F-73: money sent to the receipt contract or to a token's own contract is lost | Low | Fixed in the payout console, open in the library |
+| F-74: a lock taken with a wrong clock can hold up later payments | Low | Open. It delays and never pays twice |
 
 ## Where it fits
 
