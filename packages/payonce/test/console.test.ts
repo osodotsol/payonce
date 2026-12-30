@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Keypair, Networks } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeRpc } from "./support/fake-rpc.js";
 import { startWireRpc } from "./support/wire-rpc.js";
@@ -44,6 +44,18 @@ describe("the payout list", () => {
     const { rows, problems } = await read(text);
     expect(rows).toEqual([]);
     expect(problems.join("\n")).toMatch(why);
+  });
+
+  it("refuses to pay the receipt contract, or a token's own contract: money sent there is lost", async () => {
+    const receiptContract = StrKey.encodeContract(Buffer.alloc(32, 7));
+    const other = StrKey.encodeContract(Buffer.alloc(32, 8));
+    const usd = `USD:${B}`;
+    const list = async (address: string, asset: string) =>
+      (await load("lib/csv.mjs")).readPayouts(`id,name,address,amount,asset\n1,a,${address},5,${asset}`, { payer: payer.publicKey(), mode: "receipt", receiptContract });
+    expect((await list(receiptContract, "native")).problems).toEqual([expect.stringMatching(/line 2: address is the receipt contract/)]);
+    expect((await list(Asset.native().contractId(Networks.TESTNET), "native")).problems).toEqual([expect.stringMatching(/line 2: address is the token's own contract/)]);
+    expect((await list(new Asset("USD", B).contractId(Networks.TESTNET), usd)).problems).toEqual([expect.stringMatching(/line 2: address is the token's own contract/)]);
+    expect((await list(other, usd)).problems).toEqual([]);
   });
 
   it("points out an address that is paid under two ids, and allows it", async () => {

@@ -112,7 +112,7 @@ async function handle(req, res) {
       }
       const text = await readBody(req);
       if (text === null) return send(413, { problems: ["the file is larger than 1 MB"] });
-      const { rows, problems, notes } = readPayouts(text, { payer, mode });
+      const { rows, problems, notes } = readPayouts(text, { payer, mode, receiptContract });
       if (problems.length) return send(400, { problems });
       batch.set(rows);
       return send(200, { notes });

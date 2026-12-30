@@ -1,5 +1,6 @@
 // Reads the payout list. A file with any problem is refused as a whole, so a batch never starts half right.
 
+import { Asset, Networks } from "@stellar/stellar-sdk";
 import { InvalidPayment, toUnits, validatePayment } from "payonce";
 
 export const COLUMNS = ["id", "name", "address", "amount", "asset"];
@@ -46,10 +47,10 @@ export function parseCsv(text) {
 
 /**
  * The payout list, one row for each payment.
- * @param {{ payer: string, mode: "classic" | "receipt" }} context
+ * @param {{ payer: string, mode: "classic" | "receipt", receiptContract?: string }} context
  * @returns {{ rows: { id: string, name: string, address: string, amount: string, asset: string }[], problems: string[], notes: string[] }}
  */
-export function readPayouts(text, { payer, mode }) {
+export function readPayouts(text, { payer, mode, receiptContract }) {
   let records;
   try {
     records = parseCsv(text);
@@ -82,6 +83,9 @@ export function readPayouts(text, { payer, mode }) {
       try {
         // The library's own check, before anything is saved.
         validatePayment({ payer, to: row.address, asset: row.asset, amount: toUnitsOf(row.amount) }, mode);
+        // Neither has a way to give money back.
+        if (row.address === receiptContract) throw new InvalidPayment("address is the receipt contract; money sent there is lost");
+        if (row.address === tokenContract(row.asset)) throw new InvalidPayment("address is the token's own contract; money sent there is lost");
       } catch (e) {
         problems.push(`line ${line}: ${e.message.replace(/^to must/, "address must")}`);
       }
@@ -91,6 +95,10 @@ export function readPayouts(text, { payer, mode }) {
     return row;
   });
   return { rows: problems.length ? [] : rows, problems, notes: problems.length ? [] : notes };
+}
+
+function tokenContract(asset) {
+  return (asset === "native" ? Asset.native() : new Asset(...asset.split(":"))).contractId(Networks.TESTNET);
 }
 
 function toUnitsOf(amount) {
