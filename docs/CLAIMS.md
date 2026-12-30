@@ -80,6 +80,7 @@ a test that fails without the fix. The low ones are documented here. Details, an
 | F-71: the receipt contract is configured in two places that are not compared | Low | Open. Give both the same value, as our apps do |
 | F-72: the app cannot set a memo, so an exchange address that needs one cannot be credited | Low | Open. Do not pay such addresses. In classic mode the memo is taken by F-66 |
 | F-73: money sent to the receipt contract or to a token's own contract is lost | Low | Fixed in the payout console, open in the library |
+| F-75: the deployed contract has a lifetime on the ledger too, and nothing extends it by itself | Medium | Open. [Extend it](../evidence/receipt-lifetime.md) from time to time |
 | F-74: a lock taken with a wrong clock can hold up later payments | Low | Open. It delays and never pays twice |
 
 ## Where it fits

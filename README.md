@@ -16,7 +16,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 
 <!-- badges:start -->
 [![CI](https://github.com/osodotsol/payonce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osodotsol/payonce/actions/workflows/ci.yml)
-[![Tests: 804 passed](https://img.shields.io/badge/tests-804%20passed-brightgreen)](evidence/runs/2026-12-29T08-19-23-382Z-test.txt)
+[![Tests: 866 passed](https://img.shields.io/badge/tests-866%20passed-brightgreen)](evidence/runs/2026-12-30T01-10-08-259Z-test.txt)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-lightgrey)](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 <!-- badges:end -->
@@ -32,7 +32,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | The same faults, with our deliberately naive sender | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 1 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | The newest demo (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 17 of 20 in S5b paid more than once | [demo, 29 Dec 2026](evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
-| Tests that pass | 804 | [recorded output](evidence/runs/2026-12-29T08-19-23-382Z-test.txt) |
+| Tests that pass | 866 | [recorded output](evidence/runs/2026-12-30T01-10-08-259Z-test.txt) |
 | Network | Stellar testnet | [contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) |
 <!-- sofar:end -->
 
@@ -126,7 +126,7 @@ npm run verify
 <summary><b>Expected output, every line</b> (from a recorded run)</summary>
 
 ```text
-ok    checksums: 133 files in evidence/SHA256SUMS
+ok    checksums: 147 files in evidence/SHA256SUMS
       reports/chaos-2026-12-24T15-57-28-877Z.json, result PASS
 ok    counts chaos S1 naive: 100 payments, 82 once, 18 more than once, 0 missing
 ok    counts chaos S1 classic: 100 payments, 100 once, 0 more than once, 0 missing
@@ -191,7 +191,7 @@ ok    recount, live/mcp-agent-2026-12-26T14-48-52-735Z.json: Horizon shows that 
 VERIFY OK
 ```
 
-Copied from [this recorded run](evidence/runs/2026-12-29T08-19-23-414Z-verify.txt).
+Copied from [this recorded run](evidence/runs/2026-12-30T01-07-06-521Z-verify.txt).
 
 </details>
 <!-- verify:end -->
@@ -402,14 +402,14 @@ Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos
 <!-- tests:start -->
 | Type | Passed | Command |
 | --- | --- | --- |
-| Unit: one part at a time, with a fake network, or none | 511 | `npm test` |
+| Unit: one part at a time, with a fake network, or none | 560 | `npm test` |
 | Contract: Rust tests of the receipt contract | 9 | `npm run test:contract` |
-| Integration: whole programs, local servers and real process kills, on a fake ledger | 227 | `npm test` |
+| Integration: whole programs, local servers and real process kills, on a fake ledger | 228 | `npm test` |
 | Attack and fuzz: the named attacks and the seeded fuzz | 31 | `npm test` |
-| Live-script tests: the testnet scripts, run offline on a fake ledger | 26 | `npm test` |
-| **All** | **804** |  |
+| Live-script tests: the testnet scripts, run offline on a fake ledger | 38 | `npm test` |
+| **All** | **866** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2026-12-29T08-19-23-382Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-29T08-20-48-895Z-test-contract.txt), commit `8726153`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2026-12-30T01-10-08-259Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-30T01-09-18-894Z-test-contract.txt), commit `b5bb0d7`. Every test counts once.
 <!-- tests:end -->
 
 These blocks are written by `npm run stats`. Every record, row by row: [docs/CLAIMS.md](docs/CLAIMS.md#receipts). All files: [evidence/README.md](evidence/README.md). All fees: [evidence/COSTS.md](evidence/COSTS.md).
@@ -483,7 +483,7 @@ What can send, and what cannot:
 - **The number of teams with this problem is unmeasured.** The [public reports](docs/market-evidence.md) do not say that anybody lost money.
 - **Testnet is reset from time to time.** After a reset the old transactions are gone, and `npm run verify` can only check files and counts (`--offline`).
 - **Receipt mode costs more and is slower.** Compare the fees in [COSTS.md](evidence/COSTS.md) and the "Seconds" column of the [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md).
-- **Receipts do not live for ever.** On testnet the contract's storage keeps one for [about 7 days](evidence/receipt-lifetime.md), and PayOnce does not extend it.
+- **Receipts do not live for ever.** On testnet the contract's storage keeps one for [about 7 days](evidence/receipt-lifetime.md), and PayOnce does not extend it. The contract itself has a lifetime too, and whoever runs it has to extend it.
 - **A blocked duplicate still costs a fee.** It moves no money.
 - **Servers forget old transactions.** An old unfinished payment is settled from its receipt, or ends as `NEEDS_ATTENTION`.
 - **Large lists from one account are slow,** because one payment is in flight at a time.

@@ -557,6 +557,9 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
   payout console now refuses such rows, with a test. The agent layer only pays accounts, so it was never affected.
 - **F-74, low: lock times follow the machine's clock, and waits have no limit (library, open).** A lock taken while the clock was hours ahead holds up later payments. It delays and
   cannot pay twice.
+- **F-75, medium: nothing keeps the deployed contract alive (operations, open).** Its instance and its code have a lifetime of their own on the ledger. On testnet both run until about 31 Dec,
+  10:26 UTC, unless somebody extends them (`evidence/receipt-lifetime.md`). What receipt mode does with an archived contract was not measured. The way out is
+  `stellar contract extend`, once for the instance and once for the code; an app in receipt mode has to do this from time to time.
 - **Info, open:** the ledger range in a lookup is not checked to be a number; the resource fee that the RPC server proposes has no upper limit; a success in receipt mode does not
   compare the receipt with the payment again; fee-bumped copies are not recognised; a wrong signing key shows up only as `tooManyAttempts`; the cause of an RPC error may hold the server's URL; a busy store outside
   a transaction is not always reported as `StoreBusy`.

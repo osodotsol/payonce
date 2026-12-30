@@ -1,0 +1,13 @@
+date (UTC): 2026-12-30T01:12:18.584Z
+command: npm run stats:check
+exit code: 0
+seconds: 5
+commit: b5bb0d7730e2f460fea0c9169ed7ed55bdefccae, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+README.md: every generated block is what evidence/ says
+JUDGES.md: every generated block is what evidence/ says
+docs/CLAIMS.md: every generated block is what evidence/ says
+docs/SECURITY-LAB.md: every generated block is what evidence/ says

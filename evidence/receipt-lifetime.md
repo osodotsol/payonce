@@ -27,3 +27,14 @@ From the run `live/race-receipt-2026-12-24T12-44-17-807Z.json`, contract
 call changes nothing.
 
 After that time the ledger archives an entry; it does not simply delete it. What a second payment with the same key does then was not measured.
+
+## The contract itself: 30 Dec 2026
+
+Read at about 01:10 UTC, in ledger 6513835, also with `getLedgerEntries`. Nothing in the contract extends these two entries.
+
+| Entry | Lives until ledger | Ledgers left | At 5 seconds a ledger |
+| --- | --- | --- | --- |
+| Contract instance | 6537826 | 23,991 | until about 31 Dec, 10:26 UTC |
+| Contract code (wasm) | 6537825 | 23,990 | the same |
+
+Anybody can extend them with `stellar contract extend`.
