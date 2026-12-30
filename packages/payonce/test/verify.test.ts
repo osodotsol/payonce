@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { StrKey } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const ROOT = new URL("../../../", import.meta.url);
@@ -21,6 +22,13 @@ const KILL = "live/console-kill-1.json";
 const LAB = "live/lab-hosted-1.json";
 const CHECK = "live/check-account-1.json";
 const MCP = "live/mcp-agent-1.json";
+const TOKEN = "live/token-kill-1.json";
+const SCAN = "live/mainnet-scan-1.json";
+const TESTNET = "Test SDF Network ; September 2015";
+const RECEIPTS = StrKey.encodeContract(Buffer.alloc(32, 7));
+const TUSD = "TUSD:ISSUER";
+/** The arguments of pay() as Horizon lists them. The ones in the middle are not looked at. */
+const payCall = (key: string, contract = 7) => [Buffer.concat([Buffer.from("0000001200000001", "hex"), Buffer.alloc(32, contract)]), Buffer.from("0000000f0000000370617900", "hex"), Buffer.from([1]), Buffer.from(`0000000d00000020${key}`, "hex")].map((b) => ({ value: b.toString("base64") }));
 
 let dir: string;
 let horizon: Map<string, Tx>;
@@ -33,7 +41,7 @@ const put = (rel: string, data: unknown) => writeFileSync(path(rel), typeof data
 const land = (name: string, ledger: number, source_account: string, successful = true) =>
   horizon.set(hash(name), { hash: hash(name), successful, ledger, source_account, paging_token: String(horizon.size + 1) });
 
-const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE, KILL, LAB, CHECK, MCP];
+const FILES = [REPORT, MANIFEST, DEMO, "demo/chaos-0.manifest.json", LIVE, KILL, LAB, CHECK, MCP, TOKEN, SCAN];
 function writeSums(files = FILES) {
   put("SHA256SUMS", files.map((f) => `${sum(path(f))}  ${f}\n`).join(""));
 }
@@ -193,6 +201,32 @@ beforeEach(() => {
         ...[1, 2, 3].map(() => ({ tool: "payonce_pay", toolCallId: "call-1", isError: false, answer: { state: "CONFIRMED", transaction: hash("agent") } })),
         { tool: "payonce_pay", toolCallId: "call-2", isError: true, answer: "Not paid." },
       ],
+    },
+  });
+  // The same kill, paid in the test token through the receipt contract.
+  ["token setup", "t1", "t2"].forEach((name, i) => land(name, 70 + i, "TPAYER"));
+  const holders = [["T1", "t1", "10.0000001", 71], ["T2", "t2", "10.0000002", 72]] as const;
+  const keyOf = (to: string) => hash(`${TESTNET}|payout-console\0id-${to}`);
+  for (const [to, tx, amount] of holders) {
+    received[to] = [{ type: "invoke_host_function", transaction_successful: true, transaction_hash: hash(tx), parameters: payCall(keyOf(to)), asset_balance_changes: [{ type: "transfer", from: "TPAYER", to, amount, asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: "ISSUER" }] }];
+  }
+  put(TOKEN, {
+    script: "token-kill", result: "PASS", payer: "TPAYER", network: TESTNET, receiptContract: RECEIPTS,
+    transactions: ["token setup", "t1", "t2"].map((name, i) => ({ hash: hash(name), ledger: 70 + i, status: "SUCCESS" })),
+    observations: {
+      token: { label: "TUSD, a USDC-style test token we issued", asset: TUSD, contract: "TOKEN", minted: "1000.0000000" },
+      "Horizon before the restart": { atLedger: 71, expected: 2, paidOnce: 1, paidMoreThanOnce: 0, missing: 1 },
+      "Horizon after paying the same list again": { atLedger: 75, expected: 2, paidOnce: 2, paidMoreThanOnce: 0, missing: 0 },
+      "per recipient": holders.map(([recipient, tx, amount]) => ({ id: `id-${recipient}`, asset: TUSD, key: keyOf(recipient), recipient, amount, timesPaid: 1, hashes: [hash(tx)], consoleSays: { state: "CONFIRMED", txHash: hash(tx) } })),
+      "TUSD balances on Horizon": { payer: { balance: "979.9999997" }, recipients: holders.map(([recipient, , amount]) => ({ recipient, balance: amount })) },
+      "receipts in the contract": holders.map(([to, , amount, ledger]) => ({ key: keyOf(to), receipt: { token: "TOKEN", to, amount: amount.replace(".", ""), ledger } })),
+    },
+  });
+  put(SCAN, {
+    script: "mainnet-scan", result: "PASS", transactions: [], network: "Public Global Stellar Network ; September 2015",
+    observations: {
+      method: { firstLedger: 66233543, lastLedger: 66234262, minPayments: 20, sampleSize: 100, historyHours: 24, maxOperations: 2000, windowMinutes: 10 },
+      totals: { candidates: 9, sampled: 9, scanned: 9, notRead: 0, withStrong: 4, onlyWeak: 2, none: 3, strongOnlyInsideSingleTransactions: 1 },
     },
   });
   writeSums();
@@ -433,6 +467,59 @@ describe("verify", () => {
   ])("fails when Horizon has %s", async (_name, change, why) => {
     change();
     await expectFailure(why);
+  });
+
+  it("counts the token run from its transactions, and again from Horizon with asset and key", async () => {
+    expect(await run()).toBe(true);
+    const text = lines.join("\n");
+    expect(text).toContain(`counts ${TOKEN}: 2 payments, 2 once, 0 more than once, 0 missing; 1 landed before the restart; all in TUSD, our test token`);
+    expect(text).toContain(`ok    recount, ${TOKEN}: Horizon lists the same payments for each of the 2 recipients`);
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- report data
+  it.each<[string, (d: any) => void, RegExp]>([
+    ["a row in another asset", (d) => { d.observations["per recipient"][0].asset = "native"; }, /T1 was paid in another asset/],
+    ["a key of another payment", (d) => { d.observations["per recipient"][0].key = hash("x"); }, /the key of T1 does not follow from its payment ID/],
+    ["a receipt for another amount", (d) => { d.observations["receipts in the contract"][1].receipt.amount = "1"; }, /the receipt of T2 does not fit/],
+    ["no receipts", (d) => { delete d.observations["receipts in the contract"]; }, /the receipt of T1 does not fit/],
+    ["a balance that is too high", (d) => { d.observations["TUSD balances on Horizon"].recipients[0].balance = "20.0000002"; }, /T1 does not hold exactly its amount/],
+    ["a payer that holds too little", (d) => { d.observations["TUSD balances on Horizon"].payer.balance = "969.9999996"; }, /the payer does not hold exactly the rest/],
+    ["a token that is called USDC", (d) => { d.observations.token.label = "USDC"; }, /not labelled as our test token/],
+    ["a missing payment, as in any kill run", (d) => { d.transactions.pop(); }, /is counted as a payment, but is not a successful transaction/],
+  ])("fails when the token report has %s", async (_name, change, why) => {
+    edit(TOKEN, change);
+    await expectFailure(why, { offline: true });
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Horizon records
+  it.each<[string, (o: any) => void, RegExp]>([
+    ["XLM instead of the token", (o) => { o.asset_balance_changes[0].asset_type = "native"; }, /T1: Horizon shows another amount or asset/],
+    ["the same code from another issuer", (o) => { o.asset_balance_changes[0].asset_issuer = "SOMEBODY"; }, /T1: Horizon shows another amount or asset/],
+    ["another key", (o) => { o.parameters = payCall(hash("x")); }, /T1: Horizon does not show a call of the receipt contract with the key/],
+    ["another contract", (o) => { o.parameters = payCall(hash(`${TESTNET}|payout-console\0id-T1`), 8); }, /T1: Horizon does not show a call of the receipt contract/],
+  ])("fails when Horizon shows, for the token run, %s", async (_name, change, why) => {
+    change(received.T1?.[0]);
+    await expectFailure(why);
+  });
+
+  it("checks that the mainnet totals add up, and looks nothing up", async () => {
+    expect(await run()).toBe(true);
+    expect(lines.join("\n")).toContain(`ok    counts ${SCAN}: mainnet, 9 accounts scanned: 4 with a strong possible duplicate, 2 with only weak ones, 3 with none`);
+    expect(lines.join("\n")).toContain(`note  ${SCAN} publishes totals without accounts`);
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- report data
+  it.each<[string, (d: any) => void, RegExp]>([
+    ["groups that do not add up", (d) => { d.observations.totals.none = 4; }, /three groups do not add up/],
+    ["another range than the pass rules", (d) => { d.observations.method.lastLedger++; }, /lastLedger is 66234263, but the pass rules fix 66234262/],
+    ["a smaller sample than the candidates allow", (d) => { d.observations.totals.candidates = 50; }, /sample does not add up/],
+    ["PASS although an account was not read", (d) => { Object.assign(d.observations.totals, { scanned: 8, notRead: 1, none: 2 }); }, /not every sampled account was read/],
+    ["an account in it", (d) => { d.extra = RECEIPTS; }, /only totals may be published/],
+    ["a transaction in it", (d) => { d.extra = hash("x"); }, /only totals may be published/],
+    ["PASS without totals", (d) => { delete d.observations.totals; }, /says PASS, but its counts are missing/],
+  ])("fails when the mainnet report has %s", async (_name, change, why) => {
+    edit(SCAN, change);
+    await expectFailure(why, { offline: true });
   });
 
   it("fails when there is no finished report", async () => {

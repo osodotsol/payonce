@@ -128,6 +128,7 @@ export function checkManifest({ data, manifest }) {
 }
 
 const CONSOLE_KILL = "console-kill";
+const TOKEN_KILL = "token-kill"; // the same run, paid in a test token
 
 /** The console kill report: what it says about each recipient must follow from its transactions, and PASS from that. */
 export function checkConsoleKill(data) {
@@ -157,6 +158,51 @@ export function checkConsoleKill(data) {
     if (rows.some((r) => r.consoleSays?.txHash !== r.hashes[0])) problems.push("the report says PASS, but the console named another transaction than the ledger");
   }
   return { rows, counted: { ...counted, paidBeforeRestart: early.paidOnce }, problems };
+}
+
+const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+const inUnits = (decimal) => BigInt(/^\d+\.\d{7}$/.test(decimal) ? decimal.replace(".", "") : NaN);
+
+/** The token run: the kill's rules, and that every row is in the one token, has its own key, its receipt and its balance. */
+export function checkTokenKill(data) {
+  const base = checkConsoleKill(data);
+  const token = data.observations?.token;
+  if (!base.counted) return base;
+  const problems = [...base.problems];
+  if (!token?.asset || !token.contract || !token.minted || !data.receiptContract) return { ...base, problems: [...problems, "it does not say which token and which receipt contract it used"] };
+  if (!/test token/.test(token.label) || !token.asset.startsWith("TUSD:")) problems.push("its token is not labelled as our test token");
+  const receipts = new Map((data.observations["receipts in the contract"] ?? []).map((r) => [r.key, r.receipt]));
+  const balances = data.observations["TUSD balances on Horizon"];
+  const landed = new Map(data.transactions.map((t) => [t.hash, t.ledger]));
+  for (const r of base.rows) {
+    if (r.asset !== token.asset) problems.push(`${r.recipient} was paid in another asset`);
+    if (r.key !== sha256(`${data.network}|payout-console\0${r.id}`)) problems.push(`the key of ${r.recipient} does not follow from its payment ID`);
+    if (data.result !== "PASS") continue;
+    const receipt = receipts.get(r.key);
+    if (!receipt || receipt.token !== token.contract || receipt.to !== r.recipient || receipt.amount !== inUnits(r.amount).toString() || receipt.ledger !== landed.get(r.hashes[0])) problems.push(`the report says PASS, but the receipt of ${r.recipient} does not fit its payment`);
+    if (balances?.recipients.find((b) => b.recipient === r.recipient)?.balance !== r.amount) problems.push(`the report says PASS, but ${r.recipient} does not hold exactly its amount`);
+  }
+  if (new Set(base.rows.map((r) => r.key)).size !== base.rows.length) problems.push("two rows have the same key");
+  const paid = base.rows.reduce((sum, r) => sum + inUnits(r.amount) * BigInt(r.hashes.length), 0n);
+  if (data.result === "PASS" && inUnits(token.minted) - paid !== inUnits(balances?.payer?.balance ?? "")) problems.push("the report says PASS, but the payer does not hold exactly the rest");
+  return { ...base, rows: base.rows.map((r) => ({ ...r, receiptContract: data.receiptContract })), problems };
+}
+
+const MAINNET_SCAN = "mainnet-scan";
+const SCAN_RANGE = { firstLedger: 66_233_543, lastLedger: 66_234_262, minPayments: 20, sampleSize: 100, historyHours: 24, maxOperations: 2000, windowMinutes: 10 };
+
+/** The mainnet count publishes totals only. So all that can be checked is that they add up, fit the fixed method and name nobody. */
+export function checkMainnetScan(data, text = JSON.stringify(data)) {
+  const { totals: t, method } = data.observations ?? {};
+  const problems = [];
+  if (/[GCMS][A-Z2-7]{55}|[0-9a-f]{64}/i.test(text) || data.transactions?.length) problems.push("it names an account or a transaction; only totals may be published");
+  if (!t) return { totals: null, problems: [...problems, ...(data.result === "PASS" ? ["the report says PASS, but its counts are missing"] : [])] };
+  for (const [name, value] of Object.entries(SCAN_RANGE)) if (method?.[name] !== value) problems.push(`${name} is ${method?.[name]}, but the pass rules fix ${value}`);
+  if (t.withStrong + t.onlyWeak + t.none !== t.scanned) problems.push("its three groups do not add up to the accounts scanned");
+  if (t.scanned + t.notRead !== t.sampled || t.sampled !== Math.min(t.candidates, SCAN_RANGE.sampleSize)) problems.push("its sample does not add up");
+  if (t.strongOnlyInsideSingleTransactions > t.withStrong) problems.push("more accounts have strong ones inside one transaction than have strong ones");
+  if (data.result === "PASS" && !(t.scanned > 0 && t.notRead === 0)) problems.push("the report says PASS, but not every sampled account was read");
+  return { totals: t, problems };
 }
 
 const LAB = "lab-hosted";
@@ -306,9 +352,24 @@ function compare(claims, onLedger) {
 /** The transfers in a list of Horizon payment operations: classic payments and those made by a contract. */
 const transfersIn = (records) => records
   .filter((o) => o.transaction_successful)
-  .flatMap((o) => (o.type === "payment" ? [o] : (o.asset_balance_changes ?? []).filter((c) => c.type === "transfer")).map((p) => ({ ...p, hash: o.transaction_hash })));
+  .flatMap((o) => (o.type === "payment" ? [o] : (o.asset_balance_changes ?? []).filter((c) => c.type === "transfer")).map((p) => ({ ...p, hash: o.transaction_hash, call: o.parameters ?? [] })));
 
-/** Counts payments again from what Horizon lists for each recipient. A row is { recipient, payer, amount, hashes }, and during, if the accounts are used by other runs too. */
+/** The asset of a Horizon payment as in the reports. */
+const assetOf = (p) => (p.asset_type === "native" ? "native" : `${p.asset_code}:${p.asset_issuer}`);
+
+/** The 32 bytes of a contract address (C...): base32 of a version byte, the bytes and a checksum. */
+function contractBytes(address) {
+  const bits = [...address].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+  return Buffer.from(bits.match(/.{8}/g).slice(1, 33).map((b) => parseInt(b, 2)));
+}
+
+/** True if the call's arguments, as Horizon lists them, are pay() of this contract with this key: XDR values of type address, symbol and bytes. */
+function calledWith({ call }, contract, key) {
+  const [to, name, last] = [call[0], call[1], call.at(-1)].map((p) => Buffer.from(p?.value ?? "", "base64").toString("hex"));
+  return to === `0000001200000001${contractBytes(contract).toString("hex")}` && name === "0000000f0000000370617900" && last === `0000000d00000020${key}`;
+}
+
+/** Counts payments again from what Horizon lists for each recipient. A row is { recipient, payer, amount, hashes }, asset if it is not XLM, key and receiptContract in receipt mode, and during, if the accounts are used by other runs too. */
 async function recountRecipients(get, rows) {
   const problems = [];
   await inParallel(rows, async (row) => {
@@ -319,7 +380,8 @@ async function recountRecipients(get, rows) {
     const inTime = (o) => !row.during || (Date.parse(o.created_at) >= Date.parse(row.during.from) && Date.parse(o.created_at) <= Date.parse(row.during.to));
     const received = transfersIn(page._embedded.records.filter(inTime)).filter((p) => p.from === row.payer && p.to === row.recipient);
     if (received.map((p) => p.hash).sort().join() !== [...row.hashes].sort().join()) problems.push(`${row.recipient}: Horizon shows ${received.length} payment(s) from the payer, the report lists ${row.hashes.length}, or other ones`);
-    else if (received.some((p) => p.asset_type !== "native" || p.amount !== row.amount)) problems.push(`${row.recipient}: Horizon shows another amount or asset than the report`);
+    else if (received.some((p) => assetOf(p) !== (row.asset ?? "native") || p.amount !== row.amount)) problems.push(`${row.recipient}: Horizon shows another amount or asset than the report`);
+    else if (row.key && received.some((p) => !calledWith(p, row.receiptContract, row.key))) problems.push(`${row.recipient}: Horizon does not show a call of the receipt contract with the key of this payment`);
   });
   return problems;
 }
@@ -434,10 +496,14 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         if (payment?.hashes.length === 1) recounts.push({ file, says: "Horizon shows that one payment, and nothing else by the payer during the run", ask: () => recountMcp(get, data, payment) });
         return result(`counts live/${file}: ${payment ? `the same call answered ${calls} times, ${payment.hashes.length} payment` : ended}`, problems);
       }
-      if (data.script !== CONSOLE_KILL) return;
-      const { rows, counted: c, problems } = checkConsoleKill(data);
+      if (data.script === MAINNET_SCAN) {
+        const { totals: t, problems } = checkMainnetScan(data);
+        return result(`counts live/${file}: ${t ? `mainnet, ${t.scanned} accounts scanned: ${t.withStrong} with a strong possible duplicate, ${t.onlyWeak} with only weak ones, ${t.none} with none` : ended}`, problems);
+      }
+      if (![CONSOLE_KILL, TOKEN_KILL].includes(data.script)) return;
+      const { rows, counted: c, problems } = (data.script === TOKEN_KILL ? checkTokenKill : checkConsoleKill)(data);
       if (c) recounts.push({ file, says: `Horizon lists the same payments for each of the ${rows.length} recipients, and no other transaction by the payer`, ask: () => recountConsoleKill(get, data, rows) });
-      result(`counts live/${file}: ${c ? `${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing; ${c.paidBeforeRestart} landed before the restart` : "the run ended before its counts"}`, problems);
+      result(`counts live/${file}: ${c ? `${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing; ${c.paidBeforeRestart} landed before the restart${data.script === TOKEN_KILL ? "; all in TUSD, our test token" : ""}` : "the run ended before its counts"}`, problems);
     });
   }
 
@@ -484,6 +550,7 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
     for (const file of live) {
       await attempt(`ledger, live/${file}`, async () => {
         const data = readJson(join(dir, file));
+        if (data.script === MAINNET_SCAN) return print(`note  live/${file} publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again`);
         const claims = data.transactions.map((t) => ({ hash: t.hash, successful: t.status === "SUCCESS", ledger: t.ledger }));
         const expired = [...new Set(expiredHashes(data.observations))];
         await readAll([...claims.map((c) => c.hash), ...expired]);
