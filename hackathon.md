@@ -6,8 +6,8 @@ How PayOnce meets the rules, and where to check each judging criterion.
 
 | Rule | PayOnce |
 | --- | --- |
-| Submissions run from 14 to 29 Dec 2026. Only work done in that time counts | First work on 23 Dec ([spike](evidence/spike-2026-12-23.md)), first commit on 24 Dec (`git log --reverse`) |
-| "The repo as it stood at the deadline is what gets judged" ([official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), section 4, last updated 9 Dec 2026) | Everything needed is in this repo |
+| Submissions run from 14 Dec 2026 to 1 Jan 2027, 18:00 UTC+1 ([official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), section 2, updated). Only work done in that time counts | First work on 23 Dec ([spike](evidence/spike-2026-12-23.md)), first commit on 24 Dec (`git log --reverse`) |
+| "The repo as it stood at the deadline is what gets judged" ([official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), section 4) | Everything needed is in this repo |
 | Public, open-source repo with a clear README | [README.md](README.md), [MIT licence](LICENSE) |
 | Runs on Stellar, testnet or mainnet, with contract IDs or transaction hashes | **Testnet only.** Contract [`CCK7RB24…DLCJU`](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU); every hash is in [evidence/](evidence/README.md) |
 | Clear run instructions, with one command for the demo | [Run it yourself](README.md#run-it-yourself): `npm ci`, then `npm run demo`. Or the [live site](https://payonce-lemon.vercel.app) |

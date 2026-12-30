@@ -499,6 +499,6 @@ TypeScript on Node 24 with its built-in SQLite, Rust with soroban-sdk 30, `@stel
 | [apps/site](apps/site), [apps/console](apps/console) | The site with the Lab, and the example payout app |
 | [evidence](evidence/README.md) | Pass rules, reports and recorded output |
 
-**Licence:** [MIT](LICENSE). **Author:** Samuel Oti. Built during Stellar Hacks: Full Orbit (14–29 Dec 2026).
+**Licence:** [MIT](LICENSE). **Author:** Samuel Oti. Built during Stellar Hacks: Full Orbit (14 Dec 2026 to 1 Jan 2027).
 
 **AI usage:** what AI did here, and how it was checked, is in [AI_USAGE.md](AI_USAGE.md). **Credits:** photo and fonts in [docs/CREDITS.md](docs/CREDITS.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).

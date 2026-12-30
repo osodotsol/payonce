@@ -1,7 +1,7 @@
 # PayOnce roadmap
 
 Milestones copied from `docs/PLAN.md` → "Milestones and schedule". Dates are WAT.
-Feature freeze: 28 Dec 2026, 12:00. Submit by 28 Dec 2026, 21:00 (official deadline 29 Dec, 21:00).
+Feature freeze: 28 Dec 2026, 12:00. Submit by 28 Dec 2026, 21:00 (official deadline then 29 Dec, 21:00; now 1 Jan 2027, 18:00 UTC+1, Rules section 2).
 
 ## [x] M0 — Setup (24 Dec, morning)
 
