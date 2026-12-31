@@ -1,0 +1,100 @@
+date (UTC): 2026-12-31T18:44:30.597Z
+command: npm run verify
+exit code: 0
+seconds: 125
+commit: a76b045cb9eb7c692d48ee2394d98364e2af8da4
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+ok    checksums: 220 files in evidence/SHA256SUMS
+      reports/chaos-2026-12-24T15-57-28-877Z.json, result PASS
+ok    counts chaos S1 naive: 100 payments, 82 once, 18 more than once, 0 missing
+ok    counts chaos S1 classic: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S1 receipt: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S2 naive: 100 payments, 82 once, 17 more than once, 1 missing
+ok    counts chaos S2 classic: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S2 receipt: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S3 naive: 100 payments, 84 once, 16 more than once, 0 missing
+ok    counts chaos S3 classic: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S3 receipt: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S4 naive: 100 payments, 75 once, 25 more than once, 0 missing
+ok    counts chaos S4 classic: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S4 receipt: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S5a naive: 100 payments, 93 once, 7 more than once, 0 missing
+ok    counts chaos S5a classic: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S5b naive: 100 payments, 32 once, 68 more than once, 0 missing
+ok    counts chaos S5b receipt: 100 payments, 100 once, 0 more than once, 0 missing
+ok    counts chaos S5c naive: 100 payments, 17 once, 83 more than once, 0 missing
+ok    counts chaos S5c classic: 100 payments, 95 once, 5 more than once, 0 missing
+ok    the chaos report's manifest is complete and fits it
+ok    the chaos report's verdict fits its counts
+      demo/chaos-2026-12-30T06-22-09-815Z.json, result PASS
+ok    counts demo S1 naive: 20 payments, 17 once, 3 more than once, 0 missing
+ok    counts demo S1 classic: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S1 receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S5b naive: 20 payments, 13 once, 7 more than once, 0 missing
+ok    counts demo S5b receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    the demo report's manifest is complete and fits it
+ok    the demo report's verdict fits its counts
+      demo/chaos-2026-12-29T07-51-59-950Z.json, result PASS
+ok    counts demo S1 naive: 20 payments, 17 once, 3 more than once, 0 missing
+ok    counts demo S1 classic: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S1 receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S5b naive: 20 payments, 3 once, 17 more than once, 0 missing
+ok    counts demo S5b receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    the demo report's manifest is complete and fits it
+ok    the demo report's verdict fits its counts
+      demo/chaos-2026-12-24T18-25-08-448Z.json, result PASS
+ok    counts demo S1 naive: 20 payments, 17 once, 3 more than once, 0 missing
+ok    counts demo S1 classic: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S1 receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    counts demo S5b naive: 20 payments, 19 once, 1 more than once, 0 missing
+ok    counts demo S5b receipt: 20 payments, 20 once, 0 more than once, 0 missing
+ok    the demo report's manifest is complete and fits it
+ok    the demo report's verdict fits its counts
+ok    counts live/check-account-2026-12-26T14-48-08-886Z.json: 234 possible duplicates, 244 extra payments, the same 478 transactions as in the chaos report
+ok    counts live/console-kill-2026-12-25T13-06-56-544Z.json: 20 payments, 20 once, 0 more than once, 0 missing; 5 landed before the restart
+ok    counts live/console-testnet-2026-12-31T17-50-30-051Z.json: the run ended before its counts
+ok    counts live/console-testnet-2026-12-31T18-04-02-578Z.json: the run ended before its counts
+ok    counts live/console-testnet-2026-12-31T18-13-50-185Z.json: the run ended before its counts
+ok    counts live/console-testnet-2026-12-31T18-36-42-967Z.json: the run ended before its counts
+ok    counts live/console-testnet-2026-12-31T18-39-12-752Z.json: 10 payments, 10 once, 0 more than once, 0 missing; 3 landed before the restart; our own run of console:testnet
+ok    counts live/lab-hosted-2026-12-26T14-49-46-575Z.json: naive 5 payments, 4 once, 1 more than once, 0 missing; PayOnce 5 payments, 5 once, 0 more than once, 0 missing
+ok    counts live/mainnet-scan-2026-12-31T15-34-38-097Z.json: mainnet, 73 accounts scanned: 63 with a strong possible duplicate, 1 with only weak ones, 9 with none
+ok    counts live/mcp-agent-2026-12-26T14-48-52-735Z.json: the same call answered 3 times, 1 payment
+ok    counts live/token-kill-2026-12-30T06-31-26-875Z.json: the run ended before its counts
+ok    counts live/token-kill-2026-12-31T15-26-21-246Z.json: 20 payments, 20 once, 0 more than once, 0 missing; 5 landed before the restart; all in TUSD, our test token
+ok    ledger, reports/chaos-2026-12-24T15-57-28-877Z.json: 2056 transactions, same result and ledger on Horizon
+ok    ledger, reports/chaos-2026-12-24T15-57-28-877Z.json: no payment by its 30 payers was left out
+ok    ledger, demo/chaos-2026-12-30T06-22-09-815Z.json: 115 transactions, same result and ledger on Horizon
+ok    ledger, demo/chaos-2026-12-30T06-22-09-815Z.json: no payment by its 60 payers was left out
+ok    ledger, demo/chaos-2026-12-29T07-51-59-950Z.json: 125 transactions, same result and ledger on Horizon
+ok    ledger, demo/chaos-2026-12-29T07-51-59-950Z.json: no payment by its 60 payers was left out
+ok    ledger, demo/chaos-2026-12-24T18-25-08-448Z.json: 109 transactions, same result and ledger on Horizon
+ok    ledger, demo/chaos-2026-12-24T18-25-08-448Z.json: no payment by its 60 payers was left out
+ok    ledger, live/check-account-2026-12-26T14-48-08-886Z.json: 478 transactions
+ok    ledger, live/console-kill-2026-12-25T13-06-56-544Z.json: 21 transactions
+ok    ledger, live/console-testnet-2026-12-31T17-50-30-051Z.json: the run failed before its first payment, and Horizon shows only the transaction that made its accounts
+ok    ledger, live/console-testnet-2026-12-31T18-04-02-578Z.json: the run failed before its first payment, and Horizon shows only the transaction that made its accounts
+ok    ledger, live/console-testnet-2026-12-31T18-13-50-185Z.json: 1 transactions
+note  live/console-testnet-2026-12-31T18-36-42-967Z.json ended before Friendbot made its payer, so there is no account to look up here
+ok    ledger, live/console-testnet-2026-12-31T18-39-12-752Z.json: 11 transactions
+ok    ledger, live/crash-recovery-2026-12-24T12-45-03-530Z.json: 10 transactions
+ok    ledger, live/expiry-2026-12-24T12-42-24-339Z.json: 2 transactions, and 2 expired ones that never landed
+ok    ledger, live/lab-hosted-2026-12-26T14-49-46-575Z.json: 12 transactions
+note  live/mainnet-scan-2026-12-31T15-34-38-097Z.json publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again
+ok    ledger, live/mcp-agent-2026-12-26T14-48-52-735Z.json: 1 transactions
+ok    ledger, live/proxy-faults-2026-12-24T12-56-12-060Z.json: 10 transactions
+ok    ledger, live/race-receipt-2026-12-24T12-44-17-807Z.json: 3 transactions
+ok    ledger, live/smoke-classic-2026-12-24T11-17-44-716Z.json: 1 transactions
+ok    ledger, live/smoke-failed-2026-12-24T11-25-30-736Z.json: 1 transactions
+ok    ledger, live/smoke-receipt-2026-12-24T11-25-09-126Z.json: 1 transactions
+ok    ledger, live/token-kill-2026-12-30T06-31-26-875Z.json: the run failed before it sent anything, and Horizon shows no transaction by the payer during it
+ok    ledger, live/token-kill-2026-12-31T15-26-21-246Z.json: 27 transactions
+ok    recount, live/console-kill-2026-12-25T13-06-56-544Z.json: Horizon lists the same payments for each of the 20 recipients, and no other transaction by the payer
+ok    recount, live/console-testnet-2026-12-31T18-39-12-752Z.json: Horizon lists the same payments for each of the 10 recipients, and no other transaction by the payer
+ok    recount, live/lab-hosted-2026-12-26T14-49-46-575Z.json: Horizon lists the same payments of both senders for each of the 5 recipients
+ok    recount, live/mcp-agent-2026-12-26T14-48-52-735Z.json: Horizon shows that one payment, and nothing else by the payer during the run
+ok    recount, live/token-kill-2026-12-31T15-26-21-246Z.json: Horizon lists the same payments for each of the 20 recipients, and no other transaction by the payer
+VERIFY OK
