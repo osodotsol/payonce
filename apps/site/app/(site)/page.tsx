@@ -2,23 +2,20 @@ import { CheckAccount } from "@/components/check-account";
 import { HeroPhoto } from "@/components/hero-photo";
 import { Chips } from "@/components/chips";
 import { KillInShort } from "@/components/kill-timeline";
-import { Badge, CopyBox } from "@/components/marks";
+import { BuiltWith } from "@/components/built-with";
+import { Developers } from "@/components/developers";
+import { HeroStory } from "@/components/hero-story";
+import { HowSteps } from "@/components/how-steps";
+import { Badge } from "@/components/marks";
+import { RealPayment } from "@/components/real-payment";
+import { Still } from "@/components/still";
 import { Streaks } from "@/components/streaks";
-import { example, kill, market, number, snippet } from "@/lib/site";
-import { MCP_CONFIG, folded, mcpInShort } from "@/lib/snippets";
-
-const BUILT_WITH = ["Stellar", "Soroban", "Horizon", "Rust", "TypeScript", "MCP", "Node.js", "SQLite"];
+import { example, kill, market, number, receipt } from "@/lib/site";
 
 const FAILURES = [
   ["A lost reply", "paid twice", "The payment landed. Your app never heard, so it sends a new one."],
   ["A crash", "never paid", "The app stops in the middle of a list. Nobody knows who is left."],
   ["Two servers", "both pay", "Each one thinks that the job is its own."],
-] as const;
-
-const HOW = [
-  ["Write it down", "You give each payment a name, such as “December salary, Ada”. PayOnce saves it before it sends anything."],
-  ["Ask Stellar, not the reply", "A missing reply proves nothing. PayOnce looks on Stellar itself to see whether the money arrived."],
-  ["Retry without risk", "Until it knows, it sends the very same signed payment again, and that can only land once. It makes a new one only when the old one can no longer arrive."],
 ] as const;
 
 const HANDLED = [
@@ -35,6 +32,8 @@ export default function Home() {
       <section className="hero dark" aria-labelledby="hero">
         <HeroPhoto />
         <Streaks />
+        <HeroStory />
+        <Still />
         <div className="wrap">
           <div className="labels">
             <p className="tag">BUILT ON <b>Stellar</b></p>
@@ -53,13 +52,13 @@ export default function Home() {
             <div className="card">
               <h3>Add it to your app</h3>
               <p>Replace your send-and-retry code with one call. Crashes and retries can&apos;t pay twice.</p>
-              <CopyBox label="Example: one call that pays once" what="the example">{folded(snippet("short"))}</CopyBox>
-              <p className="cardfoot"><a href="/docs/#quickstart">Quickstart</a></p>
+              <ul className="ticks"><li>Pays one person or a whole list</li><li>Goes on by itself after a restart</li><li>XLM and other Stellar assets</li></ul>
+              <p className="cardfoot"><a href="#developers">See the code</a> <a href="/docs/#quickstart">Quickstart</a></p>
             </div>
             <div className="card">
               <h3>Give it to your AI agent</h3>
-              <p>An agent repeats a tool call, and the payment still lands once. A spend cap and approval are built in.</p>
-              <CopyBox label="MCP settings, in short" what="the full MCP settings" full={MCP_CONFIG}>{mcpInShort()}</CopyBox>
+              <p>An agent repeats a tool call, and the payment still lands once.</p>
+              <ul className="ticks"><li>You set the most it may spend</li><li>A person approves each payment, unless you turn that off</li><li>Works over MCP, the standard way to give agents tools</li></ul>
               <p className="cardfoot"><a href="/app/agent/">How to connect it</a></p>
             </div>
             <div className="card" id="check">
@@ -72,9 +71,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="built" aria-labelledby="built">
-        <div className="wrap"><h2 id="built">Built with</h2><ul>{BUILT_WITH.map((name) => <li key={name}>{name}</li>)}</ul></div>
-      </section>
+      <BuiltWith />
 
       <section className="band" aria-labelledby="problem">
         <div className="wrap">
@@ -92,10 +89,19 @@ export default function Home() {
       <section className="band mist" aria-labelledby="how">
         <div className="wrap">
           <h2 id="how" className="intro">How PayOnce pays once.</h2>
-          <ol className="failures fade">
-            {HOW.map(([what, why], i) => <li key={what}><span className="no" aria-hidden="true">0{i + 1}</span><h3>{what}</h3><p>{why}</p></li>)}
-          </ol>
+          <HowSteps />
           <p><a href="/docs/">Read the docs</a></p>
+        </div>
+      </section>
+
+      <section className="band" aria-labelledby="real" style={{ paddingBottom: 0 }}>
+        <div className="wrap split flip">
+          <div>
+            <h2 id="real">See a real one, read from Stellar just now.</h2>
+            <p className="lead">Two servers sent the same payment. Your browser asks Stellar what became of it.</p>
+            <p className="small">A test payment on Stellar testnet.</p>
+          </div>
+          <RealPayment proof={receipt} />
         </div>
       </section>
 
@@ -129,6 +135,8 @@ export default function Home() {
           </ul>
         </div>
       </section>
+
+      <Developers />
 
       <section className="band closing" aria-labelledby="closing">
         <div className="wrap"><h2 id="closing">Retry anything. Pay once.</h2><a className="button primary big" href="/app/">Open the app</a></div>

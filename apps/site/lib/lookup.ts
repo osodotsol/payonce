@@ -58,6 +58,21 @@ export async function lookUpReceipt(q: { paymentId: string; payer: string; contr
   return { to: found.to, amount: `${digits.slice(0, -7)}.${digits.slice(-7)}`.replace(/\.?0+$/, ""), token: found.token ?? "", ledger: found.ledger };
 }
 
+export interface Tries { first?: true; refused?: true; to?: string; amount?: string }
+
+/** Reads a payment that was sent twice: the try that arrived, the one that was refused, and the contract's receipt. `onSeen` gets each
+    part as its answer comes. It ends well only if all of them are there and fit together. */
+export async function readTries(q: { paymentId: string; payer: string; contract: string; namespace: string; to: string; amount: string; hash: string; refused: { hash: string } }, onSeen: (part: Tries) => void, get: Fetch = fetch): Promise<void> {
+  const no = () => new LookupProblem("Testnet's answer does not fit this payment.");
+  const [tx, , receipt] = await Promise.all([
+    lookUpTx(q.hash, get).then((t) => { if (!t?.successful || t.payer !== q.payer) throw no(); onSeen({ first: true }); return t; }),
+    // A transaction that failed moves no money.
+    lookUpTx(q.refused.hash, get).then((t) => { if (!t || t.successful || t.payer !== q.payer) throw no(); onSeen({ refused: true }); }),
+    lookUpReceipt(q, get).then((r) => { if (r?.to !== q.to || r.amount !== q.amount) throw no(); onSeen({ to: r.to, amount: r.amount }); return r; }),
+  ]);
+  if (receipt.ledger !== tx.ledger) throw no();
+}
+
 /** What testnet says about one recorded receipt now. Null if it no longer holds the receipt or the transaction. */
 export async function readReceipt(q: { paymentId: string; payer: string; contract: string; namespace: string; to: string; amount: string; hash: string }, get: Fetch = fetch): Promise<{ ledger: number; paidOnce: boolean } | null> {
   const [receipt, tx] = await Promise.all([lookUpReceipt(q, get), lookUpTx(q.hash, get)]);

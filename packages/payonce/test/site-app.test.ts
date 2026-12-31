@@ -168,11 +168,37 @@ it("where the site says how long a receipt lasts, it is what was measured, not t
 describe("the pages for users", () => {
   /** The pages and everything they show. The recorded runs and the check have pages of their own, linked from the README. */
   const PAGES = ["app/(site)/page.tsx", "app/(site)/docs/page.tsx", "app/not-found.tsx", ...["page", "layout", "live/page", "check/page", "replay/page", "agent/page"].map((p) => `app/app/${p}.tsx`)];
-  const PARTS = ["app-nav", "check-account", "chips", "footer", "header", "kill-timeline", "lab"].map((p) => `components/${p}.tsx`);
+  const PARTS = ["app-nav", "check-account", "chips", "footer", "header", "kill-timeline", "lab", "built-with", "developers", "hero-story", "how-steps", "real-payment", "still", "tabs"].map((p) => `components/${p}.tsx`);
   const shown = (file: string) => text(`apps/site/${file}`).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|@\/lib\/evidence|result\.evidence\.txHash/gm, "");
 
   it.each([...PAGES, ...PARTS])("%s has no words, codes or links that are for judges", (file) => {
     for (const no of [/naive sender/i, /\bjudges?\b/i, /not counted/i, /\bscenario/i, /\bS\d[a-c]?\b/, /\bF-?\d\d\b/, /PROTOCOL-/, /#limits|>Limits/, /every transaction checkable/i, /\/app\/(runs|verify)\//, /runUrl|raw\(/, /\bevidence\b/i]) expect(shown(file)).not.toMatch(no);
+  });
+
+  it("no page offers an npm package that is not published; the code comes from GitHub", () => {
+    for (const file of [...PAGES, ...PARTS]) expect(shown(file)).not.toMatch(/npm (i|install|add) +payonce|npx payonce/);
+    expect(text("apps/site/components/developers.tsx")).toContain("git clone ${REPO}.git");
+  });
+
+  it("the logos are files of our own, without scripts or links, and each one is credited", () => {
+    const used = [...text("apps/site/components/built-with.tsx").matchAll(/\["[^"]+", "([a-z]+)"\]/g)].map((m) => m[1]);
+    const files = readdirSync(new URL("apps/site/public/logos/", ROOT));
+    expect([...new Set(used)].map((n) => `${n}.svg`).sort()).toEqual(files.sort());
+    for (const file of files) {
+      expect(text(`apps/site/public/logos/${file}`)).not.toMatch(/<script|href|url\(/);
+      expect(text("docs/CREDITS.md")).toContain(`\`${file}\``);
+    }
+    expect(text("docs/CREDITS.md")).toContain("No endorsement is implied.");
+  });
+
+  it("everything that moves is inside the rule for people who did not ask for less motion", () => {
+    const css = text("apps/site/app/globals.css").replaceAll("\r\n", "\n");
+    const from = css.indexOf("@media (prefers-reduced-motion: no-preference) {");
+    const to = css.indexOf("\n}\n", from);
+    const outside = css.slice(0, from) + css.slice(to);
+    expect(outside).not.toMatch(/@keyframes|@view-transition|scroll-behavior: smooth/);
+    expect([...outside.matchAll(/animation[a-z-]*: *([^;]+)/g)].map((m) => m[1])).toEqual(["none !important"]);
+    expect(css).not.toMatch(/url\(["']?(https?:)?\/\//);
   });
 
   it("the page that sends payments says that it is a demo, once", () => {

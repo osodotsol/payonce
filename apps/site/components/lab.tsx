@@ -117,12 +117,13 @@ export function Lab({ replay }: { replay: Replay }) {
     <td>{s === "naive" ? (BELIEFS[r.naive] ?? r.naive) : (STATES[r.payonce] ?? r.payonce)}{r.sent[s] > 0 && <span className="quiet"> sent {r.sent[s]}×{r.lost[s] > 0 && `, ${r.lost[s]} ${r.lost[s] === 1 ? "reply" : "replies"} lost`}</span>}</td>
   );
   const { start, count } = live;
+  const off = limits?.live === false;
   return (
     <div className="box">
       <p className="small">Demo runs on Stellar testnet. No real money.</p>
-      {limits?.live !== false && <p><button className="button primary big" onClick={run} disabled={phase === "running"}>{phase === "running" ? "Running…" : phase === "idle" ? "Start a live run" : "Start another live run"}</button></p>}
-      {limits?.live === false && phase === "idle" && <p><strong>Live runs are switched off on this server.</strong> Here is a recorded run.</p>}
-      {limits?.live && <p className="quiet">You can start {limits.limits.runsPerIpPerHour} runs an hour. Only one runs at a time.</p>}
+      {/* The server says later whether live runs are on. Both answers have the same height, so nothing moves. */}
+      <p>{off ? <button className="button primary big" onClick={() => showRecorded("Here is a recorded run.")}>See a recorded run</button> : <button className="button primary big" onClick={run} disabled={phase === "running"}>{phase === "running" ? "Running…" : phase === "idle" ? "Start a live run" : "Start another live run"}</button>}</p>
+      <p className="quiet">{off ? "Live runs are switched off on this server." : `You can start ${limits?.live ? limits.limits.runsPerIpPerHour : "a few"} runs an hour. Only one runs at a time.`}</p>
       <div role="status">{message && <p><strong>{message}</strong></p>}</div>
 
       {(phase === "running" || phase === "counted") && (
@@ -157,7 +158,7 @@ export function Lab({ replay }: { replay: Replay }) {
         </div>
       )}
 
-      {(phase === "recorded" || (phase === "idle" && limits?.live === false)) && <Recorded replay={replay} />}
+      {phase === "recorded" && <Recorded replay={replay} />}
     </div>
   );
 }

@@ -645,4 +645,7 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
 - The landing page has the before/after code; the diagram of the states is on the docs page.
 - "Before" is the pattern of an issue in `docs/market-evidence.md` (the hash is dropped after a timeout and a new
   transaction is built), written by us. Both samples are files that the tests run.
+- Motion on the site (Samuel, 31 Dec): CSS and small observers, no animation package. Reduced motion turns all of it off. The hero's loop is
+  decoration, hidden from screen readers; the headline says the same in words. The landing page shows no `npm i payonce`, because
+  the package is not published: it says how to install from GitHub. "Built with" uses logos from Simple Icons, see `docs/CREDITS.md`.
 - `docs/PLAN.md` still shows D10 as open and names `docs/proof/`. It is never edited; this file holds the status.

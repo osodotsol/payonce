@@ -20,7 +20,12 @@ npm run site:dev           # while working on it
 - `/raw/` holds the evidence files byte for byte, so their checksums can be compared with `SHA256SUMS`.
 - **"Re-check the full run now"** (`lib/verify.ts`) loads the newest full chaos report from `/raw/`, checks its checksum,
   counts it again and compares every transaction with Horizon, all in the visitor's browser. `npm run verify` checks more.
-- **The receipt panel** (`components/live-receipt.tsx`) asks the contract and Horizon. It says "Recorded" until both have
+- **"See a real one"** on the landing page (`components/real-payment.tsx`, `readTries` in `lib/lookup.ts`) reads one payment that two servers sent
+  from Stellar's testnet servers, in the visitor's browser. A row fills in when its own answer is there. Nothing recorded is shown as read.
+- **Motion** is CSS in `app/globals.css`, inside `prefers-reduced-motion: no-preference`. `components/seen.tsx` starts what waits until it
+  is seen. Without motion or without JavaScript every page is whole. "Pause motion" stops the loops in the hero and the logos.
+- **Logos** are files in `public/logos/`; owners and licences are in `docs/CREDITS.md`.
+- **The receipt panel on Verify** (`components/live-receipt.tsx`) asks the contract and Horizon. It says "Recorded" until both have
   answered, and also when they do not answer.
 - The projects under "Stellar teams dealing with this problem" are read from `docs/market-evidence.md`.
 - The search box on Runs looks through the recorded runs. The live lookup there asks Stellar's public testnet

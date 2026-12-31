@@ -111,7 +111,7 @@ Every one of these payments is public, so you can count them yourself.
 **In the browser:** open [Verify](https://payonce-lemon.vercel.app/app/verify/) and press **Re-check the full run now**. It can take up to a minute.
 
 ![The browser check ends in VERIFY OK](docs/images/verify-ok.webp)
-*Live check, 28 Dec 2026: a browser counted our largest run again and compared every transaction with Horizon, Stellar's public server.*
+*Live check, 31 Dec 2026: a browser counted our largest run again and compared every transaction with Horizon, Stellar's public server.*
 
 **From a clone** (Node 24 and git):
 
@@ -256,7 +256,7 @@ MCP is the common way to give an AI agent tools. If the agent repeats a tool cal
 Paste an address. It needs no key and cannot send anything. The [web page](https://payonce-lemon.vercel.app/app/check/) reads testnet. The command line reads mainnet too: `npm run build`, then `node packages/payonce/dist/cli.js check-account <address> --network mainnet`.
 
 ![Check an account: 21 possible duplicates found on an account of our naive sender](docs/images/check-account.webp)
-*Live from Horizon, 28 Dec 2026, Stellar testnet: 21 possible duplicates on one account of our naive sender, each with its transactions.*
+*Live from Horizon, 31 Dec 2026, Stellar testnet: 21 possible duplicates on one account of our naive sender, each with its transactions.*
 
 ### Who it is for
 
@@ -417,8 +417,8 @@ Counted from Horizon alone, seed 20261225, 2026-12-24, testnet.
 Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md).
 <!-- stats:end -->
 
-![The runs page, with the full run, the quick run and the demo](docs/images/runs.webp)
-*Recorded runs, 24 Dec 2026, Stellar testnet. [Open every payment](https://payonce-lemon.vercel.app/app/runs/).*
+![The runs page, with the full run, the quick run and the three demos](docs/images/runs.webp)
+*Recorded runs, 24 to 30 Dec 2026, Stellar testnet. [Open every payment](https://payonce-lemon.vercel.app/app/runs/).*
 
 <!-- tests:start -->
 | Type | Passed | Command |

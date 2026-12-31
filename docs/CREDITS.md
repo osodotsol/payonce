@@ -13,6 +13,22 @@
 
 The photo is decoration. It shows no payment and no data. Markus Spiske and Pexels do not endorse PayOnce.
 
+## Logos ("Built with" on the landing page)
+
+The files in `apps/site/public/logos/` come from [Simple Icons](https://github.com/simple-icons/simple-icons) 16.42.0 and are unchanged. The site serves them
+itself. Simple Icons is published under CC0-1.0, except where it names another licence for an icon.
+
+| File | Used for | Source that Simple Icons names |
+| --- | --- | --- |
+| `stellar.svg` | Stellar, and next to the names Soroban and Horizon, which are parts of Stellar and have no icon there | <https://stellar.org/brand-resources> |
+| `rust.svg` | Rust. Licence: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Rust Foundation | `rust-lang.org` |
+| `typescript.svg` | TypeScript | `typescriptlang.org/branding` |
+| `nodedotjs.svg` | Node.js | <https://nodejs.org/en/about/branding> |
+| `sqlite.svg` | SQLite | <https://github.com/sqlite/sqlite> |
+| `modelcontextprotocol.svg` | MCP (Model Context Protocol) | <https://github.com/modelcontextprotocol> |
+
+Names and logos are trademarks of their owners. We show them only to say what PayOnce is built with. No endorsement is implied.
+
 ## Fonts
 
 Newsreader and Public Sans, SIL Open Font License. The licence texts are in `apps/site/fonts/`.

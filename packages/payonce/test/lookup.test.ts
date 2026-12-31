@@ -1,6 +1,6 @@
 // The Explorer's live lookups, which run in the visitor's browser, and the reader of the Lab's stream.
 
-import { Keypair, Networks, rpc } from "@stellar/stellar-sdk";
+import { Address, Keypair, Networks, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import * as lib from "../src/index.js";
 import { FAKE_CONTRACT, FakeRpc } from "./support/fake-rpc.js";
@@ -58,6 +58,47 @@ describe("a lookup by payment ID", () => {
       await world.stop();
     }
   }, 60_000);
+});
+
+describe("a payment that was sent twice", () => {
+  const good = "aa".repeat(32);
+  const refused = "bb".repeat(32);
+  const payer = Keypair.random().publicKey();
+  const to = Keypair.random().publicKey();
+  const q = { paymentId: "p:1", payer, contract: FAKE_CONTRACT, namespace: "payonce", to, amount: "2.5", hash: good, refused: { hash: refused } };
+  const field = (name: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val });
+  const testnet = ({ first = true, second = false, ledger = 7, amount = 25_000_000n, by = payer } = {}) => async (url: string) => {
+    const tx = (successful: boolean) => new Response(JSON.stringify({ successful, ledger, created_at: "", source_account: by, fee_charged: "1" }));
+    if (url.endsWith(good)) return tx(first);
+    if (url.endsWith(refused)) return tx(second);
+    const held = xdr.ScVal.scvMap([field("amount", nativeToScVal(amount, { type: "i128" })), field("ledger", nativeToScVal(7, { type: "u32" })), field("to", new Address(to).toScVal()), field("token", new Address(FAKE_CONTRACT).toScVal())]);
+    return new Response(JSON.stringify({ result: { results: [{ xdr: held.toXdr("base64") }] } }));
+  };
+  const read = async (get: unknown) => {
+    const { readTries } = await load("lookup.ts");
+    const seen: object[] = [];
+    return { seen, end: await readTries(q, (part: object) => seen.push(part), get).then(() => "good", () => "bad") };
+  };
+
+  it("gives each part as its answer comes, and ends well only if all of them fit", async () => {
+    const { seen, end } = await read(testnet());
+    expect(end).toBe("good");
+    expect(Object.assign({}, ...seen)).toEqual({ first: true, refused: true, to, amount: "2.5" });
+    expect(seen).toHaveLength(3);
+  });
+
+  it.each([
+    ["the first try failed", { first: false }, "first"], ["the second try went through", { second: true }, "refused"], ["the receipt has another amount", { amount: 1n }, "amount"],
+    ["another account sent them", { by: to }, "first"], ["the receipt is of another ledger", { ledger: 8 }, null],
+  ])("does not end well when %s", async (_why, change, never) => {
+    const { seen, end } = await read(testnet(change));
+    expect(end).toBe("bad");
+    if (never) expect(Object.assign({}, ...seen)).not.toHaveProperty(never);
+  });
+
+  it("does not end well without an answer", async () => {
+    expect(await read(() => Promise.reject(new Error("offline")))).toEqual({ seen: [], end: "bad" });
+  });
 });
 
 it("the Lab's stream is read line by line, however it is cut, letters of more than one byte too", async () => {

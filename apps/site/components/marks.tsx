@@ -39,8 +39,8 @@ export function Columns({ who, times, tallest, step = STEP }: { who: string; tim
     <svg className="columns" viewBox={`0 0 ${times.length * 10} ${height}`} preserveAspectRatio="none" style={{ height, maxWidth: `${times.length * 2.5}rem` }} role="img"
       aria-label={`${who}: ${more} of ${times.length} people were paid more than once, ${missing} not at all`}>
       {times.flatMap((n, i) => (n === 0
-        ? [<rect key={`${i}-0`} className="nobody" x={i * 10 + 1.5} y={height - 3} width="7" height="3" />]
-        : Array.from({ length: n }, (_, k) => <rect key={`${i}-${k}`} className={k ? "again" : "owed"} x={i * 10 + 1.5} y={height - (k + 1) * step + 2} width="7" height={step - 2} />)))}
+        ? [<rect key={`${i}-0`} style={{ "--n": i } as React.CSSProperties} className="nobody" x={i * 10 + 1.5} y={height - 3} width="7" height="3" />]
+        : Array.from({ length: n }, (_, k) => <rect key={`${i}-${k}`} style={{ "--n": i } as React.CSSProperties} className={k ? "again" : "owed"} x={i * 10 + 1.5} y={height - (k + 1) * step + 2} width="7" height={step - 2} />)))}
     </svg>
   );
 }
