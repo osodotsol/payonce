@@ -81,7 +81,7 @@ export async function runLab({ config, endpoints, timing, runNumber, missing, em
   const direct = client(endpoints.rpcUrl, 15_000);
 
   if (missing.length) {
-    emit({ type: "note", text: `Creating ${missing.length} recipient accounts. This is only needed once.` });
+    emit({ type: "note", text: `Creating ${missing.length} accounts for the people to pay. This is only needed once.` });
     await createAccounts({ client: direct, funder: config.payonce, pollMs: timing.pollMs }, missing.map((address) => ({ address, amount: "1" })));
   }
   // Payments up to here belong to earlier runs. The amounts alone would not tell, if the run numbers ever start again.
@@ -168,7 +168,7 @@ export async function runLab({ config, endpoints, timing, runNumber, missing, em
   const done = await Promise.allSettled([runNaive(), runPayOnce()]);
   if (signal.aborted) return;
   for (const [i, d] of done.entries()) {
-    if (d.status === "rejected") emit({ type: "note", text: `${i ? "PayOnce" : "The naive sender"} stopped early, because the network did not answer. The count below is still what the ledger shows.` });
+    if (d.status === "rejected") emit({ type: "note", text: `${i ? "The app with PayOnce" : "The app without PayOnce"} stopped early, because the network did not answer. The count below is still what Stellar shows.` });
   }
 
   // ---------- The count, from Horizon alone ----------

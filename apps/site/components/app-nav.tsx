@@ -9,15 +9,13 @@ const ICONS: Record<string, string> = {
   "Check an account": "M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3zM13.5 13.5 18 18",
   "Replay a crash": "M4 10a6 6 0 1 0 2-4.5M4 3v4h4",
   "Connect an agent": "M7 2v5M13 2v5M4 7h12v3a6 6 0 0 1-12 0zM10 16v3",
-  Runs: "M3 5h14M3 10h14M3 15h14",
-  Verify: "M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5zM7 10l2 2 4-4",
   Contract: "M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8",
   Source: "M7 5l-5 5 5 5M13 5l5 5-5 5",
   "Back to the site": "M17 10H4M9 5l-5 5 5 5",
 };
 const Icon = ({ name }: { name: string }) => <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={ICONS[name]} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 
-const PAGES = [["/app/", "Overview"], ["/app/live/", "Watch it live"], ["/app/check/", "Check an account"], ["/app/replay/", "Replay a crash"], ["/app/agent/", "Connect an agent"], ["/app/runs/", "Runs"], ["/app/verify/", "Verify"]] as const;
+const PAGES = [["/app/", "Overview"], ["/app/live/", "Watch it live"], ["/app/check/", "Check an account"], ["/app/replay/", "Replay a crash"], ["/app/agent/", "Connect an agent"]] as const;
 
 export function AppNav({ contract }: { contract: string }) {
   const path = usePathname();
@@ -32,7 +30,7 @@ export function AppNav({ contract }: { contract: string }) {
   return (
     <>
       <nav aria-label="App" className="side">{list}{back}</nav>
-      <details className="appmenu"><summary>{here?.[1] ?? "App"}: all pages of the app</summary><nav aria-label="App, small screens">{list}{back}</nav></details>
+      <details className="appmenu"><summary>{here?.[1] ?? "Menu"}: all pages of the app</summary><nav aria-label="App, small screens">{list}{back}</nav></details>
     </>
   );
 }

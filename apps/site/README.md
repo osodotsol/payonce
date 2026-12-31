@@ -1,7 +1,8 @@
 # PayOnce site
 
 Landing page and docs (`app/(site)/`), and the app (`app/app/`): Overview, Watch it live (the Lab), Check an account,
-Replay a crash, Connect an agent, Runs, Verify. Every page is made at build time. Only the Lab's two routes in
+Replay a crash, Connect an agent. These are written for users, in plain words. Runs (`/app/runs/`) and Verify (`/app/verify/`) hold the evidence
+and are for judges: the README and `JUDGES.md` link to them, and the site's menus do not. Every page is made at build time. Only the Lab's two routes in
 `app/api/lab/` need a server. The old addresses `/lab/` and `/explorer/…` lead to the new ones (`lib/redirects.ts`).
 
 ```powershell
@@ -25,6 +26,8 @@ npm run site:dev           # while working on it
 - The search box on Runs looks through the recorded runs. The live lookup there asks Stellar's public testnet
   servers from the visitor's browser (`lib/lookup.ts`). It only reads.
 - Fonts: Newsreader and Public Sans, in `fonts/` with their licences. Nothing is loaded from a font server.
+- **In the pages for users, the naive sender is called "Without PayOnce".** The chart in the footer is S1 of the newest full run. A test compares it with
+  what `npm run stats` puts in the README, and another keeps internal terms off these pages.
 - Tests: `site.test.ts`, `site-app.test.ts`, `lab.test.ts` and `lookup.test.ts` in `packages/payonce/test/`.
 
 ## The Lab
@@ -54,5 +57,5 @@ Without these the Lab shows recorded runs only. To try it on this machine, put t
 - A visitor's address is kept for an hour, as a keyed hash. Only Vercel's own header is believed; on any other
   host all visitors count as one.
 
-What a live run cannot show: a crash and a restart. The store lives only as long as the request. The page says so
-and shows the recorded run (S4).
+What a live run cannot show: a crash and a restart. The store lives only as long as the request. The page links to
+Replay a crash instead, which shows recorded runs (the console kill, and S4).

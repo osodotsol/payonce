@@ -2,7 +2,7 @@ import { TxLink } from "@/components/marks";
 import type { Kill } from "@/lib/evidence";
 
 const Paid = ({ payment, n }: { payment: Kill["payments"][number]; n: number }) => (
-  <li><span>Payment {n} lands, ledger {payment.ledger}</span><TxLink hash={payment.hash} /></li>
+  <li><span>Payment {n} arrives</span><TxLink hash={payment.hash} /></li>
 );
 
 /** The recorded console kill, in the order it happened. `open` shows every payment at once. */
@@ -13,18 +13,18 @@ export function KillTimeline({ kill, open = false }: { kill: Kill; open?: boolea
   return (
     <>
       <ol className="timeline">
-        {kill.setup.map((t) => <li key={t.hash}><span>Recipient accounts created, ledger {t.ledger}</span><TxLink hash={t.hash} /></li>)}
+        {kill.setup.map((t) => <li key={t.hash}><span>Accounts for the {kill.before.expected} people are created</span><TxLink hash={t.hash} /></li>)}
         <li><span>{kill.before.expected} payments saved, before anything is sent</span></li>
         {early.map((p, i) => <Paid key={p.hash} payment={p} n={i + 1} />)}
-        <li className="event bad"><span>Process killed ({kill.signal})</span></li>
-        <li><span>Horizon counts {kill.before.paidOnce} of {kill.before.expected} paid, ledger {kill.before.atLedger}</span></li>
-        <li className="event"><span>A new process starts and goes on with the list</span></li>
+        <li className="event bad"><span>The app is killed</span></li>
+        <li><span>Stellar shows {kill.before.paidOnce} of {kill.before.expected} people paid</span></li>
+        <li className="event"><span>The app starts again and goes on with the list</span></li>
         {late.slice(0, shown).map((p, i) => <Paid key={p.hash} payment={p} n={early.length + i + 1} />)}
       </ol>
       {late.length > shown && <details><summary>{late.length - shown} more payments</summary><ol className="timeline">{late.slice(shown).map((p, i) => <Paid key={p.hash} payment={p} n={early.length + shown + i + 1} />)}</ol></details>}
       <ol className="timeline" style={{ marginTop: 0 }}>
-        <li className="event"><span>Horizon counts {kill.after.paidOnce} of {kill.after.expected}, each paid once, ledger {kill.after.atLedger}</span></li>
-        <li><span>The same list is sent again. Still {kill.again.paidOnce}, each once, ledger {kill.again.atLedger}</span></li>
+        <li className="event"><span>Stellar shows {kill.after.paidOnce} of {kill.after.expected} people paid, each once</span></li>
+        <li><span>The same list is sent again. Still {kill.again.paidOnce} people, each paid once</span></li>
       </ol>
     </>
   );
@@ -48,9 +48,9 @@ export function KillInShort({ kill }: { kill: Kill }) {
   return (
     <ol className="timeline">
       <Some payments={early} from={0} />
-      <li className="event bad"><span>Process killed, {kill.before.paidOnce} of {kill.before.expected} paid</span></li>
+      <li className="event bad"><span>The app is killed, {kill.before.paidOnce} of {kill.before.expected} paid</span></li>
       <Some payments={kill.payments.filter((p) => !p.early)} from={early.length} />
-      <li className="event good"><span>{kill.after.paidOnce} of {kill.after.expected}, each once</span><span className="small">Horizon, ledger {kill.after.atLedger}</span></li>
+      <li className="event good"><span>{kill.after.paidOnce} of {kill.after.expected}, each paid once</span></li>
     </ol>
   );
 }

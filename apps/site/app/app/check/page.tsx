@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CheckAccount } from "@/components/check-account";
-import { Code, Proof } from "@/components/parts";
-import { addOns, example, raw } from "@/lib/site";
+import { Code } from "@/components/parts";
+import { example } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Check an account" };
 
@@ -9,8 +9,7 @@ export default function CheckPage() {
   return (
     <>
       <h1>Check an account</h1>
-      <p className="lead">Lists the payments an account sent that look like one payment made more than once, with the reason and every transaction. It cannot know what was intended: a salary paid each month looks the same.</p>
-      <p><Proof of={addOns.checkAccount} /> · <a href={raw("PROTOCOL-audit-account.txt")}>pass rules</a></p>
+      <p className="lead">See the payments an account sent that look like one payment made more than once, with the reason and every transaction. It cannot know what was intended: a salary paid each month looks the same.</p>
       <div className="box"><CheckAccount example={example} /></div>
       <section className="box" aria-labelledby="meaning">
         <h2 id="meaning">What strong and weak mean</h2>
@@ -24,9 +23,10 @@ export default function CheckPage() {
       </section>
       <section className="box" aria-labelledby="where">
         <h2 id="where">Where the answer comes from</h2>
-        <p>Your browser asks Stellar&apos;s public testnet server, Horizon, directly. It reads; it cannot sign or send, and it needs no key. This site does not see which account you check. Testnet is reset from time to time, and then its old payments are gone.</p>
-        <p>The same check on the command line, in the repo, after <code>npm run build</code>. It can read mainnet too:</p>
-        <Code label="Command to check an account">{"node packages/payonce/dist/cli.js check-account G... --from 2026-12-01 --window 10"}</Code>
+        <p>Your browser asks Stellar&apos;s public testnet server directly. It only reads: it cannot send anything, and it needs no key. This site does not see which account you check.</p>
+        <h3 id="mainnet">Check a mainnet account</h3>
+        <p>Use the same check on the command line, in the repo, after <code>npm run build</code>:</p>
+        <Code label="Command to check an account">{"node packages/payonce/dist/cli.js check-account G... --network mainnet --from 2026-12-01 --window 10"}</Code>
       </section>
     </>
   );

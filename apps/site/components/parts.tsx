@@ -1,23 +1,10 @@
 import type { ReactNode } from "react";
 import { Address, TxLink } from "@/components/marks";
-import { raw, shortDay, when } from "@/lib/site";
 import type { Transaction, scenarioRows } from "@/lib/evidence";
 import { SENDER_NAMES } from "@/lib/evidence";
 import { number } from "@/lib/site";
 
 export { Address, TxLink };
-
-/** Says what an add-on's live run showed. It is read from evidence/, so it cannot claim more than that. */
-export const Proof = ({ of }: { of: { proven: boolean; file: string | null; date: string | null } }) =>
-  of.file && of.date
-    ? <a href={raw(of.file)}>{of.proven ? "Tested live on testnet: PASS" : "Experimental. Live testnet run: not passed"}, {when(of.date)}</a>
-    : <strong>Experimental: tested offline, no live testnet run recorded yet</strong>;
-
-/** The same in a small label. Without a run that passed it says so, in no colour. */
-export const Tested = ({ of, href }: { of: { proven: boolean; file: string | null; date: string | null }; href?: string }) =>
-  of.proven && of.file && of.date
-    ? <a className="tested" href={href ?? raw(of.file)}><span aria-hidden="true">✓ </span>Tested live · {shortDay(of.date)}</a>
-    : <span className="small">Experimental: no live run passed yet</span>;
 
 export const Code = ({ children, label }: { children: string; label: string }) => (
   <pre tabIndex={0} aria-label={label}><code>{children}</code></pre>

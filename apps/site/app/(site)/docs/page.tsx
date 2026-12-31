@@ -1,24 +1,25 @@
 import type { Metadata } from "next";
 import { ANY_OPEN, TRANSITIONS, type FromSpec } from "payonce";
-import { Code, Proof, Scroll } from "@/components/parts";
+import { Code, Scroll } from "@/components/parts";
 import { StateDiagram } from "@/components/diagram";
-import { feeOf, totals } from "@/lib/evidence";
-import { addOns, fact, latest, number, raw, receiptTtl, runUrl, snippet } from "@/lib/site";
+import { feeOf } from "@/lib/evidence";
+import { latest, number, snippet } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Docs" };
 
 const from = (f: FromSpec) => (f === null ? "(none)" : f === ANY_OPEN ? "any open state" : f);
 
+/** The library names its rules and failure cases in these notes. Readers of this page do not need the numbers. */
+const plain = (ref: string) => ref.replace(/^(?:[RF]\d+(?:, )?)+: /, "").replace(/ \([RF]\d+\)|, [RF]\d+(?=\))/g, "");
+
 export default function Docs() {
-  const ttl = receiptTtl();
-  const limit = totals(latest.data).unprotected;
   const fee = (sender: "classic" | "receipt") => number(feeOf(latest.data, sender).highest);
   return (
     <div className="wrap docs">
       <nav aria-label="On this page" className="toc">
         <ul>
           <li><a href="#quickstart">Quickstart</a></li><li><a href="#modes">Which mode</a></li><li><a href="#api">API</a></li>
-          <li><a href="#agents">AI agents</a></li><li><a href="#states">States</a></li><li><a href="#limits">Limits</a></li>
+          <li><a href="#agents">AI agents</a></li><li><a href="#states">States</a></li>
         </ul>
       </nav>
       <div>
@@ -46,8 +47,8 @@ export default function Docs() {
               <tbody>
                 <tr><th scope="row">Use it when</th><td>One machine pays. Several processes are fine if they share one SQLite file</td><td>Two or more servers may pay the same list, each with its own store</td></tr>
                 <tr><th scope="row">What stops the second payment</th><td>The record in your store</td><td>The contract on the ledger, and your store</td></tr>
-                <tr><th scope="row">Two servers with separate stores</th><td><strong>Can pay twice.</strong> In our run, {number(limit.more)} of {number(limit.payments)} people were paid more than once (<a href={runUrl(latest.id, "S5c")}>S5c</a>)</td><td>One payment lands and the other is refused</td></tr>
-                <tr><th scope="row">Network fee in our run, in stroops</th><td>{fee("classic")}</td><td>{fee("receipt")}</td></tr>
+                <tr><th scope="row">Two servers with separate stores</th><td><strong>Can pay twice.</strong> Use receipt mode, or one shared store</td><td>One payment lands and the other is refused</td></tr>
+                <tr><th scope="row">Network fee on testnet, in stroops</th><td>{fee("classic")}</td><td>{fee("receipt")}</td></tr>
                 <tr><th scope="row">Proof on the ledger</th><td>An ordinary payment</td><td>A payment and a receipt: token, recipient, amount, ledger</td></tr>
               </tbody>
             </table>
@@ -81,7 +82,7 @@ export default function Docs() {
                 <tr><th scope="row"><code>mode</code>, <code>receiptContract</code></th><td><code>&quot;classic&quot;</code>, or <code>&quot;receipt&quot;</code> with the contract&apos;s address</td></tr>
                 <tr><th scope="row"><code>namespace</code></th><td>Keeps the keys of two apps with the same payer apart</td></tr>
                 <tr><th scope="row"><code>lockTtlMs</code></th><td>How long the payments of a crashed process stay locked before another one may go on with them</td></tr>
-                <tr><th scope="row"><code>allowMainnet</code>, <code>spendCap</code></th><td>Mainnet is refused unless both are set. Nothing here has run on mainnet</td></tr>
+                <tr><th scope="row"><code>allowMainnet</code>, <code>spendCap</code></th><td>Mainnet is refused unless both are set. So far PayOnce has only paid on testnet</td></tr>
               </tbody>
             </table>
           </Scroll>
@@ -99,7 +100,7 @@ const agent = createAgentPayments({
   approve: (payment) => askAPerson(payment), // only true lets it through
 });
 await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</Code>
-          <p>It cannot tell when a model decides to pay a second time: that is a new call, and so a new payment. The cap for each run and the approval are for that. Take <code>runId</code> and <code>toolCallId</code> from your framework, never from the model&apos;s own text. One recorded testnet run uses it, through our MCP server: <Proof of={addOns.mcp} />. The rest of its tests run on the pretend ledger.</p>
+          <p>It cannot tell when a model decides to pay a second time: that is a new call, and so a new payment. The cap for each run and the approval are for that. Take <code>runId</code> and <code>toolCallId</code> from your framework, never from the model&apos;s own text.</p>
         </section>
 
         <section aria-labelledby="states">
@@ -109,24 +110,11 @@ await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</
           <p>While a transaction can still land, PayOnce sends the same signed bytes again. A new one is built only after the old one is proven dead: its last valid ledger has passed, and it is still not found one ledger later.</p>
           <Scroll label="Every allowed step">
             <table>
-              <caption>Every allowed step, read from the library when this page is built.</caption>
+              <caption>Every allowed step</caption>
               <thead><tr><th scope="col">From</th><th scope="col">Because</th><th scope="col">To</th></tr></thead>
-              <tbody>{TRANSITIONS.map((t) => <tr key={`${t.from}${t.event}`}><td><code>{from(t.from)}</code></td><td>{t.ref}</td><td><code>{t.to}</code></td></tr>)}</tbody>
+              <tbody>{TRANSITIONS.map((t) => <tr key={`${t.from}${t.event}`}><td><code>{from(t.from)}</code></td><td>{plain(t.ref)}</td><td><code>{t.to}</code></td></tr>)}</tbody>
             </table>
           </Scroll>
-          <p>R1 to R8 are the rules and F01 to F14 the failure cases in <code>docs/PLAN.md</code>.</p>
-        </section>
-
-        <section aria-labelledby="limits">
-          <h2 id="limits">Limits</h2>
-          <ul className="plain">
-            <li><strong>Two servers with separate stores in classic mode (S5c).</strong> Not protected. In our run {number(limit.more)} of {number(limit.payments)} people were <a href={runUrl(latest.id, "S5c")}>paid more than once</a>. Use receipt mode or one shared store.</li>
-            <li><strong>Receipts expire.</strong> Testnet keeps a receipt for {number(ttl.ledgers)} ledgers, about {number(ttl.days)} days. PayOnce does not extend it, and we have not tested what happens later. Do not count on a receipt to stop a retry that comes after that.</li>
-            <li><strong>A blocked duplicate costs a fee.</strong> When two servers race and the contract refuses one, that transaction still pays the network. We measured {number(fact.blocked.fee)} stroops (<a href={raw(fact.blocked.file)}>record</a>). It moves no money.</li>
-            <li><strong>RPC servers forget.</strong> They keep transactions for about 7 days. An older open payment is settled from its receipt, or ends as <code>NEEDS_ATTENTION</code>.</li>
-            <li><strong>One payment at a time for each payer.</strong> Stellar takes an account&apos;s transactions in order. More speed needs more paying accounts.</li>
-            <li><strong>Testnet only.</strong> The mainnet guard has been tested offline only.</li>
-          </ul>
         </section>
       </div>
     </div>

@@ -23,7 +23,7 @@ export function labSteps({ started, notes, rows, counted }: LabSoFar): LabStep[]
     { name: "Creating accounts", state: state(true, started), detail: created ? "new recipients" : started ? "not needed, they exist" : "checking" },
     { name: "Sending", state: state(started, allDone), detail: sent ? `${sent} sent` : "" },
     { name: "Reply lost", state: state(lost > 0, allDone), detail: lost ? `${lost} lost` : allDone ? "none this time" : "" },
-    { name: "Asking the ledger", state: state(sent > 0, counted || payonceDone), detail: rows.length ? `${confirmed} of ${rows.length} confirmed` : "" },
-    { name: "Counting on Horizon", state: state(allDone, counted), detail: "" },
+    { name: "Asking Stellar", state: state(sent > 0, counted || payonceDone), detail: rows.length ? `${confirmed} of ${rows.length} paid` : "" },
+    { name: "Counting on Stellar", state: state(allDone, counted), detail: "" },
   ];
 }

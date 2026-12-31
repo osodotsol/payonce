@@ -5,8 +5,7 @@ import type { Answer } from "@/lib/lab/handle";
 import type { Replay } from "@/lib/lab/replay";
 import type { Counted, LabEvent, LabSender } from "@/lib/lab/run";
 import { Address, Badge, Columns, ColumnsKey, TxLink } from "@/components/marks";
-import { contractUrl, accountUrl } from "@/lib/links";
-import { runUrl } from "@/lib/links";
+import { accountUrl, contractUrl } from "@/lib/links";
 import { labSteps, type LabRow } from "@/lib/lab/steps";
 import { readLines } from "@/lib/lines";
 
@@ -15,20 +14,24 @@ type Count = Extract<LabEvent, { type: "count" }>;
 type Row = LabRow;
 interface Live { start: Start | null; rows: Row[]; notes: string[]; count: Count | null }
 const EMPTY: Live = { start: null, rows: [], notes: [], count: null };
-/** What the naive sender believes. PayOnce's states are shown under their own names. */
+const WITHOUT = "Without PayOnce";
+const WITH = "With PayOnce";
+/** What the simple app believes, and PayOnce's states, in plain words. */
 const BELIEFS: Record<string, string> = { PAYING: "paying…", PAID: "says: paid", GAVE_UP: "says: not paid", FAILED: "says: failed", UNKNOWN: "says: unknown" };
+
+const STATES: Record<string, string> = { INTENT_SAVED: "saved", SIGNED: "signed", SENT: "sent, asking Stellar…", PROVEN_DEAD: "expired, making a new one", CONFIRMED: "paid", NEEDS_ATTENTION: "stopped, needs a person" };
 
 const Hashes = ({ hashes }: { hashes: string[] }) => (
   <td className={hashes.length !== 1 ? "wrong" : ""}><strong>{hashes.length}×</strong> {hashes.map((h) => <TxLink key={h} hash={h} />)}</td>
 );
 
 /** The same table for a live count and for a recorded one. Only the label says which it is. */
-function CountTable({ caption, payonceName, senders, recipients }: { caption: string; payonceName: string; senders: Record<LabSender, Counted>; recipients: { recipient: string; naive: string[]; payonce: string[] }[] }) {
+function CountTable({ caption, senders, recipients }: { caption: string; senders: Record<LabSender, Counted>; recipients: { recipient: string; naive: string[]; payonce: string[] }[] }) {
   const table = (
     <div className="scroll" role="region" aria-label={caption} tabIndex={0}>
       <table>
         <caption>{caption}</caption>
-        <thead><tr><th scope="col">Recipient</th><th scope="col">Naive sender</th><th scope="col">{payonceName}</th></tr></thead>
+        <thead><tr><th scope="col">Person</th><th scope="col">{WITHOUT}</th><th scope="col">{WITH}</th></tr></thead>
         <tbody>{recipients.map((r) => <tr key={r.recipient}><th scope="row"><Address value={r.recipient} /></th><Hashes hashes={r.naive} /><Hashes hashes={r.payonce} /></tr>)}</tbody>
       </table>
     </div>
@@ -39,21 +42,20 @@ function CountTable({ caption, payonceName, senders, recipients }: { caption: st
     <>
       <div className="grids">
         {(["naive", "payonce"] as const).map((s) => (
-          <div key={s} className="tally"><strong className={senders[s].paidOnce === senders[s].expected ? "right" : "wrong"}>{senders[s].paidOnce} of {senders[s].expected} paid exactly once</strong><br />{s === "naive" ? "Naive sender" : payonceName}: {senders[s].paidMoreThanOnce} paid more than once, {senders[s].missing} not paid<Columns who={s === "naive" ? "Naive sender" : payonceName} times={timesPaid(s)} tallest={tallest} /></div>
+          <div key={s} className="tally"><strong className={senders[s].paidOnce === senders[s].expected ? "right" : "wrong"}>{senders[s].paidOnce} of {senders[s].expected} paid exactly once</strong><br />{s === "naive" ? WITHOUT : WITH}: {senders[s].paidMoreThanOnce} paid more than once, {senders[s].missing} not paid<Columns who={s === "naive" ? WITHOUT : WITH} times={timesPaid(s)} tallest={tallest} /></div>
         ))}
       </div>
       <p>One column is one person. <ColumnsKey missing={[...timesPaid("naive"), ...timesPaid("payonce")].includes(0)} /></p>
-      {recipients.length > 20 ? <details><summary>All {recipients.length} recipients, with every transaction</summary>{table}</details> : table}
+      {recipients.length > 20 ? <details><summary>All {recipients.length} people, with every payment</summary>{table}</details> : table}
     </>
   );
 }
 
 export function Recorded({ replay }: { replay: Replay }) {
-  const date = `${replay.startedAt.slice(0, 16).replace("T", " ")} UTC`;
   return (
     <div className="recorded">
-      <p><Badge /> {replay.scenario}: {replay.title}. Testnet run of {date}, not made for you now. <a href={runUrl(replay.report, replay.scenario)}>The full record</a>.</p>
-      <CountTable caption={`Recorded on ${date}, counted from Horizon`} payonceName={replay.payonceName} senders={{ naive: replay.naive, payonce: replay.payonce }} recipients={replay.recipients} />
+      <p><Badge /> An earlier run on Stellar testnet, not made for you now.</p>
+      <CountTable caption="What Stellar shows" senders={{ naive: replay.naive, payonce: replay.payonce }} recipients={replay.recipients} />
     </div>
   );
 }
@@ -78,7 +80,7 @@ export function Lab({ replay }: { replay: Replay }) {
     if (event.type === "count") {
       setPhase("counted");
       const { naive, payonce } = event.senders;
-      setMessage(`Counted. Naive sender: ${naive.paidMoreThanOnce} of ${naive.expected} paid more than once. PayOnce: ${payonce.paidOnce} of ${payonce.expected} paid exactly once.`);
+      setMessage(`Done. Without PayOnce: ${naive.paidMoreThanOnce} of ${naive.expected} people paid more than once. With PayOnce: ${payonce.paidOnce} of ${payonce.expected} paid exactly once.`);
     }
     setLive((old) => {
       switch (event.type) {
@@ -94,7 +96,7 @@ export function Lab({ replay }: { replay: Replay }) {
   async function run() {
     setLive(EMPTY);
     setPhase("running");
-    setMessage("Live run on testnet. It takes a minute or two.");
+    setMessage("Your run has started. It takes a minute or two.");
     abort.current = new AbortController();
     let last = "";
     try {
@@ -108,18 +110,19 @@ export function Lab({ replay }: { replay: Replay }) {
     } catch {
       if (abort.current.signal.aborted) return;
     }
-    if (!["end", "replay", "stopped"].includes(last)) showRecorded("The connection to the live run was lost before the end, so it proves nothing either way. Here is a recorded run.");
+    if (!["end", "replay", "stopped"].includes(last)) showRecorded("The connection to the live run was lost before the end, so we cannot say how it went. Here is a recorded run.");
   }
 
   const cell = (r: Row, s: LabSender) => (
-    <td>{s === "naive" ? (BELIEFS[r.naive] ?? r.naive) : r.payonce === "waiting" ? "waiting" : <code>{r.payonce}</code>}{r.sent[s] > 0 && <span className="quiet"> sent {r.sent[s]}×{r.lost[s] > 0 && `, ${r.lost[s]} ${r.lost[s] === 1 ? "reply" : "replies"} lost`}</span>}</td>
+    <td>{s === "naive" ? (BELIEFS[r.naive] ?? r.naive) : (STATES[r.payonce] ?? r.payonce)}{r.sent[s] > 0 && <span className="quiet"> sent {r.sent[s]}×{r.lost[s] > 0 && `, ${r.lost[s]} ${r.lost[s] === 1 ? "reply" : "replies"} lost`}</span>}</td>
   );
   const { start, count } = live;
   return (
     <div className="box">
+      <p className="small">Demo runs on Stellar testnet. No real money.</p>
       {limits?.live !== false && <p><button className="button primary big" onClick={run} disabled={phase === "running"}>{phase === "running" ? "Running…" : phase === "idle" ? "Start a live run" : "Start another live run"}</button></p>}
       {limits?.live === false && phase === "idle" && <p><strong>Live runs are switched off on this server.</strong> Here is a recorded run.</p>}
-      {limits?.live && <p className="quiet">Limits: {limits.limits.runsPerIpPerHour} runs an hour for each visitor; {limits.limits.paymentsPerDay} payments and {limits.limits.xlmPerDay} test XLM a day for everybody together. One run at a time.</p>}
+      {limits?.live && <p className="quiet">You can start {limits.limits.runsPerIpPerHour} runs an hour. Only one runs at a time.</p>}
       <div role="status">{message && <p><strong>{message}</strong></p>}</div>
 
       {(phase === "running" || phase === "counted") && (
@@ -130,25 +133,25 @@ export function Lab({ replay }: { replay: Replay }) {
 
       {phase !== "idle" && start && (
         <div className="live">
-          <p><Badge live /> {phase === "recorded" ? "What was seen of your run before it stopped. It was not counted." : "Made for you now, on testnet."} Each sender pays {start.amount} XLM to the same {start.recipients.length} accounts. About {start.lostReplies}% of the replies to a send are thrown away on purpose, by the same rule for both.</p>
+          <p><Badge live /> {phase === "recorded" ? "What we saw of your run before it stopped." : "Made for you now."} Each app pays {start.amount} test XLM to the same {start.recipients.length} people. We throw away about {start.lostReplies}% of the network's replies on purpose, by the same rule for both.</p>
           {live.notes.map((n) => <p key={n}>{n}</p>)}
-          <div className="scroll" role="region" aria-label="What the senders report" tabIndex={0}>
+          <div className="scroll" role="region" aria-label="What each app reports" tabIndex={0}>
             <table>
-              <caption>What each sender reports while it pays. It is not the count.</caption>
-              <thead><tr><th scope="col">Recipient</th><th scope="col">Naive sender</th><th scope="col">PayOnce, receipt mode</th></tr></thead>
+              <caption>What each app believes while it pays. Stellar decides at the end.</caption>
+              <thead><tr><th scope="col">Person</th><th scope="col">{WITHOUT}</th><th scope="col">{WITH}</th></tr></thead>
               <tbody>{live.rows.map((r, i) => <tr key={start.recipients[i]}><th scope="row"><Address value={start.recipients[i]!} /></th>{cell(r, "naive")}{cell(r, "payonce")}</tr>)}</tbody>
             </table>
           </div>
-          <p className="quiet">PayOnce sends the same signed transaction again until it sees it on the ledger; that can only pay once. The naive sender makes a new one each time.</p>
-          {phase === "running" && <p>When both are done, the payments are counted on Horizon, Stellar&apos;s public ledger server.</p>}
+          <p className="quiet">PayOnce sends the same signed payment again until it sees it on Stellar, and that can only pay once. The other app makes a new payment each time.</p>
+          {phase === "running" && <p>When both are done, we count the payments on Stellar.</p>}
           {count && phase !== "recorded" && (
             <>
-              <h3>What the ledger shows</h3>
+              <h3>What Stellar shows</h3>
               {count.outOfTime && <p><strong>The time for one run was up before every payment was finished.</strong> A payment that is not finished is not lost or paid twice, but this page cannot finish it.</p>}
-              <CountTable caption={`Live, counted from Horizon at ledger ${count.ledger}`} payonceName="PayOnce, receipt mode" senders={count.senders} recipients={count.recipients} />
-              {count.senders.naive.paidMoreThanOnce === 0 && <p>This time the naive sender paid nobody twice. It depends on which replies are lost, and when.</p>}
-              {count.failed.length > 0 && <p>Transactions that reached the ledger, failed and moved no money: {count.failed.map((f) => <span key={f.hash}><TxLink hash={f.hash} />({f.sender === "naive" ? "naive" : "PayOnce"}) </span>)}</p>}
-              <p className="quiet">Payers: <a href={accountUrl(start.payers.naive)}>naive sender</a>, <a href={accountUrl(start.payers.payonce)}>PayOnce</a>. <a href={contractUrl(start.receiptContract)}>Receipt contract</a>. Started {start.startedAt.slice(0, 19).replace("T", " ")} UTC.</p>
+              <CountTable caption="Counted on Stellar just now" senders={count.senders} recipients={count.recipients} />
+              {count.senders.naive.paidMoreThanOnce === 0 && <p>This time nobody was paid twice without PayOnce either. It depends on which replies are lost, and when.</p>}
+              {count.failed.length > 0 && <p>Payments that Stellar refused, so no money moved: {count.failed.map((f) => <span key={f.hash}><TxLink hash={f.hash} />({f.sender === "naive" ? "without PayOnce" : "with PayOnce"}) </span>)}</p>}
+              <p className="quiet">See it on Stellar: <a href={accountUrl(start.payers.naive)}>the account without PayOnce</a>, <a href={accountUrl(start.payers.payonce)}>the account with PayOnce</a>, <a href={contractUrl(start.receiptContract)}>the PayOnce contract</a>.</p>
             </>
           )}
         </div>

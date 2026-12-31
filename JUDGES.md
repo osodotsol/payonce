@@ -24,13 +24,14 @@ Run every command from the root of the repo.
 ## The live site (3 minutes)
 
 1. **[Watch it live](https://payonce-lemon.vercel.app/app/live/).** Press **Start a live run**. It makes new testnet transactions, and
-   [our recorded run of it](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json) took less than a minute. **You should see** PayOnce with 5 of 5 paid
-   exactly once. PayOnce must show 0 paid twice. The page marks every run
+   [our recorded run of it](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json) took less than a minute. **You should see** "With PayOnce" with 5 of 5 paid
+   exactly once. It must show 0 paid twice. "Without PayOnce" is our deliberately naive sender. The page marks every run
    Live or Recorded.
 2. **[Replay a crash](https://payonce-lemon.vercel.app/app/replay/).** **You should see** a payout app that was killed and started again, and the
    whole list paid once. Recorded run, 25 Dec 2026, Stellar testnet.
 3. **[Verify](https://payonce-lemon.vercel.app/app/verify/).** Press **Re-check the full run now**. **You should see** `VERIFY OK` after up to a
    minute. Your browser asks Stellar's public server directly.
+   Every recorded payment, with its transaction: [Runs](https://payonce-lemon.vercel.app/app/runs/). Both pages are for judges: the site's menu does not list them.
 4. **[Check an account](https://payonce-lemon.vercel.app/app/check/).** Press **Try an example**. **You should see** a list of *possible duplicates* on an account of
    our naive sender, with every transaction.
    The page reads testnet. The command line reads mainnet too ([how](README.md#use-it-your-way)).

@@ -11,12 +11,12 @@ const shown = 50;
 /** The counts of one check, in one line of figures. */
 const Found = ({ live = false, payments, strong, weak }: { live?: boolean; payments: number; strong: number; weak: number }) => (
   <div className="found">
-    <p><Badge live={live} /> {live ? "This account" : "Our naive sender"}</p>
+    <p><Badge live={live} /> {live ? "This account" : "An example account"}</p>
     <dl><div><dt>possible duplicates</dt><dd className={strong + weak ? "wrong" : ""}>{(strong + weak).toLocaleString("en-US")}</dd></div><div><dt>payments sent</dt><dd>{payments.toLocaleString("en-US")}</dd></div></dl>
   </div>
 );
 
-/** `example` is an account of our naive sender. In a card there are no dates, and the result is short. */
+/** `example` is a testnet account that paid people twice. In a card there are no dates, and the result is short. */
 export function CheckAccount({ example, card = false }: { example: CheckedExample; card?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +53,7 @@ export function CheckAccount({ example, card = false }: { example: CheckedExampl
         <div className="actions">
           <input ref={input} id="check-account" name="account" className="mono" autoComplete="off" spellCheck={false} placeholder="G…" required />
           <button className="button primary" disabled={busy}>{busy ? "Reading…" : "Check"}</button>
-          <button type="button" className="button" disabled={busy} title="An account of our naive sender" onClick={() => { if (input.current) { input.current.value = example.account; input.current.form?.requestSubmit(); } }}>Try an example</button>
+          <button type="button" className="button" disabled={busy} title="A testnet account that paid people twice" onClick={() => { if (input.current) { input.current.value = example.account; input.current.form?.requestSubmit(); } }}>Try an example</button>
         </div>
         {!card && (
           <details>
@@ -68,7 +68,7 @@ export function CheckAccount({ example, card = false }: { example: CheckedExampl
       {card && !result && !message && <Found {...example} />}
       {result && (
         <>
-          {card ? <Found live payments={result.payments} strong={result.summary.strong} weak={result.summary.weak} /> : <p><Badge live /> {result.payments.toLocaleString("en-US")} payments sent, in {result.operationsRead.toLocaleString("en-US")} operations read from Horizon.</p>}
+          {card ? <Found live payments={result.payments} strong={result.summary.strong} weak={result.summary.weak} /> : <p><Badge live /> {result.payments.toLocaleString("en-US")} payments sent, in {result.operationsRead.toLocaleString("en-US")} operations read from Stellar.</p>}
           {!result.complete && <p><strong>Not complete:</strong> only the newest {result.operationsRead.toLocaleString("en-US")} operations were read. Choose a shorter range.</p>}
           {card && first && <p className="small foundone">Such as {first.count} payments of {first.amount} {first.asset === "native" ? "XLM" : first.asset.split(":")[0]} to one person. <a href="/app/check/">See all</a></p>}
           {!card && result.possibleDuplicates.length > 0 && (

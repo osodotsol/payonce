@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { Address, Keypair, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const ROOT = new URL("../../../", import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- modules of another workspace
@@ -159,10 +159,43 @@ describe("the recorded crash and the recorded receipt", () => {
   });
 });
 
-it("the site takes the receipt lifetime from the measured record, not from the comment in the contract (F-69)", () => {
+it("where the site says how long a receipt lasts, it is what was measured, not the comment in the contract (F-69)", () => {
   expect(text("evidence/receipt-lifetime.md").replaceAll("\r\n", "\n")).toMatch(/The ledger gives 120,960, about\s+7 days/);
-  expect(text("apps/site/lib/site.ts")).toContain("receipt-lifetime.md");
+  expect(text("apps/site/components/live-receipt.tsx")).toContain("Receipts last about 7 days,");
   expect(text("apps/site/lib/site.ts")).not.toContain("TTL_EXTEND");
+});
+
+describe("the pages for users", () => {
+  /** The pages and everything they show. The recorded runs and the check have pages of their own, linked from the README. */
+  const PAGES = ["app/(site)/page.tsx", "app/(site)/docs/page.tsx", "app/not-found.tsx", ...["page", "layout", "live/page", "check/page", "replay/page", "agent/page"].map((p) => `app/app/${p}.tsx`)];
+  const PARTS = ["app-nav", "check-account", "chips", "footer", "header", "kill-timeline", "lab"].map((p) => `components/${p}.tsx`);
+  const shown = (file: string) => text(`apps/site/${file}`).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|@\/lib\/evidence|result\.evidence\.txHash/gm, "");
+
+  it.each([...PAGES, ...PARTS])("%s has no words, codes or links that are for judges", (file) => {
+    for (const no of [/naive sender/i, /\bjudges?\b/i, /not counted/i, /\bscenario/i, /\bS\d[a-c]?\b/, /\bF-?\d\d\b/, /PROTOCOL-/, /#limits|>Limits/, /every transaction checkable/i, /\/app\/(runs|verify)\//, /runUrl|raw\(/, /\bevidence\b/i]) expect(shown(file)).not.toMatch(no);
+  });
+
+  it("the page that sends payments says that it is a demo, once", () => {
+    expect(shown("components/lab.tsx").split("Demo runs on Stellar testnet. No real money.")).toHaveLength(2);
+  });
+
+  it("the pages for judges stay where the README and JUDGES.md link to them", () => {
+    for (const page of ["runs", "verify"]) {
+      expect(text(`apps/site/app/app/${page}/page.tsx`)).toContain("export default function");
+      for (const doc of ["README.md", "JUDGES.md"]) expect(text(doc)).toContain(`https://payonce-lemon.vercel.app/app/${page}/`);
+    }
+  });
+
+  it("the chart in the footer has the figures that npm run stats puts in the README", async () => {
+    vi.stubEnv("PAYONCE_ROOT", decodeURIComponent(ROOT.pathname).replace(/^\/([A-Za-z]:)/, "$1"));
+    const { lostReplies } = await load("apps/site/lib/site.ts");
+    vi.unstubAllEnvs();
+    expect(lostReplies.senders.map((s: { who: string }) => s.who)).toEqual(["Without PayOnce", "With PayOnce"]);
+    for (const [i, name] of ["naive", "receipt"].entries()) {
+      const { times, again } = lostReplies.senders[i] as { times: number[]; again: number };
+      expect(text("README.md")).toContain(`counts chaos S1 ${name}: ${times.length} payments, ${times.filter((n) => n === 1).length} once, ${again} more than once, `);
+    }
+  });
 });
 
 it("the projects are the rows of docs/market-evidence.md that have a link", async () => {
@@ -190,7 +223,7 @@ describe("the steps of a live run", () => {
 
   it("does not claim accounts were created or replies lost when none were", async () => {
     const done = await steps({ started: true, notes: [], rows: [row("PAID", "CONFIRMED", 2)], counted: true });
-    expect([done[0]?.detail, done[2]?.detail, done[3]?.detail]).toEqual(["not needed, they exist", "none this time", "1 of 1 confirmed"]);
+    expect([done[0]?.detail, done[2]?.detail, done[3]?.detail]).toEqual(["not needed, they exist", "none this time", "1 of 1 paid"]);
     expect((await steps({ started: false, notes: ["Creating 5 recipient accounts."], rows: [], counted: false }))[0]?.detail).toBe("new recipients");
   });
 });

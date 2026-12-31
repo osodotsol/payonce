@@ -11,7 +11,7 @@ export type Answer = LabEvent | { type: "replay"; why: Why; message: string };
 
 /** What the visitor reads when no live run is made. Each says that what follows was recorded. */
 export const MESSAGES: Record<Why, string> = {
-  busy: "Another visitor's live run is using the payer accounts right now. Here is a recorded run; try again in a few minutes.",
+  busy: "Somebody else's live run is going right now. Here is a recorded run; try again in a few minutes.",
   "visitor-limit": "You have used your live runs for this hour. Here is a recorded run.",
   "daily-limit": "Live runs are capped for today. Here is a recorded run.",
   off: "Live runs are switched off on this server. Here is a recorded run.",
@@ -95,7 +95,7 @@ export async function startRun(request: Request, { env, endpoints = PUBLIC_TESTN
           emit({ type: "end" });
         } catch (e) {
           note("a run stopped", e);
-          emit({ type: "stopped", message: "The live run stopped before it could be counted, because testnet did not answer in time. It proves nothing either way. Here is a recorded run." });
+          emit({ type: "stopped", message: "The live run stopped before it could be counted, because testnet did not answer in time, so we cannot say how it went. Here is a recorded run." });
         } finally {
           await giveBack();
           if (!gone.signal.aborted) controller.close();

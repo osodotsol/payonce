@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { CopyBox } from "@/components/marks";
-import { Code, Proof } from "@/components/parts";
-import { addOns, raw } from "@/lib/site";
+import { Code } from "@/components/parts";
 import { MCP_CONFIG } from "@/lib/snippets";
 
 export const metadata: Metadata = { title: "Connect an agent" };
@@ -11,7 +10,6 @@ export default function AgentPage() {
     <>
       <h1>Connect an agent</h1>
       <p className="lead">An agent repeats a tool call, and the payment still lands once. This MCP server gives it three tools: pay, look up a payment, and check an account.</p>
-      <p><Proof of={addOns.mcp} />, with an MCP client · <a href={raw("PROTOCOL-mcp.txt")}>pass rules</a></p>
       <section className="box" aria-labelledby="connect">
         <h2 id="connect">Add it to your agent&apos;s host</h2>
         <p>Build it in the repo first. It is not on npm; the npm package called <code>payonce-mcp</code> belongs to another project.</p>

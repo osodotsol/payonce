@@ -534,6 +534,15 @@ Decided by Samuel on 26 Dec 2026.
 - **The site** no longer says that receipts last about a month, or 31 days, which it read from the comment in the contract (F-69). It now reads the measured record. Its list of testnet checks leaves the mainnet scan out. Both take effect with the next deploy.
 - **Two recorded checks failed on 31 Dec** (15:16 UTC, `npm test` and `verify`) and are kept in `evidence/runs/`: `verify` had that rule, and a site test expected exactly 11 live reports. The library was not involved.
 
+## The site is for users, 31 Dec (Samuel's brief)
+
+- **Landing page and app speak to users, the repo speaks to judges.** The path for judges, the counts, run links, limits, pass rules, scenario codes and F numbers are gone from the
+  user pages. They were all in README, `JUDGES.md`, `docs/CLAIMS.md` or `apps/site/README.md` already, except the names of two tools and one tip about speed, which the README now has.
+- **Runs and Verify keep their addresses and their content,** but no menu leads there. README and `JUDGES.md` link to both.
+- **"0 of 1,000 paid twice" is not on the landing page.** That figure leaves out classic mode with separate stores, and without the note that says so it would mislead.
+- **One limit stays in the site's docs, as advice on which mode to choose:** two servers with separate stores can pay twice in classic mode. Without it a user could lose money.
+- **The chart in the footer** says "Without PayOnce" for our deliberately naive sender, and its caption says that this is a simple app that tries again. A test compares its figures with the README's.
+
 ## Security review, 29 Dec
 
 By the `security-reviewer` agent, without our own conclusions as input: the contract, `engine`, `store`, `sqlite-store`, `tx` and `client`. It is not an independent audit. F-66 and

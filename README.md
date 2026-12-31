@@ -40,7 +40,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 
 No wallet, no keys, nothing to install.
 
-1. [Watch it live](https://payonce-lemon.vercel.app/app/live/): press **Start a live run** and see a naive sender and PayOnce pay the same five people while replies get lost.
+1. [Watch it live](https://payonce-lemon.vercel.app/app/live/): press **Start a live run** and see a naive sender ("Without PayOnce") and PayOnce pay the same five people while replies get lost.
 2. [Replay a crash](https://payonce-lemon.vercel.app/app/replay/): follow a payout app that was killed in the middle of its list, payment by payment.
 3. [Verify](https://payonce-lemon.vercel.app/app/verify/): press **Re-check the full run now**, and your own browser compares our largest run with Stellar's public server.
 4. [Check an account](https://payonce-lemon.vercel.app/app/check/): press **Try an example** and see the possible double payments of our naive sender.
@@ -60,7 +60,7 @@ This happens. We caught it on Stellar testnet on 23 Dec 2026: a payment had land
 Other teams meet it too. There are [11 public issues and pull requests in 10 Stellar projects](docs/market-evidence.md) about retries and repeated payments, one of them [in Stellar's own payment example](https://github.com/stellar/stellar-docs/issues/2963), since fixed.
 
 ![PayOnce landing page: Retries happen. Double payments shouldn't.](docs/images/landing.webp)
-*The landing page: 0 paid twice in 1,000 testnet payments, full run of 24 Dec 2026.*
+*The landing page. In our full run of 24 Dec 2026, on Stellar testnet, PayOnce paid 0 of 1,000 people twice ([report](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md)).*
 
 So the reply cannot be what decides.
 
@@ -509,13 +509,13 @@ What can send, and what cannot:
 - **Receipts do not live for ever.** On testnet the contract's storage keeps one for [about 7 days](evidence/receipt-lifetime.md), and PayOnce does not extend it. The contract itself has a lifetime too, and whoever runs it has to extend it. Ours is [extended](evidence/receipt-lifetime.md) until about 30 Jan 2027.
 - **A blocked duplicate still costs a fee.** It moves no money.
 - **Servers forget old transactions.** An old unfinished payment is settled from its receipt, or ends as `NEEDS_ATTENTION`.
-- **Large lists from one account are slow,** because one payment is in flight at a time.
+- **Large lists from one account are slow,** because one payment is in flight at a time. More speed needs more paying accounts.
 - **A new name is a new payment.** If a person or an AI model asks again under another name, PayOnce pays again. The cap and the approval are for that.
 - **A dependency warning.** `@stellar/stellar-sdk` 17.4.0 pins an `axios` version with [two](https://github.com/advisories/GHSA-6746-99mh-37fc) [advisories](https://github.com/advisories/GHSA-26pv-57r2-4g6r). PayOnce does not load it. To clear the warning in your app, copy the `overrides` entry from [package.json](package.json).
 
 ## Tech stack and layout
 
-TypeScript on Node 24 with its built-in SQLite, Rust with soroban-sdk 30, `@stellar/stellar-sdk` 17.4.0, Next.js for the site.
+TypeScript on Node 24 with its built-in SQLite, Rust with soroban-sdk 30, `@stellar/stellar-sdk` 17.4.0, Next.js for the site, Vitest for the tests, GitHub Actions for CI.
 
 | Folder | What is in it |
 | --- | --- |

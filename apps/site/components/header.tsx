@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { REPO } from "@/lib/links";
 
-const LINKS = [["/app/live/", "Watch it live"], ["/app/check/", "Check an account"], ["/app/verify/", "Verify it yourself"], ["/docs/", "Docs"], [REPO, "GitHub"]] as const;
+const LINKS = [["/app/live/", "Watch it live"], ["/app/check/", "Check an account"], ["/docs/", "Docs"], [REPO, "GitHub"]] as const;
 
 export function Header() {
   const path = usePathname();
