@@ -22,6 +22,7 @@ Every row is read from the file it links to by `npm run stats`. The naive sender
 | Process killed at a named point inside a payment, 10 times | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
 | Payout app killed between two payments and started again, then the same list paid again | 20 of 20 paid once | testnet, recorded 25 Dec | [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | The same kill, paid in TUSD, a USDC-style test token we issued | 20 of 20 paid once, 20 receipts | testnet, recorded 31 Dec | [record](../evidence/live/token-kill-2026-12-31T15-26-21-246Z.json) |
+| Our own run of `npm run console:testnet`: the console killed in the middle of the list, then the same list paid again | 10 of 10 paid once | testnet, recorded 31 Dec | [record](../evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json) |
 | Lost replies, 503 errors and false replies | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/proxy-faults-2026-12-24T12-56-12-060Z.json) |
 | First transaction expired, a new one was built | 2 of 2 paid once | testnet, recorded 24 Dec | [record](../evidence/live/expiry-2026-12-24T12-42-24-339Z.json) |
 | Two servers race; the contract blocks the duplicate | 2 of 2 paid once. The blocked one moved no money and cost 9,296 stroops | testnet, recorded 24 Dec | [record](../evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) |

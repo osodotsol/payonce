@@ -365,6 +365,8 @@ async function sentNothing(get, data) {
   return problems;
 }
 
+const FRIENDBOT_REFUSED = /^FriendbotError: Friendbot did not fund an account/m;
+const printedBy = (data) => (data.observations?.["what the command printed"] ?? []).join("\n");
 /** A run of console:testnet that ended before it noted its payer: the command's own lines name the transaction that made the accounts, and the payer sent that. */
 async function fromPrinted(get, data) {
   if (data.script !== CONSOLE_TESTNET || data.payer) return data;
@@ -591,6 +593,7 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         if (data.script === MAINNET_SCAN) return print(`note  live/${file} publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again`);
         if (data.result === "FAIL" && !data.transactions.length) {
           const early = await fromPrinted(get, data);
+          if (data.script === CONSOLE_TESTNET && !early.payer && FRIENDBOT_REFUSED.test(printedBy(data))) return print(`note  live/${file} ended before Friendbot made its payer, so there is no account to look up here`);
           const says = early.setup ? "the run failed before its first payment, and Horizon shows only the transaction that made its accounts" : "the run failed before it sent anything, and Horizon shows no transaction by the payer during it";
           return result(`ledger, live/${file}: ${says}`, await sentNothing(get, early));
         }

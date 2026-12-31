@@ -1,0 +1,395 @@
+{
+  "header": {
+    "date": "2026-12-31T18:39:12.752Z",
+    "command": "node scripts/live/console-testnet.mjs",
+    "proves": "npm run console:testnet, killed in the middle of 10 payments and started again by itself, pays each recipient exactly once in receipt mode, and pressing Pay all again sends nothing; counted from Horizon. Our own testnet run."
+  },
+  "script": "console-testnet",
+  "result": "PASS",
+  "checks": [
+    {
+      "label": "R1: the console was killed, and in the middle of the list",
+      "ok": true,
+      "detail": {
+        "atLedger": 6543760,
+        "expected": 10,
+        "paidOnce": 3,
+        "paidMoreThanOnce": 0,
+        "missing": 7
+      }
+    },
+    {
+      "label": "R2: another process finished the list by itself, every row CONFIRMED",
+      "ok": true,
+      "detail": {
+        "CONFIRMED": 10
+      }
+    },
+    {
+      "label": "R3: Horizon shows each of the 10 recipients paid exactly once",
+      "ok": true,
+      "detail": {
+        "expected": 10,
+        "paidOnce": 10,
+        "paidMoreThanOnce": 0,
+        "extraPayments": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "failedTransactions": 0
+      }
+    },
+    {
+      "label": "R4: pressing Pay all again, and loading the same file again, changed nothing on Horizon",
+      "ok": true,
+      "detail": {
+        "expected": 10,
+        "paidOnce": 10,
+        "paidMoreThanOnce": 0,
+        "extraPayments": 0,
+        "missing": 0,
+        "unexpected": 0,
+        "failedTransactions": 0
+      }
+    },
+    {
+      "label": "R5: the payer made no other payment",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "label": "R6: the console reports the transactions that Horizon shows",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "label": "R7: the console's summary says what Horizon says, and that the repeats sent nothing",
+      "ok": true,
+      "detail": {
+        "summary": {
+          "total": 10,
+          "paidOnce": 10,
+          "paidTwice": 0,
+          "missing": 0,
+          "moved": "57.5 XLM",
+          "listTotal": "57.5 XLM",
+          "counted": {
+            "state": "done",
+            "at": "2026-12-31T18:42:30.446Z"
+          }
+        },
+        "repeats": [
+          "10 already paid. 0 sent. 0 XLM moved.",
+          "10 already paid. 0 sent. 0 XLM moved.",
+          "10 already paid. 0 sent. 0 XLM moved."
+        ]
+      }
+    }
+  ],
+  "assumptions": {},
+  "observations": {
+    "label": "our own testnet run, on accounts made for it",
+    "mode": "receipt",
+    "at the kill": {
+      "pid": 4492,
+      "ledger": 6543760,
+      "states": {
+        "CONFIRMED": 3,
+        "INTENT_SAVED": 7
+      }
+    },
+    "after the restart": {
+      "pid": 4060,
+      "banner": "Found 7 unfinished payments from before. Going on finishes them; nobody is paid twice.",
+      "states": {
+        "CONFIRMED": 10
+      },
+      "summary": {
+        "total": 10,
+        "paidOnce": 10,
+        "paidTwice": 0,
+        "missing": 0,
+        "moved": "57.5 XLM",
+        "listTotal": "57.5 XLM",
+        "counted": {
+          "state": "done",
+          "at": "2026-12-31T18:42:30.446Z"
+        }
+      },
+      "secondsFromKillToFinished": 99
+    },
+    "Horizon after the restart": {
+      "atLedger": 6543780,
+      "expected": 10,
+      "paidOnce": 10,
+      "paidMoreThanOnce": 0,
+      "missing": 0,
+      "unexpected": 0,
+      "failedTransactions": 0
+    },
+    "Horizon before the restart": {
+      "atLedger": 6543760,
+      "expected": 10,
+      "paidOnce": 3,
+      "paidMoreThanOnce": 0,
+      "missing": 7
+    },
+    "what the console said to the repeats": [
+      "10 already paid. 0 sent. 0 XLM moved.",
+      "10 already paid. 0 sent. 0 XLM moved.",
+      "10 already paid. 0 sent. 0 XLM moved."
+    ],
+    "Horizon after paying the same list again": {
+      "atLedger": 6543786,
+      "expected": 10,
+      "paidOnce": 10,
+      "paidMoreThanOnce": 0,
+      "missing": 0,
+      "unexpected": 0,
+      "failedTransactions": 0
+    },
+    "per recipient": [
+      {
+        "id": "payroll-2026-12-31-18-39-15:ada",
+        "asset": "native",
+        "key": "453800b96f7434be03c150f05b51aaff4055e971abdda89449506fe2b8d2245b",
+        "recipient": "GD4T3T5B63WNRYBGE5M5UQX3B26JZCFCJA2QNG5PYSO5J3WOCFXGW5RJ",
+        "amount": "1.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:ben",
+        "asset": "native",
+        "key": "28d4c915573ee6caefb1c644d2861667e7b27c9abc9ef62dc1c17f45b46a43df",
+        "recipient": "GBZM2ADVPMSFZMJT66HBCTB5LBWI2BRX7RPRYGIKVX5N3X7E74ICGXZP",
+        "amount": "2.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "2adde66525d54ee3006b95c158d075a1b837dd4b2a962d5d58b6f6a47c5739b2"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "2adde66525d54ee3006b95c158d075a1b837dd4b2a962d5d58b6f6a47c5739b2"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:chidi",
+        "asset": "native",
+        "key": "8859ddf05ce442dc40be965acb3cd8a444f52505994122fdd99961b60ff5ea00",
+        "recipient": "GBS2KGHDB37XDTFGUQSGKVVIHGJQUU4DD6TXJOHDMGG2GFGUO7DNZN24",
+        "amount": "3.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "0b2e3a8ac62947d2db772883b4ad1324485d2b7a387087bca36320656c0048cf"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "0b2e3a8ac62947d2db772883b4ad1324485d2b7a387087bca36320656c0048cf"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:dora",
+        "asset": "native",
+        "key": "5028be5cd2ddafbb6e6ce2ee461a8dc90b824131ca4553dd98717bf0518908a2",
+        "recipient": "GD3JP4KRNAHGZ7OS7NCAO3MMSZ4GKQPGQC7OEAJXRE44VRNYRBPPMA2Q",
+        "amount": "4.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "c2605abe2cefb15cfad6954c2f2e41856bbc495e729194d280f3180318975f6d"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "c2605abe2cefb15cfad6954c2f2e41856bbc495e729194d280f3180318975f6d"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:emeka",
+        "asset": "native",
+        "key": "d7a9534da865356f5ae0db90bdbc67d48e0a629594c4a8e4320202aa04be7789",
+        "recipient": "GCW6PBRLKGDN4RZQL2QZLW4VTHXCX465KPE6JBKU4A7SYNWM6X6VAHXJ",
+        "amount": "5.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "6a34e6df24e7bc8ba2e8c5194bf413754ca1399a6be2a338616c66435a424179"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "6a34e6df24e7bc8ba2e8c5194bf413754ca1399a6be2a338616c66435a424179"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:farah",
+        "asset": "native",
+        "key": "52f2f8d8e6f6766d0c59ad05fc76c4e573718a0513e4eb8e8bb7e2adb324aee9",
+        "recipient": "GBFIMKNHOGJB67NUOBNHM66CZLFOGXGUGWHFIYX45ZM2U6SMVJZY76LA",
+        "amount": "6.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "230b74739b6b21df35b2c07671b546edaa3baa1a9cdb7990cd99847f31938168"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "230b74739b6b21df35b2c07671b546edaa3baa1a9cdb7990cd99847f31938168"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:grace",
+        "asset": "native",
+        "key": "da14bec06e211976e7bb943a5dce5cd403696f30adc083c1461c6b778fe877c3",
+        "recipient": "GCUU42ZZ6L6VUBPRHPDY7HL5X3TB6OXHEG3SBIKDUWMF5ERUJ7NDDXEF",
+        "amount": "7.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "17e4834ca837c706351b7ee7ca30f464666fae4af2c86053bf30e55b704c6fea"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "17e4834ca837c706351b7ee7ca30f464666fae4af2c86053bf30e55b704c6fea"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:hugo",
+        "asset": "native",
+        "key": "3e8f6548d63783870b61301e65cc15b54cbaf7fd1eebac106c7e00b2b841d1af",
+        "recipient": "GAMVCQMIUVOC5PLQABA6CMIH73TXKTT3VWUKOGXED6BB6HICR6AZMGXW",
+        "amount": "8.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "069d3b18532946ca1088d6c0457e5d5ed2f54bfe4a6d9c2def1166f34c90e813"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "069d3b18532946ca1088d6c0457e5d5ed2f54bfe4a6d9c2def1166f34c90e813"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:ines",
+        "asset": "native",
+        "key": "ace3485c1d0b0914907f95bca05a26c294fb726f8d6ffa3a2c26fd9446d4bad7",
+        "recipient": "GBLUCIFCW52CKLCTTJSCIC7CTZ2U4CCHKACRWR3CXHP7VAWRUFBJZXKL",
+        "amount": "9.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "c5bf92b3ee162eb4a52c25be075e440d04cdf7165ab46d383e7ce8604f0613d1"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "c5bf92b3ee162eb4a52c25be075e440d04cdf7165ab46d383e7ce8604f0613d1"
+        }
+      },
+      {
+        "id": "payroll-2026-12-31-18-39-15:jonas",
+        "asset": "native",
+        "key": "366ce316094e6ea985b4dfe38d7640b544f7c399ae7fb191259b72b8852cba55",
+        "recipient": "GAMIUFGBZFXW2K3NE5JP3XSBFV37NNSBG2KG4PAQT2WECREMJYFGJ4QD",
+        "amount": "10.2500000",
+        "timesPaid": 1,
+        "hashes": [
+          "9f6d2d4d57dbb294232039e46f2c8f6808b0e884937d93ab4fa4b91970450443"
+        ],
+        "consoleSays": {
+          "state": "CONFIRMED",
+          "txHash": "9f6d2d4d57dbb294232039e46f2c8f6808b0e884937d93ab4fa4b91970450443"
+        }
+      }
+    ],
+    "what the command printed": [
+      "Stellar testnet. Test money only. Making a payer and 10 people to pay, which takes about half a minute.",
+      "payer made: GDSZZTT5CASQKA46WZYU3Q4ITW7ACOGBN3YN55YPFCJ7MH2SML6QAAP3",
+      "accounts of 10 people created: bd231872ec4e65e7dae381f2fad529ca3b0befef395ed3a8762e9fcb3c5132c5",
+      "payout list to load: C:\\Users\\USER\\Desktop\\payonce-payouts-2026-12-31-18-39-15.csv",
+      "console process: 4492",
+      "Open the address above, choose the CSV file and press Pay all. To see a crash, stop the console's process while it pays:",
+      "  Stop-Process -Id <console process> -Force     (kill -9 on Linux and macOS)",
+      "payout console: http://127.0.0.1:4185  (testnet, receipt mode)",
+      "payer: GDSZZTT5CASQKA46WZYU3Q4ITW7ACOGBN3YN55YPFCJ7MH2SML6QAAP3",
+      "the console's process is gone; starting it again in 4 seconds",
+      "console process: 4060",
+      "payout console: http://127.0.0.1:4185  (testnet, receipt mode)",
+      "payer: GDSZZTT5CASQKA46WZYU3Q4ITW7ACOGBN3YN55YPFCJ7MH2SML6QAAP3",
+      "a payout list was not finished; going on with it"
+    ]
+  },
+  "transactions": [
+    {
+      "hash": "bd231872ec4e65e7dae381f2fad529ca3b0befef395ed3a8762e9fcb3c5132c5",
+      "ledger": 6543741,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/bd231872ec4e65e7dae381f2fad529ca3b0befef395ed3a8762e9fcb3c5132c5"
+    },
+    {
+      "hash": "c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82",
+      "ledger": 6543749,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82"
+    },
+    {
+      "hash": "2adde66525d54ee3006b95c158d075a1b837dd4b2a962d5d58b6f6a47c5739b2",
+      "ledger": 6543762,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/2adde66525d54ee3006b95c158d075a1b837dd4b2a962d5d58b6f6a47c5739b2"
+    },
+    {
+      "hash": "0b2e3a8ac62947d2db772883b4ad1324485d2b7a387087bca36320656c0048cf",
+      "ledger": 6543765,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/0b2e3a8ac62947d2db772883b4ad1324485d2b7a387087bca36320656c0048cf"
+    },
+    {
+      "hash": "c2605abe2cefb15cfad6954c2f2e41856bbc495e729194d280f3180318975f6d",
+      "ledger": 6543767,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/c2605abe2cefb15cfad6954c2f2e41856bbc495e729194d280f3180318975f6d"
+    },
+    {
+      "hash": "6a34e6df24e7bc8ba2e8c5194bf413754ca1399a6be2a338616c66435a424179",
+      "ledger": 6543754,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/6a34e6df24e7bc8ba2e8c5194bf413754ca1399a6be2a338616c66435a424179"
+    },
+    {
+      "hash": "230b74739b6b21df35b2c07671b546edaa3baa1a9cdb7990cd99847f31938168",
+      "ledger": 6543756,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/230b74739b6b21df35b2c07671b546edaa3baa1a9cdb7990cd99847f31938168"
+    },
+    {
+      "hash": "17e4834ca837c706351b7ee7ca30f464666fae4af2c86053bf30e55b704c6fea",
+      "ledger": 6543769,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/17e4834ca837c706351b7ee7ca30f464666fae4af2c86053bf30e55b704c6fea"
+    },
+    {
+      "hash": "069d3b18532946ca1088d6c0457e5d5ed2f54bfe4a6d9c2def1166f34c90e813",
+      "ledger": 6543771,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/069d3b18532946ca1088d6c0457e5d5ed2f54bfe4a6d9c2def1166f34c90e813"
+    },
+    {
+      "hash": "c5bf92b3ee162eb4a52c25be075e440d04cdf7165ab46d383e7ce8604f0613d1",
+      "ledger": 6543773,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/c5bf92b3ee162eb4a52c25be075e440d04cdf7165ab46d383e7ce8604f0613d1"
+    },
+    {
+      "hash": "9f6d2d4d57dbb294232039e46f2c8f6808b0e884937d93ab4fa4b91970450443",
+      "ledger": 6543775,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/9f6d2d4d57dbb294232039e46f2c8f6808b0e884937d93ab4fa4b91970450443"
+    }
+  ],
+  "states": [],
+  "payer": "GDSZZTT5CASQKA46WZYU3Q4ITW7ACOGBN3YN55YPFCJ7MH2SML6QAAP3",
+  "receiptContract": "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU",
+  "error": null,
+  "network": "Test SDF Network ; September 2015",
+  "startedAt": "2026-12-31T18:39:12.752Z",
+  "finishedAt": "2026-12-31T18:43:28.923Z",
+  "rpcCalls": []
+}

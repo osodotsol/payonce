@@ -242,7 +242,7 @@ const result = await payonce.pay({ key: "payroll-2026-12:emp-23", to, asset: "na
 // result.state is "CONFIRMED" or "NEEDS_ATTENTION"
 ```
 
-Build it from this repo with `npm run build`. A small app that uses it: the [payout console](apps/console/README.md).
+Build it from this repo with `npm run build`. A small app that uses it: the [payout console](apps/console/README.md). Try it on testnet, with no key: `npm run console:testnet`.
 
 ### 2. An MCP server, so AI agents can pay safely
 
@@ -440,6 +440,8 @@ These blocks are written by `npm run stats`. Every record, row by row: [docs/CLA
 - **Three recorded test runs failed on 26 Dec, and they are in the record.** [26 Dec, 14:32 UTC](evidence/runs/2026-12-26T14-32-50-182Z-test.txt): too many programs started at once (F-59). [26 Dec, 15:18](evidence/runs/2026-12-26T15-18-24-124Z-test.txt): our pretend server closed a connection too early (F-62). [26 Dec, 17:59](evidence/runs/2026-12-26T17-59-23-550Z-test.txt): a test transaction expired on a busy machine (F-64). All three were faults in the tests.
 - **A real bug in the library, found on 28 Dec (F-65).** Two programs that opened a new store at the same moment could fail. No payment was lost or doubled. It is fixed, with a test. The first fix failed the [type check](evidence/runs/2026-12-28T23-00-30-215Z-typecheck.txt); the second passed.
 - **The first live token payout stopped before it began.** [30 Dec, 06:31 UTC](evidence/live/token-kill-2026-12-30T06-31-26-875Z.json): FAIL. Its first network call ended in `fetch failed`. No transaction was sent, so it shows nothing about the payout itself. The next run, on 31 Dec, [passed](#proof-a-payout-killed-mid-way-finished-once). Our own checks were not ready for a report without a transaction, so one [`npm test`](evidence/runs/2026-12-31T15-16-26-308Z-test.txt) and one [`verify`](evidence/runs/2026-12-31T15-16-26-351Z-verify.txt) failed on it on 31 Dec. Both are fixed: `verify` now asks Horizon whether the payer sent anything during such a run.
+
+- **Our run of `npm run console:testnet` passed at the fifth try.** All on 31 Dec. [17:50 UTC](evidence/live/console-testnet-2026-12-31T17-50-30-051Z.json): we chose a port that browsers block, so nothing reached the console. [18:04](evidence/live/console-testnet-2026-12-31T18-04-02-578Z.json): its first network call failed, and it gave up at once; now it asks five times. [18:13](evidence/live/console-testnet-2026-12-31T18-13-50-185Z.json): on a slow network our own time limit stopped the run after the kill, with 3 of 10 paid and nobody twice. [18:36](evidence/live/console-testnet-2026-12-31T18-36-42-967Z.json): Friendbot could not be reached, so there was no account to pay from. [18:39](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json): PASS, 10 of 10 paid once.
 
 Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer story: [docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md).
 

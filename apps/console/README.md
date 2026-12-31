@@ -66,6 +66,12 @@ payroll-2026-12:emp-2,"Okafor, Ben",G...,8,USDC:G...
 
 ## What you see
 
+![The console after a second press of Pay all: 10 paid once, 0 paid twice, "10 already paid. 0 sent. 0 XLM moved."](../../docs/images/console-again.webp)
+
+*Our own testnet run of 31 Dec 2026, 18:39 UTC, after the console was killed with 3 of 10 paid and the list was paid again
+([record](../../evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json)). The same run [while it pays](../../docs/images/console-paying.webp),
+[after the restart](../../docs/images/console-restart.webp) and [finished](../../docs/images/console-finished.webp).*
+
 - **The summary** stays in sight: paid once, paid twice, missing, and what moved out of the list's total. "Paid twice" is
   counted on the public ledger when the list is done; the line under the bar says where the figure comes from.
 - **Activity** tells what happens to each payment as it happens: sent, no reply and the same signed payment sent again,

@@ -496,6 +496,14 @@ describe("verify", () => {
         expect(await run()).toBe(true);
         expect(lines.join("\n")).toContain(`ok    ledger, ${EARLY}: the run failed before its first payment`);
       });
+      it("has nothing to look up if Friendbot never made the payer, and only then", async () => {
+        const printed = (...text: string[]) => save({ ...unreached, observations: { "what the command printed": text } });
+        printed("FriendbotError: Friendbot did not fund an account after 5 tries (fetch failed)");
+        expect(await run()).toBe(true);
+        expect(lines.join("\n")).toContain(`note  ${EARLY} ended before Friendbot made its payer`);
+        printed("something else");
+        await expectFailure(/not who ran it/);
+      });
       it("is refused if the payer sent anything else, or if that transaction is not there", async () => {
         at("payment");
         save(unreached);
