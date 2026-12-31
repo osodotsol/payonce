@@ -1,0 +1,10 @@
+date (UTC): 2026-12-31T15:21:48.498Z
+command: npm run check-repo:history
+exit code: 0
+seconds: 1
+commit: 3eed6a1bde0bc98d8966c0bceeda749de8d6d5c5
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+check-repo --history: OK (1035 file versions)

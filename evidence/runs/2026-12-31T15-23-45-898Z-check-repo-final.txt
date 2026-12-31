@@ -1,0 +1,10 @@
+date (UTC): 2026-12-31T15:23:45.898Z
+command: npm run check-repo:final
+exit code: 0
+seconds: 2
+commit: 3eed6a1bde0bc98d8966c0bceeda749de8d6d5c5, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+check-repo: OK (449 files, 44 commits after ee6330c)
