@@ -1,0 +1,59 @@
+{
+  "header": {
+    "date": "2026-12-31T18:13:50.185Z",
+    "command": "node scripts/live/console-testnet.mjs",
+    "proves": "npm run console:testnet, killed in the middle of 10 payments and started again by itself, pays each recipient exactly once in receipt mode, and pressing Pay all again sends nothing; counted from Horizon. Our own testnet run."
+  },
+  "script": "console-testnet",
+  "result": "FAIL",
+  "checks": [],
+  "assumptions": {},
+  "observations": {
+    "label": "our own testnet run, on accounts made for it",
+    "mode": "receipt",
+    "at the kill": {
+      "pid": 2128,
+      "ledger": 6543494,
+      "states": {
+        "CONFIRMED": 3,
+        "SIGNED": 3,
+        "INTENT_SAVED": 4
+      }
+    },
+    "what the command printed": [
+      "Stellar testnet. Test money only. Making a payer and 10 people to pay, which takes about half a minute.",
+      "payer made: GAW6XVWQ2LJ5T6KXVYNLBUT7Z3JFI3XMUVRENX4S63E6W6KMWDV4ORCP",
+      "accounts of 10 people created: e19cf97a9b1b6aee199b638cc265b285dc0c6061be78035d91d1ccc4ced6487f",
+      "payout list to load: C:\\Users\\USER\\Desktop\\payonce-payouts-2026-12-31-18-13-53.csv",
+      "console process: 2128",
+      "Open the address above, choose the CSV file and press Pay all. To see a crash, stop the console's process while it pays:",
+      "  Stop-Process -Id <console process> -Force     (kill -9 on Linux and macOS)",
+      "payout console: http://127.0.0.1:4185  (testnet, receipt mode)",
+      "payer: GAW6XVWQ2LJ5T6KXVYNLBUT7Z3JFI3XMUVRENX4S63E6W6KMWDV4ORCP",
+      "the console's process is gone; starting it again in 4 seconds",
+      "console process: 17888",
+      "the RPC server does not answer yet (fetch failed); asking again",
+      "the RPC server does not answer yet (fetch failed); asking again",
+      "payout console: http://127.0.0.1:4185  (testnet, receipt mode)",
+      "payer: GAW6XVWQ2LJ5T6KXVYNLBUT7Z3JFI3XMUVRENX4S63E6W6KMWDV4ORCP",
+      "a payout list was not finished; going on with it",
+      "the console's process is gone; starting it again in 4 seconds"
+    ]
+  },
+  "transactions": [
+    {
+      "hash": "e19cf97a9b1b6aee199b638cc265b285dc0c6061be78035d91d1ccc4ced6487f",
+      "ledger": 6543438,
+      "status": "SUCCESS",
+      "link": "https://stellar.expert/explorer/testnet/tx/e19cf97a9b1b6aee199b638cc265b285dc0c6061be78035d91d1ccc4ced6487f"
+    }
+  ],
+  "states": [],
+  "payer": "GAW6XVWQ2LJ5T6KXVYNLBUT7Z3JFI3XMUVRENX4S63E6W6KMWDV4ORCP",
+  "receiptContract": "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU",
+  "error": "Error: the command ended by itself: payer: GAW6XVWQ2LJ5T6KXVYNLBUT7Z3JFI3XMUVRENX4S63E6W6KMWDV4ORCP / a payout list was not finished; going on with it / the console's process is gone; starting it again in 4 seconds",
+  "network": "Test SDF Network ; September 2015",
+  "startedAt": "2026-12-31T18:13:50.185Z",
+  "finishedAt": "2026-12-31T18:21:17.258Z",
+  "rpcCalls": []
+}
