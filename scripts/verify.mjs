@@ -336,6 +336,20 @@ function expiredHashes(value) {
   return [...own, ...Object.values(value).flatMap(expiredHashes)];
 }
 
+/** A failed run that lists no transaction: it must not have sent one, by its own record of calls and by the payer's history. */
+async function sentNothing(get, data) {
+  const [from, to] = [data.startedAt, data.finishedAt].map((t) => Date.parse(t));
+  if (!data.payer || !(from <= to) || !Array.isArray(data.rpcCalls)) return ["it records no transaction, and not who ran it, when, and with which calls"];
+  const problems = data.rpcCalls.filter((c) => c.method === "sendTransaction").map(() => "it called sendTransaction, but records no transaction");
+  const history = new Map();
+  await readAccount(get, data.payer, history);
+  for (const t of history.values()) {
+    const at = Date.parse(t.created_at);
+    if (t.source_account === data.payer && !(at < from || at > to)) problems.push(`${t.hash} was sent by the payer during the run, but is not in the report`);
+  }
+  return problems;
+}
+
 /** Compares claims with Horizon. A claim is { hash, successful, ledger, payers }; ledger null means "not recorded", and payers, if given, holds the accounts that may have sent it. */
 function compare(claims, onLedger) {
   const problems = [];
@@ -551,6 +565,7 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
       await attempt(`ledger, live/${file}`, async () => {
         const data = readJson(join(dir, file));
         if (data.script === MAINNET_SCAN) return print(`note  live/${file} publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again`);
+        if (data.result === "FAIL" && !data.transactions.length) return result(`ledger, live/${file}: the run failed before it sent anything, and Horizon shows no transaction by the payer during it`, await sentNothing(get, data));
         const claims = data.transactions.map((t) => ({ hash: t.hash, successful: t.status === "SUCCESS", ledger: t.ledger }));
         const expired = [...new Set(expiredHashes(data.observations))];
         await readAll([...claims.map((c) => c.hash), ...expired]);

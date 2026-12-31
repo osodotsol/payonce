@@ -409,16 +409,16 @@ Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos
 | Live-script tests: the testnet scripts, run offline on a fake ledger | 38 | `npm test` |
 | **All** | **866** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2026-12-30T01-10-08-259Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-30T01-09-18-894Z-test-contract.txt), commit `b5bb0d7`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2026-12-30T01-10-08-259Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-31T15-18-21-504Z-test-contract.txt), commit `b5bb0d7`. Every test counts once.
 <!-- tests:end -->
 
 These blocks are written by `npm run stats`. Every record, row by row: [docs/CLAIMS.md](docs/CLAIMS.md#receipts). All files: [evidence/README.md](evidence/README.md). All fees: [evidence/COSTS.md](evidence/COSTS.md).
 
 ## Also in the record, as they happened
 
-- **Three recorded test runs failed, and they are in the record.** [26 Dec, 14:32 UTC](evidence/runs/2026-12-26T14-32-50-182Z-test.txt): too many programs started at once (F-59). [26 Dec, 15:18](evidence/runs/2026-12-26T15-18-24-124Z-test.txt): our pretend server closed a connection too early (F-62). [26 Dec, 17:59](evidence/runs/2026-12-26T17-59-23-550Z-test.txt): a test transaction expired on a busy machine (F-64). All three were faults in the tests.
+- **Three recorded test runs failed on 26 Dec, and they are in the record.** [26 Dec, 14:32 UTC](evidence/runs/2026-12-26T14-32-50-182Z-test.txt): too many programs started at once (F-59). [26 Dec, 15:18](evidence/runs/2026-12-26T15-18-24-124Z-test.txt): our pretend server closed a connection too early (F-62). [26 Dec, 17:59](evidence/runs/2026-12-26T17-59-23-550Z-test.txt): a test transaction expired on a busy machine (F-64). All three were faults in the tests.
 - **A real bug in the library, found on 28 Dec (F-65).** Two programs that opened a new store at the same moment could fail. No payment was lost or doubled. It is fixed, with a test. The first fix failed the [type check](evidence/runs/2026-12-28T23-00-30-215Z-typecheck.txt); the second passed.
-- **The first live token payout stopped before it began.** [30 Dec, 06:31 UTC](evidence/live/token-kill-2026-12-30T06-31-26-875Z.json): FAIL. Its first network call ended in `fetch failed`. No transaction was sent, so it shows nothing about the payout itself.
+- **The first live token payout stopped before it began.** [30 Dec, 06:31 UTC](evidence/live/token-kill-2026-12-30T06-31-26-875Z.json): FAIL. Its first network call ended in `fetch failed`. No transaction was sent, so it shows nothing about the payout itself. Our own checks were not ready for a report without a transaction, so one [`npm test`](evidence/runs/2026-12-31T15-16-26-308Z-test.txt) and one [`verify`](evidence/runs/2026-12-31T15-16-26-351Z-verify.txt) failed on it on 31 Dec. Both are fixed: `verify` now asks Horizon whether the payer sent anything during such a run.
 
 Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer story: [docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md).
 

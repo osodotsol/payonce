@@ -1,0 +1,10 @@
+date (UTC): 2026-12-31T15:16:26.332Z
+command: npm run lint
+exit code: 0
+seconds: 17
+commit: 0c743e4e86e669fd2bdeb5b1bc9c20b5841eb3aa
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+

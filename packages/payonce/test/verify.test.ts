@@ -469,6 +469,32 @@ describe("verify", () => {
     await expectFailure(why);
   });
 
+  describe("a live run that failed before it sent anything", () => {
+    const EARLY = "live/token-kill-0.json";
+    const early = { script: "token-kill", result: "FAIL", payer: "EARLY", error: "fetch failed", startedAt: "2026-12-30T06:31:26.875Z", finishedAt: "2026-12-30T06:31:37.586Z", rpcCalls: [{ method: "getNetwork" }], transactions: [], observations: {} };
+    const sentAt = (at: string) => { land("early", 80, "EARLY"); Object.assign(horizon.get(hash("early"))!, { created_at: at }); };
+    const save = (change: object = {}) => { put(EARLY, { ...early, ...change }); writeSums([...FILES, EARLY]); };
+
+    it("is accepted if Horizon shows nothing by the payer during it", async () => {
+      sentAt("2026-12-30T06:18:32Z");
+      save();
+      const passed = await run();
+      expect(lines.filter((l) => l.startsWith("FAIL"))).toEqual([]);
+      expect(passed).toBe(true);
+      expect(lines.join("\n")).toContain(`ok    ledger, ${EARLY}: the run failed before it sent anything`);
+    });
+    it.each<[string, string, object, RegExp]>([
+      ["the payer sent something during it", "2026-12-30T06:31:30Z", {}, /was sent by the payer during the run/],
+      ["it called sendTransaction", "2026-12-30T06:18:32Z", { rpcCalls: [{ method: "sendTransaction" }] }, /it called sendTransaction, but records no transaction/],
+      ["it does not say who paid", "2026-12-30T06:18:32Z", { payer: undefined }, /not who ran it/],
+      ["it says PASS", "2026-12-30T06:18:32Z", { script: "smoke-classic", result: "PASS" }, /it records no transaction/],
+    ])("is refused if %s", async (_name, at, change, why) => {
+      sentAt(at);
+      save(change);
+      await expectFailure(why);
+    });
+  });
+
   it("counts the token run from its transactions, and again from Horizon with asset and key", async () => {
     expect(await run()).toBe(true);
     const text = lines.join("\n");

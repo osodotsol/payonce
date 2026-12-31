@@ -1,7 +1,7 @@
 // The logic behind the site's app pages: the check in the visitor's browser, the crash timeline, the receipt, the
 // Lab's steps and the old addresses. On the real evidence; Horizon is a table in memory: no network.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { Address, Keypair, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -124,8 +124,10 @@ describe("the recorded crash and the recorded receipt", () => {
   it("lists every live report, newest first, and counts a transaction once", async () => {
     const { countTransactions, liveReports, loadReports } = await load("apps/site/lib/evidence.ts");
     const live = liveReports(root);
-    expect(live).toHaveLength(11);
-    expect(live[0].script).toBe("lab-hosted");
+    const files = readdirSync(new URL("live/", EVIDENCE)).filter((f) => f.endsWith(".json"));
+    expect(live.map((r: { file: string }) => r.file).sort()).toEqual(files.map((f) => `live/${f}`).sort());
+    const times = live.map((r: { startedAt: string }) => r.startedAt);
+    expect(times).toEqual([...times].sort().reverse());
     const reports = loadReports(root);
     expect(countTransactions(reports, [...live, ...live])).toBe(countTransactions(reports, live));
   });
