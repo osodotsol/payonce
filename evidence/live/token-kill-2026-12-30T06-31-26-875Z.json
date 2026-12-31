@@ -1,0 +1,29 @@
+{
+  "header": {
+    "date": "2026-12-30T06:31:26.875Z",
+    "command": "node scripts/live/token-kill.mjs",
+    "proves": "The payout console, killed in the middle of 20 payments in a USDC-style test token we issued (TUSD) and started again, pays each recipient the exact amount once, counted from Horizon, and every payment has its receipt."
+  },
+  "script": "token-kill",
+  "result": "FAIL",
+  "checks": [],
+  "assumptions": {},
+  "observations": {},
+  "transactions": [],
+  "states": [],
+  "error": "AxiosError: fetch failed",
+  "network": "Test SDF Network ; September 2015",
+  "payer": "GALXDN4MB2EFZG2HYBBTJVKT52IJRHJURADT3UNZWZTND367AXKYON52",
+  "receiptContract": "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU",
+  "startedAt": "2026-12-30T06:31:26.875Z",
+  "finishedAt": "2026-12-30T06:31:37.586Z",
+  "rpcCalls": [
+    {
+      "at": "2026-12-30T06:31:37.585Z",
+      "method": "getNetwork",
+      "params": null,
+      "failure": "fetch failed"
+    }
+  ],
+  "horizonReads": []
+}

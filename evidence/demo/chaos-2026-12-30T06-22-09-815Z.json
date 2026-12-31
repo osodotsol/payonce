@@ -1,0 +1,1566 @@
+{
+  "runId": "chaos-2026-12-30T06-22-09-815Z",
+  "result": "PASS",
+  "failures": [],
+  "error": null,
+  "header": {
+    "date": "2026-12-30T06:22:09.815Z",
+    "command": "npm run demo",
+    "proves": "Pays on testnet through lost replies (S1) and from two servers with separate stores in receipt mode (S5b), naive sender then PayOnce; counted from Horizon; pass rules in evidence/PROTOCOL-demo.txt."
+  },
+  "command": "npm run demo",
+  "network": "testnet",
+  "receiptContract": "CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU",
+  "funder": "GCZMV5G42Z45GKUC7YXMWV5FNAQNB5JTJWQAP4Y5OPFH2RNN25YA5ASL",
+  "startedAt": "2026-12-30T06:22:09.815Z",
+  "finishedAt": "2026-12-30T06:30:17.988Z",
+  "options": {
+    "payments": 20,
+    "payers": 20,
+    "scenarios": [
+      "S1",
+      "S5b"
+    ],
+    "seed": "20261225"
+  },
+  "timing": {
+    "timeoutMs": 2500,
+    "pollMs": 1500,
+    "lockTtlMs": 20000,
+    "retryWaitMs": 3000,
+    "txSeconds": 60,
+    "callsPerSecond": 20,
+    "maxRunMs": 2700000
+  },
+  "amount": "0.01",
+  "setup": [
+    "7a16fed0988fec5e9f8ee927304c2f874f45b13b6a638d89037217910269abfc",
+    "d997981121e271d9852ced95aaa3ccb596a66cde2414a92e143ef67acc75ff80",
+    "fd9487725b5ee482ee0f773aed2ca0626f60d477b7e02f94ab87851f5c281899"
+  ],
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "30% of all replies are lost",
+      "rules": {
+        "*": {
+          "dropReply": 30
+        }
+      },
+      "workers": "one",
+      "seed": "20261225:S1",
+      "crashes": 0,
+      "runs": [
+        {
+          "group": "S1 naive",
+          "sender": "naive",
+          "protected": false,
+          "payments": 20,
+          "seconds": 33,
+          "faults": {
+            "calls": 121,
+            "forwarded": 121,
+            "dropRequest": 0,
+            "dropReply": 34,
+            "http5xx": 0,
+            "delayed": 0,
+            "rewritten": 0,
+            "upstreamErrors": 0,
+            "upstreamRefused": 0
+          },
+          "crashes": 0,
+          "restarts": 0,
+          "killsPlanned": 0,
+          "states": {
+            "PAID": 18,
+            "GAVE_UP": 2
+          },
+          "attention": [],
+          "stillOpen": 0,
+          "error": null,
+          "audit": {
+            "expected": 20,
+            "paidOnce": 17,
+            "paidMoreThanOnce": 3,
+            "extraPayments": 5,
+            "missing": 0,
+            "unexpected": 0,
+            "failedTransactions": 0
+          },
+          "recipients": [
+            {
+              "recipient": "GATT76S2D336WWLNMO6J247TJBR4CPZNUF34ZIOLD26VATWJCFGK5QM4",
+              "received": 1
+            },
+            {
+              "recipient": "GA73NRYVFFN6O4XZJ343CDQACE74CKNUDGMVJXSEUC5A7NXCNJNIREW2",
+              "received": 1
+            },
+            {
+              "recipient": "GCVMC2HTVOUXRZMIBHA552GG45HCCNERNE74JPFQUKN65DZE4SA5AS3M",
+              "received": 1
+            },
+            {
+              "recipient": "GAT22P55QBILLG73XALH2VCEB3WCR4ZB3X3RHLFEOS7LXHHJCY7QBY6I",
+              "received": 1
+            },
+            {
+              "recipient": "GALU2TL3PMNSVCI3V2V63K37PKWURNIOH4ORW4JWH37DG6EUSI6LZSL2",
+              "received": 1
+            },
+            {
+              "recipient": "GASYSXD75LYXVNV6N6EPWQFY5SNYSXOVTBMY5PD7XKJ3R7HYFQCWDWT3",
+              "received": 1
+            },
+            {
+              "recipient": "GD44HLTYVF2N4VPYKQEA5J7T4GREO7GTS6Q5KOVWDLFJOHG6HS7R4VWQ",
+              "received": 1
+            },
+            {
+              "recipient": "GC5NOQCR2WLH46O6FT4P7TXMNRK7ZXOG4XHADGU5XCJ2353NOKI7WQSQ",
+              "received": 1
+            },
+            {
+              "recipient": "GCBYASYPNM2HNJTAWLWEQPUWYFC6Z42JC6VBGX3HAJJIMVACG6PA2FYQ",
+              "received": 1
+            },
+            {
+              "recipient": "GCVYY2VZCK4CDGNEKYIE5W4OJGMFY3SGYZUU2BYVHB3WVWG5YUBIRA4O",
+              "received": 1
+            },
+            {
+              "recipient": "GADUT7ILOVAEFEQJANVFUT4SZZJNEY74WVGG234DDQYT3Q32UFIGRNOA",
+              "received": 1
+            },
+            {
+              "recipient": "GD3KV76YHXO5X7YQN27ENX5S3UN7UZHSRSJ245AXPQHKD2ZZC64RNJ6V",
+              "received": 1
+            },
+            {
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "received": 3
+            },
+            {
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "received": 2
+            },
+            {
+              "recipient": "GB5J5SAYTMWVDYYRKISLNAUG2SRUNZBKHGRZCRLRFIG5UPKPZLZ6W5NW",
+              "received": 1
+            },
+            {
+              "recipient": "GC35Z5LU7ZOIW6NET36MT44ZEFSP3Y756W7ISFUHMNFJGL237M2LYG3E",
+              "received": 1
+            },
+            {
+              "recipient": "GCZK6XR3BNSJZ6UU5NAC4ZJWNDA42TWMJKCK6XV7KWDWTQ2KEWGGXGST",
+              "received": 1
+            },
+            {
+              "recipient": "GDHOFE6AQH52DHFCOQ5ZARZKT5IOCPCNC75U2HJKSKCCOZHZLZOVV5S7",
+              "received": 1
+            },
+            {
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "received": 3
+            },
+            {
+              "recipient": "GBUXM46NLBJMKYITXSRPWROG2HED5WOUYZ4NY67N5WIF7IRHOPLLOAZW",
+              "received": 1
+            }
+          ],
+          "transactions": [
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:1",
+              "recipient": "GATT76S2D336WWLNMO6J247TJBR4CPZNUF34ZIOLD26VATWJCFGK5QM4",
+              "ledger": 6517621,
+              "hash": "1300cae64a47258152e946ad093bce7354c653918db43b0f0ea5b2691967fb0c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:2",
+              "recipient": "GA73NRYVFFN6O4XZJ343CDQACE74CKNUDGMVJXSEUC5A7NXCNJNIREW2",
+              "ledger": 6517621,
+              "hash": "d60b9ef25d38e6cf87f996e6f52741da47643ff633a30f1defb978b32b082c5e",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:3",
+              "recipient": "GCVMC2HTVOUXRZMIBHA552GG45HCCNERNE74JPFQUKN65DZE4SA5AS3M",
+              "ledger": 6517621,
+              "hash": "feba6a3787bcb9f2458518377db0b0f512dc7f5fe9352ef40106b4f1c31226bc",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:4",
+              "recipient": "GAT22P55QBILLG73XALH2VCEB3WCR4ZB3X3RHLFEOS7LXHHJCY7QBY6I",
+              "ledger": 6517621,
+              "hash": "a099041ad4f19452900aee7c236bbe7be3e3ad6c889d41825c52512ba4e81de7",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:5",
+              "recipient": "GALU2TL3PMNSVCI3V2V63K37PKWURNIOH4ORW4JWH37DG6EUSI6LZSL2",
+              "ledger": 6517621,
+              "hash": "a9aa9c379095375aca4c9c9c580b89d2d8794a13593e2d2f61cf4512ce0b026d",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:6",
+              "recipient": "GASYSXD75LYXVNV6N6EPWQFY5SNYSXOVTBMY5PD7XKJ3R7HYFQCWDWT3",
+              "ledger": 6517621,
+              "hash": "5e8af3fc4a9a48acbfd2d0dd756a63300882e164e77fa570210bbe081e33c10d",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:7",
+              "recipient": "GD44HLTYVF2N4VPYKQEA5J7T4GREO7GTS6Q5KOVWDLFJOHG6HS7R4VWQ",
+              "ledger": 6517621,
+              "hash": "95f9200da1d8f07749f0e08c0184d5f5319f51491779c7b55252fc6b727635e4",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:8",
+              "recipient": "GC5NOQCR2WLH46O6FT4P7TXMNRK7ZXOG4XHADGU5XCJ2353NOKI7WQSQ",
+              "ledger": 6517621,
+              "hash": "4585ee140001c0be6b6d82d1260795878fb796d166943ba870f1e66a91b0fdc0",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:9",
+              "recipient": "GCBYASYPNM2HNJTAWLWEQPUWYFC6Z42JC6VBGX3HAJJIMVACG6PA2FYQ",
+              "ledger": 6517621,
+              "hash": "4d5d05f546f6fdadf511671c5ad98e6867636f189c57936d8a2174f27e4acc73",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:10",
+              "recipient": "GCVYY2VZCK4CDGNEKYIE5W4OJGMFY3SGYZUU2BYVHB3WVWG5YUBIRA4O",
+              "ledger": 6517623,
+              "hash": "ae1d05f08a8d6d1d948ef330d6dfacfc8347135e77e2c019f695635680ad8ed5",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:11",
+              "recipient": "GADUT7ILOVAEFEQJANVFUT4SZZJNEY74WVGG234DDQYT3Q32UFIGRNOA",
+              "ledger": 6517621,
+              "hash": "8538702293fa1e82abee5b66cbd4603c831ec56e26c81894ca141f6cb8bbd78d",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:12",
+              "recipient": "GD3KV76YHXO5X7YQN27ENX5S3UN7UZHSRSJ245AXPQHKD2ZZC64RNJ6V",
+              "ledger": 6517621,
+              "hash": "32351078fe6f93fecace44ce95d749dfc36124eba0392b8084e6ee8ab1adba39",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 3",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:13",
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "ledger": 6517621,
+              "hash": "020a842b6b7deb696b45ce511a2f53d6aa9af476572bd32d83417a8a15d39892",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 3",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:13",
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "ledger": 6517623,
+              "hash": "bb27ef0a2c2f7890d6dca1f2f598cceeeb0a9904d6cb35b4c8a030258cb0394c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 3",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:13",
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "ledger": 6517624,
+              "hash": "a29b4b4c974923964658f5374add513e21b2fc2b6016dcd2fb744777671fde5c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:14",
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "ledger": 6517621,
+              "hash": "367def2bb74689c1ad4545509230fa426ae06115140d590492d4571c104ddf9a",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:14",
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "ledger": 6517623,
+              "hash": "30b11564ba7315fe36358d78dbe55d0e11d160c7922d28b9fb6e65345b9fac25",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:15",
+              "recipient": "GB5J5SAYTMWVDYYRKISLNAUG2SRUNZBKHGRZCRLRFIG5UPKPZLZ6W5NW",
+              "ledger": 6517621,
+              "hash": "0f96fa1d0d53530ef582c66fa9ffab88c4aa49376a68227bbcd15e5106f4c0df",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:16",
+              "recipient": "GC35Z5LU7ZOIW6NET36MT44ZEFSP3Y756W7ISFUHMNFJGL237M2LYG3E",
+              "ledger": 6517621,
+              "hash": "92fc2a6856243b906ec910748d9969515612f26509208093df9304f6906a6776",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:17",
+              "recipient": "GCZK6XR3BNSJZ6UU5NAC4ZJWNDA42TWMJKCK6XV7KWDWTQ2KEWGGXGST",
+              "ledger": 6517625,
+              "hash": "078097a443b6bce2457bcdc899fc0363bcde7140574bfef942751cba56047e32",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:18",
+              "recipient": "GDHOFE6AQH52DHFCOQ5ZARZKT5IOCPCNC75U2HJKSKCCOZHZLZOVV5S7",
+              "ledger": 6517621,
+              "hash": "397f3822461775f6a06a99d32dab1b4a5fa1ee854254a62e617a5676cf1f5ed2",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 3",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:19",
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "ledger": 6517621,
+              "hash": "00ef075437d834aea89063617c799da1ba7c7e18d1f5ac9688bd119a014bcce9",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 3",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:19",
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "ledger": 6517623,
+              "hash": "ea3dff911fddf1c40668dbbf607a6d4d7bca990e4783a5d8a60d73aa4257074d",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 3",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:19",
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "ledger": 6517625,
+              "hash": "082dfa017450b8e330b0900a792ec32339ea062ab8f95ceed91c5eda4d6102d9",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:naive:20",
+              "recipient": "GBUXM46NLBJMKYITXSRPWROG2HED5WOUYZ4NY67N5WIF7IRHOPLLOAZW",
+              "ledger": 6517621,
+              "hash": "58ac2f39fc822e44577f4ac411a8775e382610ca810a0af9407ed68cea92b350",
+              "feeCharged": "100"
+            }
+          ]
+        },
+        {
+          "group": "S1 classic",
+          "sender": "classic",
+          "protected": true,
+          "payments": 20,
+          "seconds": 46,
+          "faults": {
+            "calls": 177,
+            "forwarded": 177,
+            "dropRequest": 0,
+            "dropReply": 56,
+            "http5xx": 0,
+            "delayed": 0,
+            "rewritten": 0,
+            "upstreamErrors": 0,
+            "upstreamRefused": 0
+          },
+          "crashes": 0,
+          "restarts": 0,
+          "killsPlanned": 0,
+          "states": {
+            "CONFIRMED": 20
+          },
+          "attention": [],
+          "stillOpen": 0,
+          "error": null,
+          "audit": {
+            "expected": 20,
+            "paidOnce": 20,
+            "paidMoreThanOnce": 0,
+            "extraPayments": 0,
+            "missing": 0,
+            "unexpected": 0,
+            "failedTransactions": 0
+          },
+          "recipients": [
+            {
+              "recipient": "GATT76S2D336WWLNMO6J247TJBR4CPZNUF34ZIOLD26VATWJCFGK5QM4",
+              "received": 1
+            },
+            {
+              "recipient": "GA73NRYVFFN6O4XZJ343CDQACE74CKNUDGMVJXSEUC5A7NXCNJNIREW2",
+              "received": 1
+            },
+            {
+              "recipient": "GCVMC2HTVOUXRZMIBHA552GG45HCCNERNE74JPFQUKN65DZE4SA5AS3M",
+              "received": 1
+            },
+            {
+              "recipient": "GAT22P55QBILLG73XALH2VCEB3WCR4ZB3X3RHLFEOS7LXHHJCY7QBY6I",
+              "received": 1
+            },
+            {
+              "recipient": "GALU2TL3PMNSVCI3V2V63K37PKWURNIOH4ORW4JWH37DG6EUSI6LZSL2",
+              "received": 1
+            },
+            {
+              "recipient": "GASYSXD75LYXVNV6N6EPWQFY5SNYSXOVTBMY5PD7XKJ3R7HYFQCWDWT3",
+              "received": 1
+            },
+            {
+              "recipient": "GD44HLTYVF2N4VPYKQEA5J7T4GREO7GTS6Q5KOVWDLFJOHG6HS7R4VWQ",
+              "received": 1
+            },
+            {
+              "recipient": "GC5NOQCR2WLH46O6FT4P7TXMNRK7ZXOG4XHADGU5XCJ2353NOKI7WQSQ",
+              "received": 1
+            },
+            {
+              "recipient": "GCBYASYPNM2HNJTAWLWEQPUWYFC6Z42JC6VBGX3HAJJIMVACG6PA2FYQ",
+              "received": 1
+            },
+            {
+              "recipient": "GCVYY2VZCK4CDGNEKYIE5W4OJGMFY3SGYZUU2BYVHB3WVWG5YUBIRA4O",
+              "received": 1
+            },
+            {
+              "recipient": "GADUT7ILOVAEFEQJANVFUT4SZZJNEY74WVGG234DDQYT3Q32UFIGRNOA",
+              "received": 1
+            },
+            {
+              "recipient": "GD3KV76YHXO5X7YQN27ENX5S3UN7UZHSRSJ245AXPQHKD2ZZC64RNJ6V",
+              "received": 1
+            },
+            {
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "received": 1
+            },
+            {
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "received": 1
+            },
+            {
+              "recipient": "GB5J5SAYTMWVDYYRKISLNAUG2SRUNZBKHGRZCRLRFIG5UPKPZLZ6W5NW",
+              "received": 1
+            },
+            {
+              "recipient": "GC35Z5LU7ZOIW6NET36MT44ZEFSP3Y756W7ISFUHMNFJGL237M2LYG3E",
+              "received": 1
+            },
+            {
+              "recipient": "GCZK6XR3BNSJZ6UU5NAC4ZJWNDA42TWMJKCK6XV7KWDWTQ2KEWGGXGST",
+              "received": 1
+            },
+            {
+              "recipient": "GDHOFE6AQH52DHFCOQ5ZARZKT5IOCPCNC75U2HJKSKCCOZHZLZOVV5S7",
+              "received": 1
+            },
+            {
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "received": 1
+            },
+            {
+              "recipient": "GBUXM46NLBJMKYITXSRPWROG2HED5WOUYZ4NY67N5WIF7IRHOPLLOAZW",
+              "received": 1
+            }
+          ],
+          "transactions": [
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:1",
+              "recipient": "GATT76S2D336WWLNMO6J247TJBR4CPZNUF34ZIOLD26VATWJCFGK5QM4",
+              "ledger": 6517629,
+              "hash": "ec4677a48a433565a451f4e4bf78615217fa3f78c3f3fd191960f2aea0712a05",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:2",
+              "recipient": "GA73NRYVFFN6O4XZJ343CDQACE74CKNUDGMVJXSEUC5A7NXCNJNIREW2",
+              "ledger": 6517628,
+              "hash": "67332bb2ca59e8fb276d8768130e38f125952d9f985b18ea878fdb7be0331c14",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:3",
+              "recipient": "GCVMC2HTVOUXRZMIBHA552GG45HCCNERNE74JPFQUKN65DZE4SA5AS3M",
+              "ledger": 6517628,
+              "hash": "52b9caf7dd81457c64388843fd8b9c1838ef08d59d084aec1684bed982cd54bd",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:4",
+              "recipient": "GAT22P55QBILLG73XALH2VCEB3WCR4ZB3X3RHLFEOS7LXHHJCY7QBY6I",
+              "ledger": 6517631,
+              "hash": "37c25789163fa0accef50a0a7c6f4ccf32d00f18f16ff1dfc78095ff9dc744ce",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:5",
+              "recipient": "GALU2TL3PMNSVCI3V2V63K37PKWURNIOH4ORW4JWH37DG6EUSI6LZSL2",
+              "ledger": 6517629,
+              "hash": "80399a24628fc615fbada7606d0514ea63d4a5a9c8796322355da4d241e5fe1c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:6",
+              "recipient": "GASYSXD75LYXVNV6N6EPWQFY5SNYSXOVTBMY5PD7XKJ3R7HYFQCWDWT3",
+              "ledger": 6517628,
+              "hash": "bf007522cb0a23f0d296a186e8897f2e5179302f7756fd4ab508071d6c1cb6f9",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:7",
+              "recipient": "GD44HLTYVF2N4VPYKQEA5J7T4GREO7GTS6Q5KOVWDLFJOHG6HS7R4VWQ",
+              "ledger": 6517627,
+              "hash": "8dd8bd165a215e7d3cac4edede4ddb8c2b089dbcfd198870f742c41bae5353f3",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:8",
+              "recipient": "GC5NOQCR2WLH46O6FT4P7TXMNRK7ZXOG4XHADGU5XCJ2353NOKI7WQSQ",
+              "ledger": 6517630,
+              "hash": "e0fdfa3e262aa4529e83ae4791d3d9e5205f046890ee006c227f91056ae89d30",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:9",
+              "recipient": "GCBYASYPNM2HNJTAWLWEQPUWYFC6Z42JC6VBGX3HAJJIMVACG6PA2FYQ",
+              "ledger": 6517628,
+              "hash": "2c7f81dae5e7ae1e16db627e24a7e8f60b9a728cc49420c6845885bfdea57ab8",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:10",
+              "recipient": "GCVYY2VZCK4CDGNEKYIE5W4OJGMFY3SGYZUU2BYVHB3WVWG5YUBIRA4O",
+              "ledger": 6517630,
+              "hash": "57b305b932074f5e907ea9e02b382c76860844f30c7cc389a6616996b4f97caa",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:11",
+              "recipient": "GADUT7ILOVAEFEQJANVFUT4SZZJNEY74WVGG234DDQYT3Q32UFIGRNOA",
+              "ledger": 6517628,
+              "hash": "afe38d5ab7f1fbfd7379880d07e0bf41b64698a68c20179863fbe78f724467f9",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:12",
+              "recipient": "GD3KV76YHXO5X7YQN27ENX5S3UN7UZHSRSJ245AXPQHKD2ZZC64RNJ6V",
+              "ledger": 6517628,
+              "hash": "a9bad54b12c7483f8ea86bffb64545b63c604a2dc38b4af337f1fbc433a6401f",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:13",
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "ledger": 6517629,
+              "hash": "ae471c50fa509df27e196703df1373abcba80787e4779376bf2056a405f52cc3",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:14",
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "ledger": 6517628,
+              "hash": "eb4941feabe51fe864894d64a98ed251a4cc3c8fbf91185b6bddf4ac7058f099",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:15",
+              "recipient": "GB5J5SAYTMWVDYYRKISLNAUG2SRUNZBKHGRZCRLRFIG5UPKPZLZ6W5NW",
+              "ledger": 6517628,
+              "hash": "5f5b4e184897a0826ae687baa86fb8ad6aed9ab5fe87107a55dee5f9c3289b87",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:16",
+              "recipient": "GC35Z5LU7ZOIW6NET36MT44ZEFSP3Y756W7ISFUHMNFJGL237M2LYG3E",
+              "ledger": 6517628,
+              "hash": "267bc814554d689074b298fb722ab6f718448ea37cc469d3d9b6c1d273774afd",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:17",
+              "recipient": "GCZK6XR3BNSJZ6UU5NAC4ZJWNDA42TWMJKCK6XV7KWDWTQ2KEWGGXGST",
+              "ledger": 6517633,
+              "hash": "547776b1568c4f1d962c471c9c0a1c78aec8276eb9801bf8ec3213b06760440b",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:18",
+              "recipient": "GDHOFE6AQH52DHFCOQ5ZARZKT5IOCPCNC75U2HJKSKCCOZHZLZOVV5S7",
+              "ledger": 6517628,
+              "hash": "134db21c3249a64625f4654109c513179054f3d091fc004a57f3c3702ce9ce2a",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:19",
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "ledger": 6517628,
+              "hash": "e83639ceabc33048083e5cc1369500d0a8fee5ea115fe2fe1d0f5a521cc409f7",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:classic:20",
+              "recipient": "GBUXM46NLBJMKYITXSRPWROG2HED5WOUYZ4NY67N5WIF7IRHOPLLOAZW",
+              "ledger": 6517628,
+              "hash": "b0574e5cc60c171f0563f5f8c8cfbe1ddf057469a5ca6a2c026ca2f3f5083da0",
+              "feeCharged": "100"
+            }
+          ]
+        },
+        {
+          "group": "S1 receipt",
+          "sender": "receipt",
+          "protected": true,
+          "payments": 20,
+          "seconds": 101,
+          "faults": {
+            "calls": 359,
+            "forwarded": 359,
+            "dropRequest": 0,
+            "dropReply": 109,
+            "http5xx": 0,
+            "delayed": 0,
+            "rewritten": 0,
+            "upstreamErrors": 0,
+            "upstreamRefused": 0
+          },
+          "crashes": 0,
+          "restarts": 0,
+          "killsPlanned": 0,
+          "states": {
+            "CONFIRMED": 20
+          },
+          "attention": [],
+          "stillOpen": 0,
+          "error": null,
+          "audit": {
+            "expected": 20,
+            "paidOnce": 20,
+            "paidMoreThanOnce": 0,
+            "extraPayments": 0,
+            "missing": 0,
+            "unexpected": 0,
+            "failedTransactions": 0
+          },
+          "recipients": [
+            {
+              "recipient": "GATT76S2D336WWLNMO6J247TJBR4CPZNUF34ZIOLD26VATWJCFGK5QM4",
+              "received": 1
+            },
+            {
+              "recipient": "GA73NRYVFFN6O4XZJ343CDQACE74CKNUDGMVJXSEUC5A7NXCNJNIREW2",
+              "received": 1
+            },
+            {
+              "recipient": "GCVMC2HTVOUXRZMIBHA552GG45HCCNERNE74JPFQUKN65DZE4SA5AS3M",
+              "received": 1
+            },
+            {
+              "recipient": "GAT22P55QBILLG73XALH2VCEB3WCR4ZB3X3RHLFEOS7LXHHJCY7QBY6I",
+              "received": 1
+            },
+            {
+              "recipient": "GALU2TL3PMNSVCI3V2V63K37PKWURNIOH4ORW4JWH37DG6EUSI6LZSL2",
+              "received": 1
+            },
+            {
+              "recipient": "GASYSXD75LYXVNV6N6EPWQFY5SNYSXOVTBMY5PD7XKJ3R7HYFQCWDWT3",
+              "received": 1
+            },
+            {
+              "recipient": "GD44HLTYVF2N4VPYKQEA5J7T4GREO7GTS6Q5KOVWDLFJOHG6HS7R4VWQ",
+              "received": 1
+            },
+            {
+              "recipient": "GC5NOQCR2WLH46O6FT4P7TXMNRK7ZXOG4XHADGU5XCJ2353NOKI7WQSQ",
+              "received": 1
+            },
+            {
+              "recipient": "GCBYASYPNM2HNJTAWLWEQPUWYFC6Z42JC6VBGX3HAJJIMVACG6PA2FYQ",
+              "received": 1
+            },
+            {
+              "recipient": "GCVYY2VZCK4CDGNEKYIE5W4OJGMFY3SGYZUU2BYVHB3WVWG5YUBIRA4O",
+              "received": 1
+            },
+            {
+              "recipient": "GADUT7ILOVAEFEQJANVFUT4SZZJNEY74WVGG234DDQYT3Q32UFIGRNOA",
+              "received": 1
+            },
+            {
+              "recipient": "GD3KV76YHXO5X7YQN27ENX5S3UN7UZHSRSJ245AXPQHKD2ZZC64RNJ6V",
+              "received": 1
+            },
+            {
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "received": 1
+            },
+            {
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "received": 1
+            },
+            {
+              "recipient": "GB5J5SAYTMWVDYYRKISLNAUG2SRUNZBKHGRZCRLRFIG5UPKPZLZ6W5NW",
+              "received": 1
+            },
+            {
+              "recipient": "GC35Z5LU7ZOIW6NET36MT44ZEFSP3Y756W7ISFUHMNFJGL237M2LYG3E",
+              "received": 1
+            },
+            {
+              "recipient": "GCZK6XR3BNSJZ6UU5NAC4ZJWNDA42TWMJKCK6XV7KWDWTQ2KEWGGXGST",
+              "received": 1
+            },
+            {
+              "recipient": "GDHOFE6AQH52DHFCOQ5ZARZKT5IOCPCNC75U2HJKSKCCOZHZLZOVV5S7",
+              "received": 1
+            },
+            {
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "received": 1
+            },
+            {
+              "recipient": "GBUXM46NLBJMKYITXSRPWROG2HED5WOUYZ4NY67N5WIF7IRHOPLLOAZW",
+              "received": 1
+            }
+          ],
+          "transactions": [
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:1",
+              "recipient": "GATT76S2D336WWLNMO6J247TJBR4CPZNUF34ZIOLD26VATWJCFGK5QM4",
+              "ledger": 6517640,
+              "hash": "9dbb60324dd326d94d0d6e4c5941aeec88cb7cb57da84ff18eec2eb41188420e",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:2",
+              "recipient": "GA73NRYVFFN6O4XZJ343CDQACE74CKNUDGMVJXSEUC5A7NXCNJNIREW2",
+              "ledger": 6517637,
+              "hash": "9f04f299cdbe1945097bfd6e92d9debe71d610242138ccee6838c89861702179",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:3",
+              "recipient": "GCVMC2HTVOUXRZMIBHA552GG45HCCNERNE74JPFQUKN65DZE4SA5AS3M",
+              "ledger": 6517637,
+              "hash": "6fde762976e3187b5510ceb28d5b1c3e036c95d4ed5bcddf871696a778654364",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:4",
+              "recipient": "GAT22P55QBILLG73XALH2VCEB3WCR4ZB3X3RHLFEOS7LXHHJCY7QBY6I",
+              "ledger": 6517642,
+              "hash": "eb570f5d907449073f8eb73de7348566e2e9ed35fb25e894e25e942d60a47143",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:5",
+              "recipient": "GALU2TL3PMNSVCI3V2V63K37PKWURNIOH4ORW4JWH37DG6EUSI6LZSL2",
+              "ledger": 6517639,
+              "hash": "165a9227bde33b9971c4ace0a371c08c4a1bfca003db9122c25f4b18f7f7e067",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:6",
+              "recipient": "GASYSXD75LYXVNV6N6EPWQFY5SNYSXOVTBMY5PD7XKJ3R7HYFQCWDWT3",
+              "ledger": 6517637,
+              "hash": "2bf9a09eac1ea06b18106c13cca94685fef612b44d2a2b6981be49b9ce6cea33",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:7",
+              "recipient": "GD44HLTYVF2N4VPYKQEA5J7T4GREO7GTS6Q5KOVWDLFJOHG6HS7R4VWQ",
+              "ledger": 6517638,
+              "hash": "4817dd964e2d99924ed4e5f151460afe2000df2d9643ffab9cb82372ffdb00a7",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:8",
+              "recipient": "GC5NOQCR2WLH46O6FT4P7TXMNRK7ZXOG4XHADGU5XCJ2353NOKI7WQSQ",
+              "ledger": 6517655,
+              "hash": "b273a9f759979c07263287b3383791ab413cc89b399490794d42e7e57670c8d6",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:9",
+              "recipient": "GCBYASYPNM2HNJTAWLWEQPUWYFC6Z42JC6VBGX3HAJJIMVACG6PA2FYQ",
+              "ledger": 6517638,
+              "hash": "8fd1e33de928e7c2d78c3e44f4928f2556922a585d86456e929bb207581f8e35",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:10",
+              "recipient": "GCVYY2VZCK4CDGNEKYIE5W4OJGMFY3SGYZUU2BYVHB3WVWG5YUBIRA4O",
+              "ledger": 6517641,
+              "hash": "1fae57bd62b224051aa76addf94ad7fd2a086da0e0dbb9ed74d3a8d4fb1f4bdf",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:11",
+              "recipient": "GADUT7ILOVAEFEQJANVFUT4SZZJNEY74WVGG234DDQYT3Q32UFIGRNOA",
+              "ledger": 6517639,
+              "hash": "0977a658c4203524ce48fbd35f6a292ff17f90e7dd91164bb7175b3d44a3a188",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:12",
+              "recipient": "GD3KV76YHXO5X7YQN27ENX5S3UN7UZHSRSJ245AXPQHKD2ZZC64RNJ6V",
+              "ledger": 6517638,
+              "hash": "f631a8a03656a3c9f8a12b78cb50ccd5a567347819a49018cab73528effcbb17",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:13",
+              "recipient": "GCTLQWYSMCP5XFYINGC2YDVDRYERE4IFKB276RC7YJ3Y5AIKSES2G35I",
+              "ledger": 6517639,
+              "hash": "f1da33cf788311874f3e5e21d7da9350eaa14969b5f796443e3f67752ee08d2a",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:14",
+              "recipient": "GCTOKJJVWF47UEPB2FNGVDIL5IYGPK4UDCM4JO3UPIQII2LC6K3IVJ2B",
+              "ledger": 6517645,
+              "hash": "fe4e8a3f6679c9e8a159884ef57e002ce01886b8d15854b763f13524ea94eec9",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:15",
+              "recipient": "GB5J5SAYTMWVDYYRKISLNAUG2SRUNZBKHGRZCRLRFIG5UPKPZLZ6W5NW",
+              "ledger": 6517639,
+              "hash": "8b6504a7e36cfa20aa1dd6c5d99a198ca147540af11e6a0498503d9de0460ec9",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:16",
+              "recipient": "GC35Z5LU7ZOIW6NET36MT44ZEFSP3Y756W7ISFUHMNFJGL237M2LYG3E",
+              "ledger": 6517639,
+              "hash": "3ba5911ee0da599d0625385002ff1c8615392661aef89ceb8cfdb30c8caa90a7",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:17",
+              "recipient": "GCZK6XR3BNSJZ6UU5NAC4ZJWNDA42TWMJKCK6XV7KWDWTQ2KEWGGXGST",
+              "ledger": 6517646,
+              "hash": "d76f48ee8f85d8b5957773131f31129165d1190af6dd8789956b4667edb816fb",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:18",
+              "recipient": "GDHOFE6AQH52DHFCOQ5ZARZKT5IOCPCNC75U2HJKSKCCOZHZLZOVV5S7",
+              "ledger": 6517638,
+              "hash": "1956b2b81e745dfe551ff4ea8ec6f704d8acba932dc50db2299e244860cfbbca",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:19",
+              "recipient": "GBWDXRMNB6A5YVTBLYPDIQC6WXPA7BN3LUTN5FTJWIESLEOBD36M4WDY",
+              "ledger": 6517648,
+              "hash": "05170b2ce081ee495f9d86c79d509c1caa7935f05a4d095c8f4fe829bb481c4b",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S1:receipt:20",
+              "recipient": "GBUXM46NLBJMKYITXSRPWROG2HED5WOUYZ4NY67N5WIF7IRHOPLLOAZW",
+              "ledger": 6517638,
+              "hash": "5aad6e7ae00ca93128242b4af6390baf13b2220c37a064471a543e729f6dc44f",
+              "feeCharged": "74221"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S5b",
+      "title": "two workers with separate stores, receipt mode",
+      "rules": {},
+      "workers": "separate",
+      "seed": "20261225:S5b",
+      "crashes": 0,
+      "runs": [
+        {
+          "group": "S5b naive",
+          "sender": "naive",
+          "protected": false,
+          "payments": 20,
+          "seconds": 74,
+          "faults": {
+            "calls": 302,
+            "forwarded": 302,
+            "dropRequest": 0,
+            "dropReply": 0,
+            "http5xx": 0,
+            "delayed": 0,
+            "rewritten": 0,
+            "upstreamErrors": 0,
+            "upstreamRefused": 0
+          },
+          "crashes": 0,
+          "restarts": 0,
+          "killsPlanned": 0,
+          "states": {
+            "UNKNOWN": 4,
+            "PAID": 16
+          },
+          "attention": [],
+          "stillOpen": 0,
+          "error": null,
+          "audit": {
+            "expected": 20,
+            "paidOnce": 13,
+            "paidMoreThanOnce": 7,
+            "extraPayments": 7,
+            "missing": 0,
+            "unexpected": 0,
+            "failedTransactions": 0
+          },
+          "recipients": [
+            {
+              "recipient": "GDZF2VTKI5EIYBLN4C264JN4LPW7PZPDBFSHYTSAWJO4CIZQ7WRWU4NN",
+              "received": 1
+            },
+            {
+              "recipient": "GA5WJQ2NG6EGMMC75XE6LEPG7S5L2ZIA3WSVLDNULINDMX46ATVLXBC6",
+              "received": 1
+            },
+            {
+              "recipient": "GAOWQX6ANOV7NR7VNB7NITN6UORSCARP4HNP5HRBO2FIETNIETQGH4TN",
+              "received": 1
+            },
+            {
+              "recipient": "GAYUJ6RZBKHUL2XYJZRJOY3DLIYRANYCM7VTZKMO7LEYOQKPORCXJGKT",
+              "received": 2
+            },
+            {
+              "recipient": "GDHP5QYHUDAGZCJ7CRVEZUBSG4GDY6CP3FFBDRL26Z3DTBDLWBYXBIYS",
+              "received": 1
+            },
+            {
+              "recipient": "GBKTF236DIVJNWG53PJPZ7T2ODZ3DMFGCMD4ZPAUEFUCRCWE5UQPM6L2",
+              "received": 1
+            },
+            {
+              "recipient": "GAAEEQPPESN5W5PJETADO2AGQK2XJMLIVTH7ZHWRYIJO3MMLSYU3USMR",
+              "received": 1
+            },
+            {
+              "recipient": "GDSFJ54IYUOGXALMLCPED4U6GR4Z2C34DOK6T6T6KAJHE3O45KBT2GWY",
+              "received": 1
+            },
+            {
+              "recipient": "GCFAFOMQCE24UJSSA46XUDUSP5VOZYLAYXIQ5IBVFCTQQMIUAQYHABFO",
+              "received": 1
+            },
+            {
+              "recipient": "GDJ2PKSNODV4NGRSSQUTSFNZ2DL377EX76B5VS3MGF2QXIEDWKKWSFJJ",
+              "received": 1
+            },
+            {
+              "recipient": "GAC27MKMH2WE2KHFVXMXDABFVSECGX47DACZ6YZLQICJUFPEGJBA4TE5",
+              "received": 1
+            },
+            {
+              "recipient": "GBGQR72IDCAWN7P7NWEXUC7TPYYNFF47WUS2HGT34CTR3GFO6D264BEO",
+              "received": 2
+            },
+            {
+              "recipient": "GBTI2TBY3FEANPCWWGBNQ4UB3VK66T7RKTHXDTXIV2RFX4MPFNKTSQJC",
+              "received": 2
+            },
+            {
+              "recipient": "GDKZPJCUWAUVHA7P3TSHKSUDXUHHODSHYJYA7JYTBLA6KOE62CUDWO5K",
+              "received": 2
+            },
+            {
+              "recipient": "GDDJFDXA45TCK6OHVUVWFBV7IGKYXYRYPMWS6OBQPM2GWBLOLI3Y25U5",
+              "received": 2
+            },
+            {
+              "recipient": "GBDIVQQHQPZHDWK5DWU6KR5XSFW5ZNEV4ZCEFDF3YNPFZF55L333575G",
+              "received": 2
+            },
+            {
+              "recipient": "GANRTIXGZVSTTWR7XQ6KHFQP6ZVXDT7EE7LQ6ZXMBZLBIKQKYYRCDS5H",
+              "received": 2
+            },
+            {
+              "recipient": "GA2TSY7J6WOMIT37P6FXS5S22PF4QGYTWH7YEUK4M7EYWO4CDETWTPCH",
+              "received": 1
+            },
+            {
+              "recipient": "GATGG42Q77F2TVCNK5N43WBITCI5BZXNWTK64SK4SCV3EEKOWVNJYWYT",
+              "received": 1
+            },
+            {
+              "recipient": "GAARVREWA4MV5PKSX3MPXOV54UXHMXSMYJL2TETA4S64FXS5JIHG7APT",
+              "received": 1
+            }
+          ],
+          "transactions": [
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:1",
+              "recipient": "GDZF2VTKI5EIYBLN4C264JN4LPW7PZPDBFSHYTSAWJO4CIZQ7WRWU4NN",
+              "ledger": 6517669,
+              "hash": "b3eaaf7441aae8f004048d71dc0d3bcfc9b0ad4cfba135063c2683998895724c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:2",
+              "recipient": "GA5WJQ2NG6EGMMC75XE6LEPG7S5L2ZIA3WSVLDNULINDMX46ATVLXBC6",
+              "ledger": 6517669,
+              "hash": "de2651fc3fc56ee918c95f85d9fc01e8c08acaf170cdc242fbd990a46d238f10",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:3",
+              "recipient": "GAOWQX6ANOV7NR7VNB7NITN6UORSCARP4HNP5HRBO2FIETNIETQGH4TN",
+              "ledger": 6517669,
+              "hash": "fcf35dbd8100a78b0ae1670ff18baa4555ea27229c356ec5ccdd221c68bcfbfc",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:4",
+              "recipient": "GAYUJ6RZBKHUL2XYJZRJOY3DLIYRANYCM7VTZKMO7LEYOQKPORCXJGKT",
+              "ledger": 6517669,
+              "hash": "60196a0d62b474f5c95a719dc7b49044d1e1ae5a1cebb25330742766f9023401",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:4",
+              "recipient": "GAYUJ6RZBKHUL2XYJZRJOY3DLIYRANYCM7VTZKMO7LEYOQKPORCXJGKT",
+              "ledger": 6517670,
+              "hash": "feb03b3e21dfb62c6d617081eb9a0ce925eea01ee4cbd20859d4c9bd1ab17e8a",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:5",
+              "recipient": "GDHP5QYHUDAGZCJ7CRVEZUBSG4GDY6CP3FFBDRL26Z3DTBDLWBYXBIYS",
+              "ledger": 6517669,
+              "hash": "b433bbf8fe170407bb58ae86ffa334a89e457d36382f38d64cc4332d0c516745",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:6",
+              "recipient": "GBKTF236DIVJNWG53PJPZ7T2ODZ3DMFGCMD4ZPAUEFUCRCWE5UQPM6L2",
+              "ledger": 6517669,
+              "hash": "370fa0f93f5639576843c1fe1150b08f8e6faba6820a07eb09bd2d2dc8c2592e",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:7",
+              "recipient": "GAAEEQPPESN5W5PJETADO2AGQK2XJMLIVTH7ZHWRYIJO3MMLSYU3USMR",
+              "ledger": 6517669,
+              "hash": "3d3036eeb9fdb3e491d6fee441c144e28e4960ab28969bf8d5c665ee0c4f0aca",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:8",
+              "recipient": "GDSFJ54IYUOGXALMLCPED4U6GR4Z2C34DOK6T6T6KAJHE3O45KBT2GWY",
+              "ledger": 6517669,
+              "hash": "b964ca4714bf2782261d61ff8ed89e8926de15a4939ed0dd5e1c49bf1bffa646",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:9",
+              "recipient": "GCFAFOMQCE24UJSSA46XUDUSP5VOZYLAYXIQ5IBVFCTQQMIUAQYHABFO",
+              "ledger": 6517669,
+              "hash": "a5e901136565643d7a44f085df065ee7d71f6514d525c3d8843b96d0aca992c6",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:10",
+              "recipient": "GDJ2PKSNODV4NGRSSQUTSFNZ2DL377EX76B5VS3MGF2QXIEDWKKWSFJJ",
+              "ledger": 6517669,
+              "hash": "354f2f48252736a15bf16c1ded672e8706b1d6c5ebd7a4561f636d0f1e4d013b",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:11",
+              "recipient": "GAC27MKMH2WE2KHFVXMXDABFVSECGX47DACZ6YZLQICJUFPEGJBA4TE5",
+              "ledger": 6517669,
+              "hash": "a7eff2d5efd6e7f91e92ef748190133cb6e14740426be830def778ee2da1dbe0",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:12",
+              "recipient": "GBGQR72IDCAWN7P7NWEXUC7TPYYNFF47WUS2HGT34CTR3GFO6D264BEO",
+              "ledger": 6517669,
+              "hash": "1967c5cfc42913f8fbaa73e7b5c57dab9cd1f3ef172019b544d0c6390d79c5bb",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:12",
+              "recipient": "GBGQR72IDCAWN7P7NWEXUC7TPYYNFF47WUS2HGT34CTR3GFO6D264BEO",
+              "ledger": 6517670,
+              "hash": "7fbabbca3ae8070a8ec8ac3bdbd5403acde4ba04a2364053247fc01486e07e71",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:13",
+              "recipient": "GBTI2TBY3FEANPCWWGBNQ4UB3VK66T7RKTHXDTXIV2RFX4MPFNKTSQJC",
+              "ledger": 6517669,
+              "hash": "ff379e1c4d07ac230872a0615a4c009416f3b7d5fd37a0218bd193d911e723c9",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:13",
+              "recipient": "GBTI2TBY3FEANPCWWGBNQ4UB3VK66T7RKTHXDTXIV2RFX4MPFNKTSQJC",
+              "ledger": 6517670,
+              "hash": "d752964f06b3abc74435828699f706e0774c4abd8de49e1de4c88e31bce9470c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:14",
+              "recipient": "GDKZPJCUWAUVHA7P3TSHKSUDXUHHODSHYJYA7JYTBLA6KOE62CUDWO5K",
+              "ledger": 6517669,
+              "hash": "1ca3ff18d20b5610849512dc2c830ca43b56197c8aed997b0f433c863326bf00",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:14",
+              "recipient": "GDKZPJCUWAUVHA7P3TSHKSUDXUHHODSHYJYA7JYTBLA6KOE62CUDWO5K",
+              "ledger": 6517670,
+              "hash": "6cbf2685b7a1d16b950e8d4410c4c01f584e1a26a7770d509a885d51c9b61bc0",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:15",
+              "recipient": "GDDJFDXA45TCK6OHVUVWFBV7IGKYXYRYPMWS6OBQPM2GWBLOLI3Y25U5",
+              "ledger": 6517669,
+              "hash": "1f14ed5d58f6fdf55055effd417523a60d4183cc5fe525cd64d7f22a3410a457",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:15",
+              "recipient": "GDDJFDXA45TCK6OHVUVWFBV7IGKYXYRYPMWS6OBQPM2GWBLOLI3Y25U5",
+              "ledger": 6517670,
+              "hash": "2dfa03fcff53e818775d007bba17ae41a3e57ff4b0944d1045c2f2263e3138c6",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:16",
+              "recipient": "GBDIVQQHQPZHDWK5DWU6KR5XSFW5ZNEV4ZCEFDF3YNPFZF55L333575G",
+              "ledger": 6517669,
+              "hash": "1c0d6f8d51660cc2d4781f1709d825e83ae1175c1cecbe361cbe3840b20ec289",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:16",
+              "recipient": "GBDIVQQHQPZHDWK5DWU6KR5XSFW5ZNEV4ZCEFDF3YNPFZF55L333575G",
+              "ledger": 6517670,
+              "hash": "d0cc57f3898984d0cc7177fcfd4ca8f3a2a0970edfe25f2901583722d638ac7c",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:17",
+              "recipient": "GANRTIXGZVSTTWR7XQ6KHFQP6ZVXDT7EE7LQ6ZXMBZLBIKQKYYRCDS5H",
+              "ledger": 6517669,
+              "hash": "ec9be56e2f0639bb6c38c2dbe8649a0577e292d985fa43faa59e10bc6205d056",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid, 1 of 2",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:17",
+              "recipient": "GANRTIXGZVSTTWR7XQ6KHFQP6ZVXDT7EE7LQ6ZXMBZLBIKQKYYRCDS5H",
+              "ledger": 6517670,
+              "hash": "0410b258f3d5da5ddaf4657d2ef7d3da6deaea94c7cdfd112fcc9cd490a24d30",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:18",
+              "recipient": "GA2TSY7J6WOMIT37P6FXS5S22PF4QGYTWH7YEUK4M7EYWO4CDETWTPCH",
+              "ledger": 6517669,
+              "hash": "276cbca001129a1e4869a159fb5da23f1c8606c9096ad042744a8b7337eb0773",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:19",
+              "recipient": "GATGG42Q77F2TVCNK5N43WBITCI5BZXNWTK64SK4SCV3EEKOWVNJYWYT",
+              "ledger": 6517669,
+              "hash": "fd35295605c34ce467f4b9575c62631f86d5203ba0e6f6b9763cef238493db92",
+              "feeCharged": "100"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:naive:20",
+              "recipient": "GAARVREWA4MV5PKSX3MPXOV54UXHMXSMYJL2TETA4S64FXS5JIHG7APT",
+              "ledger": 6517669,
+              "hash": "8361ad03ea6f900f8cdd213f170d04ae5916d50ee8c732b986e941acfbb0e230",
+              "feeCharged": "100"
+            }
+          ]
+        },
+        {
+          "group": "S5b receipt",
+          "sender": "receipt",
+          "protected": true,
+          "payments": 20,
+          "seconds": 71,
+          "faults": {
+            "calls": 641,
+            "forwarded": 641,
+            "dropRequest": 0,
+            "dropReply": 0,
+            "http5xx": 0,
+            "delayed": 0,
+            "rewritten": 0,
+            "upstreamErrors": 0,
+            "upstreamRefused": 0
+          },
+          "crashes": 0,
+          "restarts": 0,
+          "killsPlanned": 0,
+          "states": {
+            "CONFIRMED": 20
+          },
+          "attention": [],
+          "stillOpen": 0,
+          "error": null,
+          "audit": {
+            "expected": 20,
+            "paidOnce": 20,
+            "paidMoreThanOnce": 0,
+            "extraPayments": 0,
+            "missing": 0,
+            "unexpected": 0,
+            "failedTransactions": 0
+          },
+          "recipients": [
+            {
+              "recipient": "GDZF2VTKI5EIYBLN4C264JN4LPW7PZPDBFSHYTSAWJO4CIZQ7WRWU4NN",
+              "received": 1
+            },
+            {
+              "recipient": "GA5WJQ2NG6EGMMC75XE6LEPG7S5L2ZIA3WSVLDNULINDMX46ATVLXBC6",
+              "received": 1
+            },
+            {
+              "recipient": "GAOWQX6ANOV7NR7VNB7NITN6UORSCARP4HNP5HRBO2FIETNIETQGH4TN",
+              "received": 1
+            },
+            {
+              "recipient": "GAYUJ6RZBKHUL2XYJZRJOY3DLIYRANYCM7VTZKMO7LEYOQKPORCXJGKT",
+              "received": 1
+            },
+            {
+              "recipient": "GDHP5QYHUDAGZCJ7CRVEZUBSG4GDY6CP3FFBDRL26Z3DTBDLWBYXBIYS",
+              "received": 1
+            },
+            {
+              "recipient": "GBKTF236DIVJNWG53PJPZ7T2ODZ3DMFGCMD4ZPAUEFUCRCWE5UQPM6L2",
+              "received": 1
+            },
+            {
+              "recipient": "GAAEEQPPESN5W5PJETADO2AGQK2XJMLIVTH7ZHWRYIJO3MMLSYU3USMR",
+              "received": 1
+            },
+            {
+              "recipient": "GDSFJ54IYUOGXALMLCPED4U6GR4Z2C34DOK6T6T6KAJHE3O45KBT2GWY",
+              "received": 1
+            },
+            {
+              "recipient": "GCFAFOMQCE24UJSSA46XUDUSP5VOZYLAYXIQ5IBVFCTQQMIUAQYHABFO",
+              "received": 1
+            },
+            {
+              "recipient": "GDJ2PKSNODV4NGRSSQUTSFNZ2DL377EX76B5VS3MGF2QXIEDWKKWSFJJ",
+              "received": 1
+            },
+            {
+              "recipient": "GAC27MKMH2WE2KHFVXMXDABFVSECGX47DACZ6YZLQICJUFPEGJBA4TE5",
+              "received": 1
+            },
+            {
+              "recipient": "GBGQR72IDCAWN7P7NWEXUC7TPYYNFF47WUS2HGT34CTR3GFO6D264BEO",
+              "received": 1
+            },
+            {
+              "recipient": "GBTI2TBY3FEANPCWWGBNQ4UB3VK66T7RKTHXDTXIV2RFX4MPFNKTSQJC",
+              "received": 1
+            },
+            {
+              "recipient": "GDKZPJCUWAUVHA7P3TSHKSUDXUHHODSHYJYA7JYTBLA6KOE62CUDWO5K",
+              "received": 1
+            },
+            {
+              "recipient": "GDDJFDXA45TCK6OHVUVWFBV7IGKYXYRYPMWS6OBQPM2GWBLOLI3Y25U5",
+              "received": 1
+            },
+            {
+              "recipient": "GBDIVQQHQPZHDWK5DWU6KR5XSFW5ZNEV4ZCEFDF3YNPFZF55L333575G",
+              "received": 1
+            },
+            {
+              "recipient": "GANRTIXGZVSTTWR7XQ6KHFQP6ZVXDT7EE7LQ6ZXMBZLBIKQKYYRCDS5H",
+              "received": 1
+            },
+            {
+              "recipient": "GA2TSY7J6WOMIT37P6FXS5S22PF4QGYTWH7YEUK4M7EYWO4CDETWTPCH",
+              "received": 1
+            },
+            {
+              "recipient": "GATGG42Q77F2TVCNK5N43WBITCI5BZXNWTK64SK4SCV3EEKOWVNJYWYT",
+              "received": 1
+            },
+            {
+              "recipient": "GAARVREWA4MV5PKSX3MPXOV54UXHMXSMYJL2TETA4S64FXS5JIHG7APT",
+              "received": 1
+            }
+          ],
+          "transactions": [
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:1",
+              "recipient": "GDZF2VTKI5EIYBLN4C264JN4LPW7PZPDBFSHYTSAWJO4CIZQ7WRWU4NN",
+              "ledger": 6517686,
+              "hash": "aafc846b2d41e3d91437cab260e73e104e1b8fb2387d2319624b0416ff371c8d",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:2",
+              "recipient": "GA5WJQ2NG6EGMMC75XE6LEPG7S5L2ZIA3WSVLDNULINDMX46ATVLXBC6",
+              "ledger": 6517686,
+              "hash": "adb743aa520df72745c25d0578d4c800e11c9098910a717cbc7d48efc423fec9",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:3",
+              "recipient": "GAOWQX6ANOV7NR7VNB7NITN6UORSCARP4HNP5HRBO2FIETNIETQGH4TN",
+              "ledger": 6517686,
+              "hash": "ffe7f46d39fcdfd7c410916a6a9a49f0f49d27a7ff0afe5c9dfbe0903dce3e12",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:4",
+              "recipient": "GAYUJ6RZBKHUL2XYJZRJOY3DLIYRANYCM7VTZKMO7LEYOQKPORCXJGKT",
+              "ledger": 6517686,
+              "hash": "1dabc08875317cb93e6d04ce41159d581d6e475d5c031d9d36b00b138bf42366",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:5",
+              "recipient": "GDHP5QYHUDAGZCJ7CRVEZUBSG4GDY6CP3FFBDRL26Z3DTBDLWBYXBIYS",
+              "ledger": 6517687,
+              "hash": "6a36778d2c9b952683a332d1a9b36e8b6463871dfc56e27afeb9a8862c79400e",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:6",
+              "recipient": "GBKTF236DIVJNWG53PJPZ7T2ODZ3DMFGCMD4ZPAUEFUCRCWE5UQPM6L2",
+              "ledger": 6517686,
+              "hash": "a7f26b64bcc4949f207247e030e17ecf582ef7fd63cd9ccf7e7313c72a3b22a6",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:7",
+              "recipient": "GAAEEQPPESN5W5PJETADO2AGQK2XJMLIVTH7ZHWRYIJO3MMLSYU3USMR",
+              "ledger": 6517686,
+              "hash": "be99f7f21616bab77a9a6e6165be45b61ac7a0f0b72b880c103d322532dc7f28",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:8",
+              "recipient": "GDSFJ54IYUOGXALMLCPED4U6GR4Z2C34DOK6T6T6KAJHE3O45KBT2GWY",
+              "ledger": 6517686,
+              "hash": "ee7b3ef30740d7c1cf6e34e7a81188adf6a591bc83f228aa072e515526d42f89",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:9",
+              "recipient": "GCFAFOMQCE24UJSSA46XUDUSP5VOZYLAYXIQ5IBVFCTQQMIUAQYHABFO",
+              "ledger": 6517686,
+              "hash": "62324f95d27ddeda740b9dc59c6ab2aba1fc1a17eefa07498b77db6ec760d845",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:10",
+              "recipient": "GDJ2PKSNODV4NGRSSQUTSFNZ2DL377EX76B5VS3MGF2QXIEDWKKWSFJJ",
+              "ledger": 6517687,
+              "hash": "42b181cf172a2a9ab871372915567e03150734d6fe840093ac78f5f2d1b18490",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:11",
+              "recipient": "GAC27MKMH2WE2KHFVXMXDABFVSECGX47DACZ6YZLQICJUFPEGJBA4TE5",
+              "ledger": 6517687,
+              "hash": "ddd8db5e978e7da314b7c2110a57054f5ab3a32a8a6d5af48c5672e3ff6901d3",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:12",
+              "recipient": "GBGQR72IDCAWN7P7NWEXUC7TPYYNFF47WUS2HGT34CTR3GFO6D264BEO",
+              "ledger": 6517686,
+              "hash": "3f04b7b86a4c45b184627a5cf630b29cd28e437f65a4d38160903c57eab82d88",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:13",
+              "recipient": "GBTI2TBY3FEANPCWWGBNQ4UB3VK66T7RKTHXDTXIV2RFX4MPFNKTSQJC",
+              "ledger": 6517687,
+              "hash": "71317190952fef6a5e479f59cefb1e34bc7b7f582caf6b5d5841af15e96b3440",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:14",
+              "recipient": "GDKZPJCUWAUVHA7P3TSHKSUDXUHHODSHYJYA7JYTBLA6KOE62CUDWO5K",
+              "ledger": 6517687,
+              "hash": "364d01630b98af87cea6d623be3d88c4c1c42d104ee1d6d84171d878a5363320",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:15",
+              "recipient": "GDDJFDXA45TCK6OHVUVWFBV7IGKYXYRYPMWS6OBQPM2GWBLOLI3Y25U5",
+              "ledger": 6517686,
+              "hash": "575cc628d1385f6dd30141aa70f3fcd6334fe771ba32983ccefd162c0a27b3e3",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:16",
+              "recipient": "GBDIVQQHQPZHDWK5DWU6KR5XSFW5ZNEV4ZCEFDF3YNPFZF55L333575G",
+              "ledger": 6517687,
+              "hash": "703bed8a755e84fa2e4c47e786b6a456fe34b26e479584554d8c8aaa0cadbb5b",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:17",
+              "recipient": "GANRTIXGZVSTTWR7XQ6KHFQP6ZVXDT7EE7LQ6ZXMBZLBIKQKYYRCDS5H",
+              "ledger": 6517687,
+              "hash": "a8051983d8dbbd386b4e7beec704ea8806f1a5c3d0e40cbb7a7c616cdca0f654",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:18",
+              "recipient": "GA2TSY7J6WOMIT37P6FXS5S22PF4QGYTWH7YEUK4M7EYWO4CDETWTPCH",
+              "ledger": 6517687,
+              "hash": "edc064b74c0303e9cc88237c581d597785794577111bc303e947301415184946",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:19",
+              "recipient": "GATGG42Q77F2TVCNK5N43WBITCI5BZXNWTK64SK4SCV3EEKOWVNJYWYT",
+              "ledger": 6517687,
+              "hash": "b51ebe1d835b8e674ad10a621c285bd1db7b1870c367df47cc302e8f0b80021b",
+              "feeCharged": "74221"
+            },
+            {
+              "outcome": "paid",
+              "payment": "chaos-2026-12-30T06-22-09-815Z:S5b:receipt:20",
+              "recipient": "GAARVREWA4MV5PKSX3MPXOV54UXHMXSMYJL2TETA4S64FXS5JIHG7APT",
+              "ledger": 6517687,
+              "hash": "ab816c4ed5d928624a9464842e0ae29b5b34bc24e522dd2ad9bf05cb7a0ec5e5",
+              "feeCharged": "74221"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unexpected": []
+}

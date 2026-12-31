@@ -246,15 +246,25 @@ export function findings(root) {
 /** Which assets were really paid. */
 function assetLimit(root) {
   const token = liveIfAny(root, "token-kill");
-  if (!token && readdirSync(join(root, "live")).some((f) => f.startsWith("token-kill-2"))) return "- **No run with an issued asset has passed yet.** The runs that failed are in [evidence/live/](evidence/README.md).";
+  if (!token && readdirSync(join(root, "live")).some((f) => f.startsWith("token-kill-2"))) return "- **Every recorded payment was in XLM.** Issued assets such as USDC are tested offline. No live run with one has passed yet; what failed is in [evidence/live/](evidence/README.md).";
   if (!token) return "- **Every recorded payment was in XLM.** Issued assets such as USDC are tested offline.";
   return `- **Real USDC has not been paid.** One recorded run used TUSD, a USDC-style test token we issued (${link("record", token.file)}). Every other recorded payment was in XLM.`;
+}
+
+/** How far the newest change was tried on testnet: null if no demo has run since, nothing to say once a full run has. */
+function memoLimit(root) {
+  const demo = finalDemo(root);
+  if (!demo.final) return null;
+  const { file, data } = chaos(root, "reports").at(-1);
+  if (isFinal(data)) return "";
+  const classic = runs(chaos(root, "demo").at(-1).data, (id, r) => r.sender === "classic");
+  return `- **The full run is older than the newest change.** Since 30 Dec a classic payment carries its key as a memo ([F-66](docs/DECISIONS.md#security-review-29-dec)). On testnet, the ${link(`demo of ${demo.date}`, demo.file)} covers it with ${n(sum(classic, "paidOnce"))} of ${n(sum(classic, "expected"))} classic payments paid once; the ${link(`full run of ${day(data.startedAt)}`, file)} came before it.\n`;
 }
 
 /** The measured limits, for the README's list of limits. */
 export function limitLine(root) {
   const { file, data } = chaos(root, "reports").at(-1);
-  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).\n${finalDemo(root).final ? "" : "- **The newest change is tested offline only so far.** Since 30 Dec a classic payment carries its key as a memo ([F-66](docs/DECISIONS.md#security-review-29-dec)). The recorded runs are older.\n"}${assetLimit(root)}`;
+  return `- **Classic mode with two separate stores can pay twice.** Measured: ${twice(runs(data, (id, r) => id === "S5c" && r.sender === "classic"))} paid more than once (${link("S5c", file)}, check: \`counts chaos S5c\`).\n${memoLimit(root) ?? "- **The newest change is tested offline only so far.** Since 30 Dec a classic payment carries its key as a memo ([F-66](docs/DECISIONS.md#security-review-29-dec)). The recorded runs are older.\n"}${assetLimit(root)}`;
 }
 
 /** What `npm run verify` printed in the newest recorded run that passed. */

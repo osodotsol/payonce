@@ -38,3 +38,15 @@ Read at about 01:10 UTC, in ledger 6513835, also with `getLedgerEntries`. Nothin
 | Contract code (wasm) | 6537825 | 23,990 | the same |
 
 Anybody can extend them with `stellar contract extend`.
+
+## The contract extended: 30 Dec 2026
+
+Samuel extended both by 535,680 ledgers, with `stellar contract extend --ledgers-to-extend 535680`. Horizon has both transactions as successful, each with one
+`extend_footprint_ttl` operation. The new lifetimes were read with `getLedgerEntries` on 31 Dec at 15:14 UTC, in ledger 6541275.
+
+| Entry | Transaction | Landed | Fee charged, stroops | Lives until ledger |
+| --- | --- | --- | --- | --- |
+| Contract instance | [`0bccf8913e691df9f1586d366caf04cede6c5858204b62e16564cf05c985f877`](https://stellar.expert/explorer/testnet/tx/0bccf8913e691df9f1586d366caf04cede6c5858204b62e16564cf05c985f877) | ledger 6517568, 06:18:22 UTC | 81,937 | 7053248 |
+| Contract code (wasm) | [`f44d903291bbf8ec9f4ef8518f1fec711581730b6b65b87a3330e6acef1193d9`](https://stellar.expert/explorer/testnet/tx/f44d903291bbf8ec9f4ef8518f1fec711581730b6b65b87a3330e6acef1193d9) | ledger 6517570, 06:18:32 UTC | 19,959,847 | 7053250 |
+
+At 5 seconds a ledger that is until about 30 Jan 2027. After that they have to be extended again. This does not extend the receipts.

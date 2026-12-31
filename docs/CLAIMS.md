@@ -17,6 +17,7 @@ Every row is read from the file it links to by `npm run stats`. The naive sender
 | Quick run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 9 of 40 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/reports/chaos-2026-12-24T15-40-50-044Z.md) |
 | Demo run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 4 of 40 paid more than once, 0 missing | testnet, recorded 24 Dec | [report](../evidence/demo/chaos-2026-12-24T18-25-08-448Z.md) |
 | Demo run: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 20 of 40 paid more than once, 0 missing | testnet, recorded 29 Dec | [report](../evidence/demo/chaos-2026-12-29T07-51-59-950Z.md) |
+| Demo run on the final code: PayOnce, then naive | 0 of 60 paid more than once, 0 missing; naive: 10 of 40 paid more than once, 0 missing | testnet, recorded 30 Dec | [report](../evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
 | One signed payment sent 6 times | Paid once, although 2 of 6 replies were `TRY_AGAIN_LATER` | testnet, recorded 23 Dec | [spike](../evidence/spike-2026-12-23.md) |
 | Process killed at a named point inside a payment, 10 times | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
 | Payout app killed between two payments and started again, then the same list paid again | 20 of 20 paid once | testnet, recorded 25 Dec | [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
@@ -56,10 +57,10 @@ The pass rules were [written before the runs](../evidence/PROTOCOL-chaos.txt). T
 | An agent's repeated tool call pays once | SUPPORTED | Tested with an MCP client, one run: [record](../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | Works with Claude Desktop | UNMEASURED | Not tried there. Tested with an MCP client: [record](../evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | The account check finds repeats | SUPPORTED | On our naive sender's accounts: [record](../evidence/live/check-account-2026-12-26T14-48-08-886Z.json). It cannot tell what was intended |
-| `CONFIRMED` means that this very payment was made | SUPPORTED | Every transaction carries the key of its payment: as an argument in receipt mode, as a memo in classic mode since 30 Dec ([F-66](DECISIONS.md#security-review-29-dec)). Tested offline: [tx](../packages/payonce/test/tx.test.ts), [engine](../packages/payonce/test/engine.test.ts) |
+| `CONFIRMED` means that this very payment was made | SUPPORTED | Every transaction carries the key of its payment: as an argument in receipt mode, as a memo in classic mode since 30 Dec ([F-66](DECISIONS.md#security-review-29-dec)). Tests: [tx](../packages/payonce/test/tx.test.ts), [engine](../packages/payonce/test/engine.test.ts). On testnet with the memo: the [demo of 30 Dec](../evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
 | A receipt stops a retry after its storage time | UNMEASURED | The storage time on testnet is [about 7 days](../evidence/receipt-lifetime.md). We have not tested what happens later |
 | The deployed contract can be built again from this source | SUPPORTED | Same hash with the pinned compiler: [record](../evidence/reproducible-build.md). CI compares it on every push |
-| USDC and other issued assets work on a real network | UNMEASURED | Every recorded payment was in XLM. Issued assets are tested offline: [tx tests](../packages/payonce/test/tx.test.ts) |
+| USDC and other issued assets work on a real network | UNMEASURED | Every recorded payment was in XLM. Issued assets are tested offline: [tx tests](../packages/payonce/test/tx.test.ts). The one live attempt [stopped at its first network call](../evidence/live/token-kill-2026-12-30T06-31-26-875Z.json) and sent nothing |
 | How often this happens to real projects | UNMEASURED | [Market evidence](market-evidence.md) lists reports, not a rate |
 | Live crash in the hosted Lab | NOT_CLAIMED | A [recorded replay](https://payonce-lemon.vercel.app/app/replay/) instead: [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | Runs on mainnet | NOT_CLAIMED | Nothing here has paid on mainnet. The library refuses it unless you allow it and set a cap, tested offline only |
@@ -75,12 +76,12 @@ a test that fails without the fix. The low ones are documented here. Details, an
 | F-66: in classic mode, two equal payments could become one transaction, and both ended as `CONFIRMED` | Critical | **Fixed** 30 Dec: the memo is the payment's key. [Tests](../packages/payonce/test/engine.test.ts) |
 | F-67: `payBatch` with a wrong `concurrency` threw after it had saved the payments, so a later `resume()` paid them | Medium | **Fixed** 30 Dec: checked before anything is saved. [Test](../packages/payonce/test/engine.test.ts) |
 | F-68: names that are not well-formed Unicode can share one key | Low | Open, [reproduced](../packages/payonce/test/known-limits.test.ts) |
-| F-69: receipts live about 7 days on testnet, not about 31 | Low | Open. The documents are corrected |
+| F-69: receipts live about 7 days on testnet, not about 31 | Low | Documents corrected. The contract itself is unchanged |
 | F-70: one failed simulation ends a payment as `NEEDS_ATTENTION` | Low | Open |
 | F-71: the receipt contract is configured in two places that are not compared | Low | Open. Give both the same value, as our apps do |
 | F-72: the app cannot set a memo, so an exchange address that needs one cannot be credited | Low | Open. Do not pay such addresses. In classic mode the memo is taken by F-66 |
 | F-73: money sent to the receipt contract or to a token's own contract is lost | Low | Fixed in the payout console, open in the library |
-| F-75: the deployed contract has a lifetime on the ledger too, and nothing extends it by itself | Medium | Open. [Extend it](../evidence/receipt-lifetime.md) from time to time |
+| F-75: the deployed contract has a lifetime on the ledger too, and nothing extends it by itself | Medium | **Fixed** 30 Dec for the deployed contract: extended until ledger 7053248 ([instance](https://stellar.expert/explorer/testnet/tx/0bccf8913e691df9f1586d366caf04cede6c5858204b62e16564cf05c985f877)) and 7053250 ([code](https://stellar.expert/explorer/testnet/tx/f44d903291bbf8ec9f4ef8518f1fec711581730b6b65b87a3330e6acef1193d9)), about 30 Jan 2027. It has to be [extended again](../evidence/receipt-lifetime.md) before then |
 | F-74: a lock taken with a wrong clock can hold up later payments | Low | Open. It delays and never pays twice |
 
 ## Where it fits

@@ -73,6 +73,7 @@ describe("README tables", () => {
     const root = fileURLToPath(new URL("evidence", ROOT));
     expect(killProof(root)).toContain("We killed it after 5. We started it again. It finished the list, and 20 of 20 people were paid once");
     expect(limitLine(root)).toContain("5 of 100 paid more than once");
+    expect(limitLine(root)).toContain("covers it with 20 of 20 classic payments paid once");
     expect(findings(root) + killProof(root)).not.toMatch(/undefined|NaN|Infinity/);
     expect(verifyOutput(root)).toMatch(/^ok {4}ledger, [^]*^VERIFY OK$/m);
   });

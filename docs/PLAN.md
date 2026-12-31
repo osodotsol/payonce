@@ -153,7 +153,7 @@ The library keeps one record per payment intent and one per attempt; the contrac
 
 ### Contract (Soroban, from the spike)
 
-- `pay(payer, token, to, amount, key) -> Result<(), Error>`: requires the payer’s auth, refuses if a receipt exists (`AlreadyPaid`, #1), transfers through the token’s SAC, stores the receipt and extends its TTL (about 31 days).
+- `pay(payer, token, to, amount, key) -> Result<(), Error>`: requires the payer’s auth, refuses if a receipt exists (`AlreadyPaid`, #1), transfers through the token’s SAC, stores the receipt and extends its TTL (about 7 days on testnet).
 - `receipt(payer, key) -> Option<Receipt>`: `{ to, amount, ledger }`.
 - Errors: `AlreadyPaid = 1`, `BadAmount = 2`.
 

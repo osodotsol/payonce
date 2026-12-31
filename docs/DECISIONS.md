@@ -1,6 +1,6 @@
 # Decisions
 
-`docs/PLAN.md` is canonical and is never edited (one appended addendum: D12). Deviations, confirmations and new
+`docs/PLAN.md` is canonical and is never edited (two exceptions, both asked for by Samuel: the addendum D12, and the receipt lifetime, F-69). Deviations, confirmations and new
 findings are recorded here. Statuses copied from PLAN → "Status and decisions".
 
 ## Decisions D1–D12
@@ -523,6 +523,10 @@ Decided by Samuel on 26 Dec 2026.
 - **Reproducible build:** `rust-toolchain.toml` pins Rust 1.99.1. CI used "stable", which was 1.101.0 and gave another wasm (`f31e2aad…`). See
   `evidence/reproducible-build.md`.
 - **The deadline** is now 1 Jan 2027, 18:00 UTC+1 (Rules, section 2; read by Samuel).
+- **The demo on the fixed code** (30 Dec, 06:22 UTC) passed and is in `evidence/demo/`. Its 20 classic payments carry the hash memo on Horizon. The full run of 24 Dec
+  is older than the memo, and the README's limits say so.
+- **The first live token run failed** (30 Dec, 06:31 UTC) and is kept. Its only network call, `getNetwork`, ended in "fetch failed" after about 11 seconds. No check was reached,
+  no account or token was made and no transaction was sent; Horizon shows none by the payer after 06:18:32 UTC that day (read 31 Dec, 15:14 UTC). A failed connection says nothing about the token payout, in either direction.
 
 ## Security review, 29 Dec
 
@@ -543,9 +547,10 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
   had happened, and the next `resume()` paid. **Fix:** checked before anything is saved. The test tries six wrong values and then calls `resume()`.
 - **F-68, low: names that are not well-formed Unicode can share a key (library, open).** A lone surrogate becomes U+FFFD in UTF-8. The agent layer is safe, because it
   writes its IDs as JSON. Proposed fix: refuse such names with `isWellFormed()`.
-- **F-69, low: receipts live about 7 days on testnet, not 31 (contract, open).** `extend_ttl` acts only when less than 17,280 ledgers are left, and a new entry
-  already gets the network's minimum of 120,960. So the extension never runs. Measured in `evidence/receipt-lifetime.md`. README, `docs/CLAIMS.md` and `SECURITY.md` are corrected;
-  `docs/PLAN.md` and the comment in the contract still say 31. What a second payment does after that time is not measured. Proposed fix: a threshold just below the extension.
+- **F-69, low: receipts live about 7 days on testnet, not 31 (documents fixed 31 Dec, contract unchanged).** `extend_ttl` acts only when less than 17,280 ledgers are left, and a new entry
+  already gets the network's minimum of 120,960. So the extension never runs. Measured in `evidence/receipt-lifetime.md`. README, `docs/CLAIMS.md`, `SECURITY.md` and, on 31 Dec at Samuel's
+  request, `docs/PLAN.md` are corrected. **One stale comment stays:** `TTL_EXTEND` in `contracts/receipt/src/lib.rs` is still marked "~31 days of ledgers". That is what the contract asks for, not what
+  testnet gives. The source is left exactly as it was when it built the deployed hash: comments of the `///` kind go into the wasm's spec and change the hash. This one is a plain `//`, which should not, but we did not test it. What a second payment does after that time is not measured. Proposed fix: a threshold just below the extension.
 - **F-70, low: one failed simulation is final (engine, open).** A passing fault, for example a node that has not seen a new account yet, ends a payment as `NEEDS_ATTENTION`,
   and its key cannot be used again. Nothing was sent. Proposed fix: only known errors are final.
 - **F-71, low: the receipt contract is configured in the engine and in `RpcClient`, and nobody compares them (library, open).** If they differ, a paid payment is never confirmed,
@@ -557,9 +562,11 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
   payout console now refuses such rows, with a test. The agent layer only pays accounts, so it was never affected.
 - **F-74, low: lock times follow the machine's clock, and waits have no limit (library, open).** A lock taken while the clock was hours ahead holds up later payments. It delays and
   cannot pay twice.
-- **F-75, medium: nothing keeps the deployed contract alive (operations, open).** Its instance and its code have a lifetime of their own on the ledger. On testnet both run until about 31 Dec,
-  10:26 UTC, unless somebody extends them (`evidence/receipt-lifetime.md`). What receipt mode does with an archived contract was not measured. The way out is
-  `stellar contract extend`, once for the instance and once for the code; an app in receipt mode has to do this from time to time.
+- **F-75, medium: nothing keeps the deployed contract alive (operations, fixed 30 Dec for the deployed contract).** Its instance and its code have a lifetime of their own on the ledger. On testnet both would have run out at about 31 Dec,
+  10:26 UTC (`evidence/receipt-lifetime.md`). What receipt mode does with an archived contract was not measured. **Fix:**
+  `stellar contract extend`, run by Samuel on 30 Dec: the instance now lives until ledger 7053248 ([0bccf891…](https://stellar.expert/explorer/testnet/tx/0bccf8913e691df9f1586d366caf04cede6c5858204b62e16564cf05c985f877)), the
+  code until ledger 7053250 ([f44d9032…](https://stellar.expert/explorer/testnet/tx/f44d903291bbf8ec9f4ef8518f1fec711581730b6b65b87a3330e6acef1193d9)), about 30 Jan 2027. It is not automatic:
+  whoever runs the contract has to do it again before then.
 - **Info, open:** the ledger range in a lookup is not checked to be a number; the resource fee that the RPC server proposes has no upper limit; a success in receipt mode does not
   compare the receipt with the payment again; fee-bumped copies are not recognised; a wrong signing key shows up only as `tooManyAttempts`; the cause of an RPC error may hold the server's URL; a busy store outside
   a transaction is not always reported as `StoreBusy`.

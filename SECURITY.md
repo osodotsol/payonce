@@ -48,6 +48,10 @@ about payments.
   for [about 7 days on testnet](evidence/receipt-lifetime.md). The receipt records the token, recipient, amount and ledger.
 - The receipt key is scoped per payer, so one payer cannot block another’s keys.
 - No admin, no upgrade function, no funds held by the contract.
+- The deployed contract has a lifetime on the ledger (F-75). It was extended on 30 Dec 2026: the instance until ledger 7053248
+  ([transaction](https://stellar.expert/explorer/testnet/tx/0bccf8913e691df9f1586d366caf04cede6c5858204b62e16564cf05c985f877)) and
+  the code until ledger 7053250 ([transaction](https://stellar.expert/explorer/testnet/tx/f44d903291bbf8ec9f4ef8518f1fec711581730b6b65b87a3330e6acef1193d9)),
+  about 30 Jan 2027 ([record](evidence/receipt-lifetime.md)). Whoever runs it has to extend it again before then.
 
 ## Reporting
 
