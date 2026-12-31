@@ -16,7 +16,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 
 <!-- badges:start -->
 [![CI](https://github.com/osodotsol/payonce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osodotsol/payonce/actions/workflows/ci.yml)
-[![Tests: 871 passed](https://img.shields.io/badge/tests-871%20passed-brightgreen)](evidence/runs/2026-12-31T15-21-48-475Z-test.txt)
+[![Tests: 874 passed](https://img.shields.io/badge/tests-874%20passed-brightgreen)](evidence/runs/2026-12-31T15-53-38-485Z-test.txt)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-lightgrey)](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 <!-- badges:end -->
@@ -32,7 +32,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | The same faults, with our deliberately naive sender | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 2 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json), [payout app, issued token](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json) |
 | The demo on the final code (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 7 of 20 in S5b paid more than once | [demo, 30 Dec 2026](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
-| Tests that pass | 871 | [recorded output](evidence/runs/2026-12-31T15-21-48-475Z-test.txt) |
+| Tests that pass | 874 | [recorded output](evidence/runs/2026-12-31T15-53-38-485Z-test.txt) |
 | Network | Stellar testnet | [contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) |
 <!-- sofar:end -->
 
@@ -130,7 +130,7 @@ npm run verify
 <summary><b>Expected output, every line</b> (from a recorded run)</summary>
 
 ```text
-ok    checksums: 172 files in evidence/SHA256SUMS
+ok    checksums: 184 files in evidence/SHA256SUMS
       reports/chaos-2026-12-24T15-57-28-877Z.json, result PASS
 ok    counts chaos S1 naive: 100 payments, 82 once, 18 more than once, 0 missing
 ok    counts chaos S1 classic: 100 payments, 100 once, 0 more than once, 0 missing
@@ -179,8 +179,10 @@ ok    the demo report's verdict fits its counts
 ok    counts live/check-account-2026-12-26T14-48-08-886Z.json: 234 possible duplicates, 244 extra payments, the same 478 transactions as in the chaos report
 ok    counts live/console-kill-2026-12-25T13-06-56-544Z.json: 20 payments, 20 once, 0 more than once, 0 missing; 5 landed before the restart
 ok    counts live/lab-hosted-2026-12-26T14-49-46-575Z.json: naive 5 payments, 4 once, 1 more than once, 0 missing; PayOnce 5 payments, 5 once, 0 more than once, 0 missing
+ok    counts live/mainnet-scan-2026-12-31T15-34-38-097Z.json: mainnet, 73 accounts scanned: 63 with a strong possible duplicate, 1 with only weak ones, 9 with none
 ok    counts live/mcp-agent-2026-12-26T14-48-52-735Z.json: the same call answered 3 times, 1 payment
 ok    counts live/token-kill-2026-12-30T06-31-26-875Z.json: the run ended before its counts
+ok    counts live/token-kill-2026-12-31T15-26-21-246Z.json: 20 payments, 20 once, 0 more than once, 0 missing; 5 landed before the restart; all in TUSD, our test token
 ok    ledger, reports/chaos-2026-12-24T15-57-28-877Z.json: 2056 transactions, same result and ledger on Horizon
 ok    ledger, reports/chaos-2026-12-24T15-57-28-877Z.json: no payment by its 30 payers was left out
 ok    ledger, demo/chaos-2026-12-30T06-22-09-815Z.json: 115 transactions, same result and ledger on Horizon
@@ -194,6 +196,7 @@ ok    ledger, live/console-kill-2026-12-25T13-06-56-544Z.json: 21 transactions
 ok    ledger, live/crash-recovery-2026-12-24T12-45-03-530Z.json: 10 transactions
 ok    ledger, live/expiry-2026-12-24T12-42-24-339Z.json: 2 transactions, and 2 expired ones that never landed
 ok    ledger, live/lab-hosted-2026-12-26T14-49-46-575Z.json: 12 transactions
+note  live/mainnet-scan-2026-12-31T15-34-38-097Z.json publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again
 ok    ledger, live/mcp-agent-2026-12-26T14-48-52-735Z.json: 1 transactions
 ok    ledger, live/proxy-faults-2026-12-24T12-56-12-060Z.json: 10 transactions
 ok    ledger, live/race-receipt-2026-12-24T12-44-17-807Z.json: 3 transactions
@@ -201,13 +204,15 @@ ok    ledger, live/smoke-classic-2026-12-24T11-17-44-716Z.json: 1 transactions
 ok    ledger, live/smoke-failed-2026-12-24T11-25-30-736Z.json: 1 transactions
 ok    ledger, live/smoke-receipt-2026-12-24T11-25-09-126Z.json: 1 transactions
 ok    ledger, live/token-kill-2026-12-30T06-31-26-875Z.json: the run failed before it sent anything, and Horizon shows no transaction by the payer during it
+ok    ledger, live/token-kill-2026-12-31T15-26-21-246Z.json: 27 transactions
 ok    recount, live/console-kill-2026-12-25T13-06-56-544Z.json: Horizon lists the same payments for each of the 20 recipients, and no other transaction by the payer
 ok    recount, live/lab-hosted-2026-12-26T14-49-46-575Z.json: Horizon lists the same payments of both senders for each of the 5 recipients
 ok    recount, live/mcp-agent-2026-12-26T14-48-52-735Z.json: Horizon shows that one payment, and nothing else by the payer during the run
+ok    recount, live/token-kill-2026-12-31T15-26-21-246Z.json: Horizon lists the same payments for each of the 20 recipients, and no other transaction by the payer
 VERIFY OK
 ```
 
-Copied from [this recorded run](evidence/runs/2026-12-31T15-21-48-491Z-verify.txt).
+Copied from [this recorded run](evidence/runs/2026-12-31T15-53-38-526Z-verify.txt).
 
 </details>
 <!-- verify:end -->
@@ -418,14 +423,14 @@ Result: PASS. Report: [chaos-2026-12-24T15-57-28-877Z.md](evidence/reports/chaos
 <!-- tests:start -->
 | Type | Passed | Command |
 | --- | --- | --- |
-| Unit: one part at a time, with a fake network, or none | 565 | `npm test` |
+| Unit: one part at a time, with a fake network, or none | 568 | `npm test` |
 | Contract: Rust tests of the receipt contract | 9 | `npm run test:contract` |
 | Integration: whole programs, local servers and real process kills, on a fake ledger | 228 | `npm test` |
 | Attack and fuzz: the named attacks and the seeded fuzz | 31 | `npm test` |
 | Live-script tests: the testnet scripts, run offline on a fake ledger | 38 | `npm test` |
-| **All** | **871** |  |
+| **All** | **874** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2026-12-31T15-21-48-475Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-31T15-23-17-564Z-test-contract.txt), commit `3eed6a1`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2026-12-31T15-53-38-485Z-test.txt) and [`npm run test:contract`](evidence/runs/2026-12-31T15-55-26-727Z-test-contract.txt), commit `5abbdbe`. Every test counts once.
 <!-- tests:end -->
 
 These blocks are written by `npm run stats`. Every record, row by row: [docs/CLAIMS.md](docs/CLAIMS.md#receipts). All files: [evidence/README.md](evidence/README.md). All fees: [evidence/COSTS.md](evidence/COSTS.md).

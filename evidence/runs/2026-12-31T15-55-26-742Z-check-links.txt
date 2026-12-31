@@ -1,0 +1,17 @@
+date (UTC): 2026-12-31T15:55:26.742Z
+command: npm run check-links
+exit code: 0
+seconds: 12
+commit: 5abbdbe1a6959c7f6a894ba0d4fce07d46fe404c, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+files and headings: 183 links in 14 documents
+by hand   https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules (hackathon.md): 405, the site refuses automated requests
+by hand   https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail (hackathon.md): 405, the site refuses automated requests
+by hand   https://www.pexels.com/photo/night-dark-train-long-exposure-92082/ (docs/CREDITS.md): 403, the site refuses automated requests
+by hand   https://www.pexels.com/license/ (docs/CREDITS.md): 403, the site refuses automated requests
+by hand   https://www.pexels.com/@markusspiske/ (docs/CREDITS.md): 403, the site refuses automated requests
+web: 60 addresses, 55 open, 5 to be opened by hand
+check-links: OK, no dead link
