@@ -6,7 +6,7 @@ const STATES = {
   NOT_STARTED: ["Waiting", "Nothing sent"],
   CHECKING: ["Checking", "This id was used before"],
   INTENT_SAVED: ["Saved", "Not sent yet"],
-  SIGNED: ["Signed", "About to be sent"],
+  SIGNED: ["Signed", "On its way"],
   SENT: ["Sent", "Asking the ledger"],
   PROVEN_DEAD: ["Expired", "It can never arrive. Making a new one"],
   CONFIRMED: ["Paid once", ""],
