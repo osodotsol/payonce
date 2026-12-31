@@ -58,7 +58,19 @@ mkdirSync(data, { recursive: true });
 // The SDK refuses plain http, which only a pretend network on this machine needs.
 const local = rpcUrl.startsWith("http://127.0.0.1:");
 const server = local ? new rpc.Server(rpcUrl, { allowHttp: true, timeout: 5000 }) : undefined;
-const { passphrase } = await (server ?? new rpc.Server(rpcUrl, { timeout: 15_000 })).getNetwork().catch((e) => stop(`the RPC server does not answer: ${e.message}`));
+/** Asks which network this is. One lost connection is no reason to give up; nothing has been paid yet. */
+async function askNetwork(tries = 5) {
+  for (let i = 1; ; i++) {
+    try {
+      return await (server ?? new rpc.Server(rpcUrl, { timeout: 15_000 })).getNetwork();
+    } catch (e) {
+      if (i === tries) return stop(`the RPC server does not answer: ${e.message}`);
+      console.log(`the RPC server does not answer yet (${e.message}); asking again`);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+const { passphrase } = await askNetwork();
 if (passphrase !== networkPassphrase) stop("the RPC server is not on testnet");
 
 /** The library's client, which also tells the page what is sent and what the ledger answers. It changes neither. */

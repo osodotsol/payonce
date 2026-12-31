@@ -1,0 +1,29 @@
+{
+  "header": {
+    "date": "2026-12-31T18:04:02.578Z",
+    "command": "node scripts/live/console-testnet.mjs",
+    "proves": "npm run console:testnet, killed in the middle of 10 payments and started again by itself, pays each recipient exactly once in receipt mode, and pressing Pay all again sends nothing; counted from Horizon. Our own testnet run."
+  },
+  "script": "console-testnet",
+  "result": "FAIL",
+  "checks": [],
+  "assumptions": {},
+  "observations": {
+    "what the command printed": [
+      "Stellar testnet. Test money only. Making a payer and 10 people to pay, which takes about half a minute.",
+      "accounts of 10 people created: 4e933dfadc98b511435f013cbb9e5e7bc70332af1ccf3263327c66928830a882",
+      "payout list to load: C:\\Users\\USER\\Desktop\\payonce-payouts-2026-12-31-18-04-06.csv",
+      "console process: 7992",
+      "Open the address above, choose the CSV file and press Pay all. To see a crash, stop the console's process while it pays:",
+      "  Stop-Process -Id <console process> -Force     (kill -9 on Linux and macOS)",
+      "console: the RPC server does not answer: fetch failed"
+    ]
+  },
+  "transactions": [],
+  "states": [],
+  "error": "Error: the command ended by itself: Open the address above, choose the CSV file and press Pay all. To see a crash, stop the console's process while it pays: /   Stop-Process -Id <console process> -Force     (kill -9 on Linux and macOS) / console: the RPC server does not answer: fetch failed",
+  "network": "Test SDF Network ; September 2015",
+  "startedAt": "2026-12-31T18:04:02.578Z",
+  "finishedAt": "2026-12-31T18:05:22.983Z",
+  "rpcCalls": []
+}

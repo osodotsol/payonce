@@ -365,12 +365,13 @@ async function sentNothing(get, data) {
   return problems;
 }
 
-/** A run of console:testnet that ended before it noted its payer: the command's own lines name the payer, and the transaction that made the accounts. */
-function fromPrinted(data) {
+/** A run of console:testnet that ended before it noted its payer: the command's own lines name the transaction that made the accounts, and the payer sent that. */
+async function fromPrinted(get, data) {
   if (data.script !== CONSOLE_TESTNET || data.payer) return data;
   const printed = data.observations?.["what the command printed"] ?? [];
   const said = (pattern) => printed.map((l) => pattern.exec(l)?.[1]).find(Boolean);
-  return { ...data, payer: said(/^payer: (G[A-Z2-7]{55})$/), setup: said(/^accounts of \d+ people created: ([0-9a-f]{64})$/) };
+  const setup = said(/^accounts of \d+ people created: ([0-9a-f]{64})$/);
+  return { ...data, setup, payer: said(/^payer(?: made)?: (G[A-Z2-7]{55})$/) ?? (setup && (await get(`${HORIZON_URL}/transactions/${setup}`))?.source_account) };
 }
 
 /** Compares claims with Horizon. A claim is { hash, successful, ledger, payers }; ledger null means "not recorded", and payers, if given, holds the accounts that may have sent it. */
@@ -589,7 +590,7 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         const data = readJson(join(dir, file));
         if (data.script === MAINNET_SCAN) return print(`note  live/${file} publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again`);
         if (data.result === "FAIL" && !data.transactions.length) {
-          const early = fromPrinted(data);
+          const early = await fromPrinted(get, data);
           const says = early.setup ? "the run failed before its first payment, and Horizon shows only the transaction that made its accounts" : "the run failed before it sent anything, and Horizon shows no transaction by the payer during it";
           return result(`ledger, live/${file}: ${says}`, await sentNothing(get, early));
         }

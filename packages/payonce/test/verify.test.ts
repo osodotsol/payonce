@@ -489,7 +489,10 @@ describe("verify", () => {
       const at = (name: string) => { land(name, 80, PAYER); Object.assign(horizon.get(hash(name))!, { created_at: "2026-12-30T06:31:30Z" }); };
       it("is accepted if Horizon shows only the transaction that made them", async () => {
         at("made");
+        save({ ...unreached, observations: { "what the command printed": [`accounts of 10 people created: ${hash("made")}`] } }); // the payer from Horizon
+        expect(await run()).toBe(true);
         save(unreached);
+        lines.length = 0;
         expect(await run()).toBe(true);
         expect(lines.join("\n")).toContain(`ok    ledger, ${EARLY}: the run failed before its first payment`);
       });

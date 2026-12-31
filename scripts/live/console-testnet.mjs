@@ -24,6 +24,17 @@ const KILL_AFTER = 3;
 const FINAL = ["CONFIRMED", "NEEDS_ATTENTION", "REFUSED"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const states = (batch) => batch.rows.reduce((n, r) => ({ ...n, [r.state]: (n[r.state] ?? 0) + 1 }), {});
+/** A read that a lost connection must not end. */
+async function again(read, tries = 5) {
+  for (let i = 1; ; i++) {
+    try {
+      return await read();
+    } catch (e) {
+      if (i === tries) throw e;
+      await sleep(2000);
+    }
+  }
+}
 /** 7 decimals, as Horizon writes an amount. */
 const exact = (amount) => { const [whole, part = ""] = amount.split("."); return `${whole}.${part.padEnd(7, "0")}`; };
 
@@ -47,27 +58,28 @@ export async function scenario({ report, script = "scripts/console-testnet.mjs",
   };
 
   try {
-    const url = `${await wait("the console started", () => said(/^payout console: (http:\/\/\S+)/)[0])}/api/`;
+    let url;
     const read = () => fetch(`${url}batch`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()).catch(() => null);
     const until = (what, done, ms) => wait(what, async () => { const seen = await read(); return seen && done(seen) ? seen : null; }, ms);
     const post = async (path, body) => {
       const res = await fetch(url + path, { method: "POST", headers: { "x-payout-console": "1" }, body });
       if (!res.ok) throw new Error(`the console answered ${res.status} to ${path}: ${await res.text()}`);
     };
+    // Written down before anything can go wrong with the console.
+    const payer = await wait("the console names its payer", () => said(/^payer made: (G[A-Z2-7]{55})$/)[0]);
+    report.data.payer = payer;
+    // Named before the payer is made.
     const world = said(/^pretend ledger: (\S+)$/)[0];
     const horizonUrl = world ?? HORIZON_URL;
     const server = new rpc.Server(world ?? RPC_URL, { allowHttp: Boolean(world) });
-    const latest = async () => (await server.getLatestLedger()).sequence;
-
+    const latest = async () => (await again(() => server.getLatestLedger())).sequence;
+    report.observe("label", "our own testnet run, on accounts made for it");
+    const setup = await wait("the accounts are made", () => said(/^accounts of \d+ people created: ([0-9a-f]{64})$/)[0]);
+    report.transaction(setup, (await again(() => server.getTransaction(setup))).ledger, "SUCCESS");
+    url = `${await wait("the console started", () => said(/^payout console: (http:\/\/\S+)/)[0])}/api/`;
     const csv = readFileSync(said(/^payout list to load: (.+)$/)[0], "utf8");
     const people = parseCsv(csv).slice(1).map(({ fields: [id, name, address, amount] }) => ({ id, name, address, amount }));
     const count = people.length;
-    // Written down before anything can go wrong with the console.
-    const payer = await wait("the console names its payer", () => said(/^payer: (G[A-Z2-7]{55})$/)[0]);
-    report.data.payer = payer;
-    report.observe("label", "our own testnet run, on accounts made for it");
-    const setup = said(/^accounts of \d+ people created: ([0-9a-f]{64})$/)[0];
-    report.transaction(setup, (await server.getTransaction(setup)).ledger, "SUCCESS");
     const { mode, receiptContract } = await until("the console answers", () => true, Math.min(patienceMs, 60_000));
     say(`  ..   payer ${payer}, ${mode} mode, ${count} people, console PID ${pids()[0]}`);
     report.data.receiptContract = receiptContract;

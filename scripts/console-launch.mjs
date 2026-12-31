@@ -32,6 +32,7 @@ export const csvOf = (people) => ["id,name,address,amount", ...people.map((p) =>
 export async function launchConsole({ client, friendbotUrl, people, file, env, pollMs, onStop = async () => {} }) {
   const data = mkdtempSync(join(tmpdir(), "payonce-console-"));
   const payer = await friendbotAccount(friendbotUrl);
+  console.log(`payer made: ${payer.publicKey()}`);
   const list = people.map((p) => ({ ...p, address: Keypair.random().publicKey() }));
   const [made] = await createAccounts({ client, funder: payer, ...(pollMs && { pollMs }) }, list.map(({ address }) => ({ address, amount: "10" })));
   console.log(`accounts of ${list.length} people created: ${made}`);
