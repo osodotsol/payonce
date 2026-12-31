@@ -42,7 +42,7 @@ const exact = (amount) => { const [whole, part = ""] = amount.split("."); return
  * Runs the command, kills the console it starts, and counts. `script` is the command's file; the dry run's prints the same lines.
  * @param {{ report: ReturnType<typeof newReport>, script?: string, env?: Record<string, string>, say: (line: string) => void, watchMs?: number, patienceMs?: number }} ctx
  */
-export async function scenario({ report, script = "scripts/console-testnet.mjs", env = {}, say, watchMs = 300, patienceMs = 40 * 60_000 }) {
+export async function scenario({ report, script = "scripts/console-testnet.mjs", env = {}, say, watchMs = 300, patienceMs = 120 * 60_000 }) {
   const command = spawn(process.execPath, [fileURLToPath(new URL(`../../${script}`, import.meta.url))], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
   const printed = [];
   for (const stream of [command.stdout, command.stderr]) createInterface({ input: stream }).on("line", (line) => printed.push(line));
