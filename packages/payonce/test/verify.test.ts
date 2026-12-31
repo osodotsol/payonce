@@ -483,6 +483,24 @@ describe("verify", () => {
       expect(passed).toBe(true);
       expect(lines.join("\n")).toContain(`ok    ledger, ${EARLY}: the run failed before it sent anything`);
     });
+    describe("a run of console:testnet that made its accounts, and then never reached the console", () => {
+      const PAYER = `G${"A".repeat(55)}`;
+      const unreached = { script: "console-testnet", payer: undefined, rpcCalls: [], observations: { "what the command printed": [`accounts of 10 people created: ${hash("made")}`, `payer: ${PAYER}`] } };
+      const at = (name: string) => { land(name, 80, PAYER); Object.assign(horizon.get(hash(name))!, { created_at: "2026-12-30T06:31:30Z" }); };
+      it("is accepted if Horizon shows only the transaction that made them", async () => {
+        at("made");
+        save(unreached);
+        expect(await run()).toBe(true);
+        expect(lines.join("\n")).toContain(`ok    ledger, ${EARLY}: the run failed before its first payment`);
+      });
+      it("is refused if the payer sent anything else, or if that transaction is not there", async () => {
+        at("payment");
+        save(unreached);
+        await expectFailure(/was sent by the payer during the run[^]*|should have created its accounts/);
+        expect(lines.join("\n")).toMatch(/should have created its accounts/);
+        expect(lines.join("\n")).toMatch(/was sent by the payer during the run/);
+      });
+    });
     it.each<[string, string, object, RegExp]>([
       ["the payer sent something during it", "2026-12-30T06:31:30Z", {}, /was sent by the payer during the run/],
       ["it called sendTransaction", "2026-12-30T06:18:32Z", { rpcCalls: [{ method: "sendTransaction" }] }, /it called sendTransaction, but records no transaction/],

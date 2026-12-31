@@ -357,11 +357,20 @@ async function sentNothing(get, data) {
   const problems = data.rpcCalls.filter((c) => c.method === "sendTransaction").map(() => "it called sendTransaction, but records no transaction");
   const history = new Map();
   await readAccount(get, data.payer, history);
+  if (data.setup && !history.get(data.setup)?.successful) problems.push(`${data.setup} should have created its accounts, but Horizon does not show it`);
   for (const t of history.values()) {
     const at = Date.parse(t.created_at);
-    if (t.source_account === data.payer && !(at < from || at > to)) problems.push(`${t.hash} was sent by the payer during the run, but is not in the report`);
+    if (t.hash !== data.setup && t.source_account === data.payer && !(at < from || at > to)) problems.push(`${t.hash} was sent by the payer during the run, but is not in the report`);
   }
   return problems;
+}
+
+/** A run of console:testnet that ended before it noted its payer: the command's own lines name the payer, and the transaction that made the accounts. */
+function fromPrinted(data) {
+  if (data.script !== CONSOLE_TESTNET || data.payer) return data;
+  const printed = data.observations?.["what the command printed"] ?? [];
+  const said = (pattern) => printed.map((l) => pattern.exec(l)?.[1]).find(Boolean);
+  return { ...data, payer: said(/^payer: (G[A-Z2-7]{55})$/), setup: said(/^accounts of \d+ people created: ([0-9a-f]{64})$/) };
 }
 
 /** Compares claims with Horizon. A claim is { hash, successful, ledger, payers }; ledger null means "not recorded", and payers, if given, holds the accounts that may have sent it. */
@@ -579,7 +588,11 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
       await attempt(`ledger, live/${file}`, async () => {
         const data = readJson(join(dir, file));
         if (data.script === MAINNET_SCAN) return print(`note  live/${file} publishes totals without accounts, so there is nothing to look up here; node scripts/live/mainnet-scan.mjs counts again`);
-        if (data.result === "FAIL" && !data.transactions.length) return result(`ledger, live/${file}: the run failed before it sent anything, and Horizon shows no transaction by the payer during it`, await sentNothing(get, data));
+        if (data.result === "FAIL" && !data.transactions.length) {
+          const early = fromPrinted(data);
+          const says = early.setup ? "the run failed before its first payment, and Horizon shows only the transaction that made its accounts" : "the run failed before it sent anything, and Horizon shows no transaction by the payer during it";
+          return result(`ledger, live/${file}: ${says}`, await sentNothing(get, early));
+        }
         const claims = data.transactions.map((t) => ({ hash: t.hash, successful: t.status === "SUCCESS", ledger: t.ledger }));
         const expired = [...new Set(expiredHashes(data.observations))];
         await readAll([...claims.map((c) => c.hash), ...expired]);

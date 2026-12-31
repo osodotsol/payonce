@@ -1,0 +1,31 @@
+{
+  "header": {
+    "date": "2026-12-31T17:50:30.051Z",
+    "command": "node scripts/live/console-testnet.mjs",
+    "proves": "npm run console:testnet, killed in the middle of 10 payments and started again by itself, pays each recipient exactly once in receipt mode, and pressing Pay all again sends nothing; counted from Horizon. Our own testnet run."
+  },
+  "script": "console-testnet",
+  "result": "FAIL",
+  "checks": [],
+  "assumptions": {},
+  "observations": {
+    "what the command printed": [
+      "Stellar testnet. Test money only. Making a payer and 10 people to pay, which takes about half a minute.",
+      "accounts of 10 people created: a83068040e1ba663de1b43fa15f877174191fc5215cdc6dc74d1dec929d058a2",
+      "payout list to load: C:\\Users\\USER\\Desktop\\payonce-payouts-2026-12-31-17-50-33.csv",
+      "console process: 10336",
+      "Open the address above, choose the CSV file and press Pay all. To see a crash, stop the console's process while it pays:",
+      "  Stop-Process -Id <console process> -Force     (kill -9 on Linux and macOS)",
+      "payout console: http://127.0.0.1:4190  (testnet, receipt mode)",
+      "payer: GDPJ33NAKL4V4F4EHCFRJDJ22K2VJE7BMQ3D6M6GTO6XZOPD24S5PLJ3",
+      "the console's process is gone; starting it again in 4 seconds"
+    ]
+  },
+  "transactions": [],
+  "states": [],
+  "error": "Error: the command ended by itself: payout console: http://127.0.0.1:4190  (testnet, receipt mode) / payer: GDPJ33NAKL4V4F4EHCFRJDJ22K2VJE7BMQ3D6M6GTO6XZOPD24S5PLJ3 / the console's process is gone; starting it again in 4 seconds",
+  "network": "Test SDF Network ; September 2015",
+  "startedAt": "2026-12-31T17:50:30.051Z",
+  "finishedAt": "2026-12-31T18:00:16.700Z",
+  "rpcCalls": []
+}

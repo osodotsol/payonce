@@ -37,8 +37,8 @@ export async function scenario({ report, script = "scripts/console-testnet.mjs",
   for (const stream of [command.stdout, command.stderr]) createInterface({ input: stream }).on("line", (line) => printed.push(line));
   const said = (pattern) => printed.map((l) => pattern.exec(l)?.[1]).filter(Boolean);
   const pids = () => said(/^console process: (\d+)$/).map(Number);
-  const wait = async (what, look) => {
-    for (const end = Date.now() + patienceMs; ; await sleep(watchMs)) {
+  const wait = async (what, look, ms = patienceMs) => {
+    for (const end = Date.now() + ms; ; await sleep(watchMs)) {
       const found = await look();
       if (found) return found;
       if (command.exitCode !== null) throw new Error(`the command ended by itself: ${printed.slice(-3).join(" / ")}`);
@@ -49,7 +49,7 @@ export async function scenario({ report, script = "scripts/console-testnet.mjs",
   try {
     const url = `${await wait("the console started", () => said(/^payout console: (http:\/\/\S+)/)[0])}/api/`;
     const read = () => fetch(`${url}batch`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()).catch(() => null);
-    const until = (what, done) => wait(what, async () => { const seen = await read(); return seen && done(seen) ? seen : null; });
+    const until = (what, done, ms) => wait(what, async () => { const seen = await read(); return seen && done(seen) ? seen : null; }, ms);
     const post = async (path, body) => {
       const res = await fetch(url + path, { method: "POST", headers: { "x-payout-console": "1" }, body });
       if (!res.ok) throw new Error(`the console answered ${res.status} to ${path}: ${await res.text()}`);
@@ -62,15 +62,16 @@ export async function scenario({ report, script = "scripts/console-testnet.mjs",
     const csv = readFileSync(said(/^payout list to load: (.+)$/)[0], "utf8");
     const people = parseCsv(csv).slice(1).map(({ fields: [id, name, address, amount] }) => ({ id, name, address, amount }));
     const count = people.length;
-    const first = await until("the console answers", () => true);
-    const { payer, mode, receiptContract } = first;
-    say(`  ..   payer ${payer}, ${mode} mode, ${count} people, console PID ${pids()[0]}`);
+    // Written down before anything can go wrong with the console.
+    const payer = await wait("the console names its payer", () => said(/^payer: (G[A-Z2-7]{55})$/)[0]);
     report.data.payer = payer;
-    report.data.receiptContract = receiptContract;
     report.observe("label", "our own testnet run, on accounts made for it");
-    report.observe("mode", mode);
     const setup = said(/^accounts of \d+ people created: ([0-9a-f]{64})$/)[0];
     report.transaction(setup, (await server.getTransaction(setup)).ledger, "SUCCESS");
+    const { mode, receiptContract } = await until("the console answers", () => true, Math.min(patienceMs, 60_000));
+    say(`  ..   payer ${payer}, ${mode} mode, ${count} people, console PID ${pids()[0]}`);
+    report.data.receiptContract = receiptContract;
+    report.observe("mode", mode);
 
     const manifest = {
       runId: NAME, network: "testnet", payers: [payer], complete: true,
