@@ -5,6 +5,7 @@
 //   PORT              default 4180
 //   CONSOLE_DATA      folder for the payment store and the current list; default ./console-data
 //   RPC_URL           default https://soroban-testnet.stellar.org
+//   HORIZON_URL       default https://horizon-testnet.stellar.org; asked at the end whether anybody was paid twice
 //
 // The key stays in this process: it is not saved, logged or sent to the browser.
 
@@ -12,9 +13,11 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
-import { RpcClient, SqliteStore, createPayOnce } from "payonce";
+import { Keypair, Networks, StrKey, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { RpcClient, SqliteStore, createPayOnce, txHashHex } from "payonce";
+import { createActivity } from "./lib/activity.mjs";
 import { Busy, createBatch } from "./lib/batch.mjs";
+import { paidTwice } from "./lib/count.mjs";
 import { readPayouts } from "./lib/csv.mjs";
 
 const MAX_BODY = 1024 * 1024;
@@ -24,6 +27,9 @@ const FILES = {
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/icon.svg": ["icon.svg", "image/svg+xml"],
   "/example.csv": ["example.csv", "text/csv; charset=utf-8"],
+  // The site's own fonts, with their licences next to them. Without them the page uses the system's.
+  "/newsreader.woff2": ["../../site/fonts/newsreader.woff2", "font/woff2"],
+  "/public-sans.woff2": ["../../site/fonts/public-sans.woff2", "font/woff2"],
 };
 
 function stop(message) {
@@ -55,8 +61,36 @@ const server = local ? new rpc.Server(rpcUrl, { allowHttp: true, timeout: 5000 }
 const { passphrase } = await (server ?? new rpc.Server(rpcUrl, { timeout: 15_000 })).getNetwork().catch((e) => stop(`the RPC server does not answer: ${e.message}`));
 if (passphrase !== networkPassphrase) stop("the RPC server is not on testnet");
 
+/** The library's client, which also tells the page what is sent and what the ledger answers. It changes neither. */
+class WatchedClient extends RpcClient {
+  async send(signedXdr) {
+    const hash = txHashHex(TransactionBuilder.fromXdr(signedXdr, networkPassphrase));
+    tell("sending", hash);
+    try {
+      return await super.send(signedXdr);
+    } catch (e) {
+      tell("noReply", hash);
+      throw e;
+    }
+  }
+
+  async getTx(hash) {
+    const answer = await super.getTx(hash);
+    tell("seen", hash, answer);
+    return answer;
+  }
+}
+/** Only for showing, so an error in it must not reach the payment. */
+function tell(what, ...about) {
+  try {
+    batch.watch[what](...about);
+  } catch (e) {
+    console.error(`console: activity: ${e.message}`);
+  }
+}
+
 const payonce = createPayOnce({
-  rpc: new RpcClient({ rpcUrl, networkPassphrase, receiptContract, server }),
+  rpc: new WatchedClient({ rpcUrl, networkPassphrase, receiptContract, server }),
   networkPassphrase,
   store: new SqliteStore(join(data, "payments.sqlite")),
   signer: { publicKey: payer, sign: (tx) => (tx.sign(keypair), tx) },
@@ -67,9 +101,17 @@ const payonce = createPayOnce({
   lockTtlMs: Number(env.LOCK_TTL_MS || 20_000),
   pollMs: Number(env.POLL_MS || 1000),
 });
-const batch = createBatch({ payonce, file: join(data, "batch.json"), log: (line) => console.log(line) });
+// A pretend network has no public history unless it says where.
+const horizonUrl = env.HORIZON_URL || undefined;
+const batch = createBatch({
+  payonce,
+  file: join(data, "batch.json"),
+  activity: createActivity({ file: join(data, "activity.json"), dryRun }),
+  count: local && !horizonUrl ? undefined : (o) => paidTwice({ payer, horizonUrl, ...o }),
+  log: (line) => console.log(line),
+});
 
-const about = { payer, mode, receiptContract: receiptContract ?? null, network: "testnet", dryRun };
+const about = { payer, mode, receiptContract: receiptContract ?? null, network: dryRun ? "pretend ledger" : "testnet", dryRun };
 
 async function readBody(req) {
   let size = 0;
@@ -107,7 +149,7 @@ async function handle(req, res) {
     if (req.headers["x-payout-console"] !== "1") return send(403, { error: "missing header" });
     try {
       if (pathname === "/api/pay") {
-        batch.start();
+        batch.press();
         return send(202, {});
       }
       const text = await readBody(req);
@@ -130,7 +172,7 @@ createServer((req, res) => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" });
     res.end(JSON.stringify({ problems: ["something went wrong; see the console's own window"] }));
   });
-}).listen(port, "127.0.0.1", () => {
+}).once("error", (e) => stop(e.code === "EADDRINUSE" ? `port ${port} is in use; set PORT to another one` : e.message)).listen(port, "127.0.0.1", () => {
   console.log(`payout console: http://127.0.0.1:${port}  (${dryRun ? "DRY RUN, pretend ledger" : "testnet"}, ${mode} mode)`);
   console.log(`payer: ${payer}`);
   batch.resume();

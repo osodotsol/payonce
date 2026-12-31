@@ -129,6 +129,7 @@ export function checkManifest({ data, manifest }) {
 
 const CONSOLE_KILL = "console-kill";
 const TOKEN_KILL = "token-kill"; // the same run, paid in a test token
+const CONSOLE_TESTNET = "console-testnet"; // our run of npm run console:testnet
 
 /** The console kill report: what it says about each recipient must follow from its transactions, and PASS from that. */
 export function checkConsoleKill(data) {
@@ -185,6 +186,19 @@ export function checkTokenKill(data) {
   if (new Set(base.rows.map((r) => r.key)).size !== base.rows.length) problems.push("two rows have the same key");
   const paid = base.rows.reduce((sum, r) => sum + inUnits(r.amount) * BigInt(r.hashes.length), 0n);
   if (data.result === "PASS" && inUnits(token.minted) - paid !== inUnits(balances?.payer?.balance ?? "")) problems.push("the report says PASS, but the payer does not hold exactly the rest");
+  return { ...base, rows: base.rows.map((r) => ({ ...r, receiptContract: data.receiptContract })), problems };
+}
+
+/** The run of npm run console:testnet: the kill's rules, and that every row has its own key in the receipt contract. */
+export function checkConsoleTestnet(data) {
+  const base = checkConsoleKill(data);
+  if (!base.counted) return base;
+  const problems = [...base.problems];
+  if (!/our own testnet run/.test(data.observations.label)) problems.push("it is not labelled as our own testnet run");
+  if (!data.receiptContract) problems.push("it does not say which receipt contract it used");
+  for (const r of base.rows) if (r.key !== sha256(`${data.network}|payout-console\0${r.id}`)) problems.push(`the key of ${r.recipient} does not follow from its payment ID`);
+  const said = data.observations["what the console said to the repeats"] ?? [];
+  if (data.result === "PASS" && !(said.length && said.every((t) => t === `${base.rows.length} already paid. 0 sent. 0 XLM moved.`))) problems.push("the report says PASS, but a repeat did more than nothing");
   return { ...base, rows: base.rows.map((r) => ({ ...r, receiptContract: data.receiptContract })), problems };
 }
 
@@ -514,10 +528,10 @@ export async function verify({ evidenceRoot = EVIDENCE, offline = false, get = g
         const { totals: t, problems } = checkMainnetScan(data);
         return result(`counts live/${file}: ${t ? `mainnet, ${t.scanned} accounts scanned: ${t.withStrong} with a strong possible duplicate, ${t.onlyWeak} with only weak ones, ${t.none} with none` : ended}`, problems);
       }
-      if (![CONSOLE_KILL, TOKEN_KILL].includes(data.script)) return;
-      const { rows, counted: c, problems } = (data.script === TOKEN_KILL ? checkTokenKill : checkConsoleKill)(data);
+      if (![CONSOLE_KILL, TOKEN_KILL, CONSOLE_TESTNET].includes(data.script)) return;
+      const { rows, counted: c, problems } = ({ [TOKEN_KILL]: checkTokenKill, [CONSOLE_TESTNET]: checkConsoleTestnet }[data.script] ?? checkConsoleKill)(data);
       if (c) recounts.push({ file, says: `Horizon lists the same payments for each of the ${rows.length} recipients, and no other transaction by the payer`, ask: () => recountConsoleKill(get, data, rows) });
-      result(`counts live/${file}: ${c ? `${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing; ${c.paidBeforeRestart} landed before the restart${data.script === TOKEN_KILL ? "; all in TUSD, our test token" : ""}` : "the run ended before its counts"}`, problems);
+      result(`counts live/${file}: ${c ? `${c.expected} payments, ${c.paidOnce} once, ${c.paidMoreThanOnce} more than once, ${c.missing} missing; ${c.paidBeforeRestart} landed before the restart${data.script === TOKEN_KILL ? "; all in TUSD, our test token" : data.script === CONSOLE_TESTNET ? "; our own run of console:testnet" : ""}` : "the run ended before its counts"}`, problems);
     });
   }
 

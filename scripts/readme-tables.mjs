@@ -76,6 +76,11 @@ export function receiptsTable(root) {
     const t = token.seen["Horizon after paying the same list again"];
     row("The same kill, paid in TUSD, a USDC-style test token we issued", `${t.paidOnce} of ${t.expected} paid once, ${token.seen["receipts in the contract"].length} receipts`, token.date, link("record", token.file));
   }
+  const ownRun = liveIfAny(root, "console-testnet");
+  if (ownRun) {
+    const t = ownRun.seen["Horizon after paying the same list again"];
+    row("Our own run of `npm run console:testnet`: the console killed in the middle of the list, then the same list paid again", `${t.paidOnce} of ${t.expected} paid once`, ownRun.date, link("record", ownRun.file));
+  }
   const proxy = live(root, "proxy-faults");
   row("Lost replies, 503 errors and false replies", once(proxy.seen["payments counted on Horizon"]), proxy.date, link("record", proxy.file));
   const expiry = live(root, "expiry");

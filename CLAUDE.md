@@ -52,6 +52,7 @@ npm run test:contract # cargo test (Rust contract tests)
 npm run evidence:sums # refresh evidence/README.md, COSTS.md and SHA256SUMS
 npm run site:build    # library, then the site in apps/site/.next
 npm run console:dry-run # payout console on a pretend ledger
+npm run console:testnet # the same on testnet with a new Friendbot payer; Samuel runs it, not the agent
 npm run build:mcp     # library, then packages/payonce-mcp/dist
 npm run record -- test typecheck verify check-repo  # keep full outputs in evidence/runs/
 npm run stats         # fill the generated blocks of README, JUDGES, docs/CLAIMS.md and docs/SECURITY-LAB.md from evidence/; again after `record`

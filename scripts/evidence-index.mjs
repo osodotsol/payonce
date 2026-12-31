@@ -33,6 +33,7 @@ const LEGACY = {
   "PROTOCOL-chaos.txt": ["Pass rules for the chaos run, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-demo.txt": ["Pass rules for the demo, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-console.txt": ["Pass rules for the payout console being killed in the middle of a list, fixed before any live run.", "read only (fixed before the run)"],
+  "PROTOCOL-console-testnet.txt": ["Pass rules for our own run of npm run console:testnet, killed in the middle of the list, fixed before any live run.", "read only (fixed before the run)"],
   "PROTOCOL-audit-account.txt": ["Pass rules for checking an account for possible duplicates, fixed before the code and any live run.", "read only (fixed before the run)"],
   "PROTOCOL-token.txt": ["Pass rules for a payout in an issued test token being killed in the middle of the list, fixed before the code and any live run.", "read only (fixed before the run)"],
   "PROTOCOL-mainnet-scan.txt": ["Method and pass rules for counting possible duplicate payments on mainnet, totals only, fixed before the code and any run.", "read only (fixed before the run)"],

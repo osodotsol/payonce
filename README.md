@@ -479,13 +479,14 @@ npm run demo -- --dry-run    # the same on a pretend ledger, no network
 npm run test:attack          # the Security Lab
 npm run test:contract        # the contract's tests
 npm run console:dry-run      # the payout app on a pretend ledger. Kill it while it pays
+npm run console:testnet      # the same on testnet, with a new payer and 10 people. No key needed
 npm run site:build           # the site; then: npm start -w payonce-site
 ```
 
 What can send, and what cannot:
 
 - **Testnet is the default.** Mainnet is refused unless you set `allowMainnet: true` and a `spendCap`.
-- **Without a key, only the demo and the command line's `chaos` send anything.** Both use throwaway testnet accounts.
+- **Without a key, only the demo, `console:testnet` and the command line's `chaos` send anything.** All use throwaway testnet accounts.
 - **The scripts in `scripts/live/` that pay** need `PAYER_SECRET`, which you set yourself.
 - **The command line's `resume` and `deploy-receipt`** need a testnet key in `PAYONCE_SECRET`, and never write it.
 

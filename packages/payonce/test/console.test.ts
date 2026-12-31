@@ -7,8 +7,9 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Asset, Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Networks, StrKey, rpc } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import * as lib from "../src/index.js";
 import { FakeRpc } from "./support/fake-rpc.js";
 import { startWireRpc } from "./support/wire-rpc.js";
 
@@ -96,8 +97,8 @@ describe("the console on a pretend testnet", () => {
     for (const stream of [c.stdout, c.stderr]) stream.on("data", (d) => { output += d; });
     return c;
   }
-  async function start() {
-    child = launch();
+  async function start(env?: Record<string, string>) {
+    child = launch(env);
     await until(batch, () => true);
   }
 
@@ -170,6 +171,26 @@ describe("the console on a pretend testnet", () => {
     await post("/api/pay");
     expect((await post("/api/batch", csv([["3", A, "5"]]))).status).toBe(409);
     await until(batch, (b) => b.finished);
+  }, 300_000);
+
+  it("shows a payment that somebody else sent again as paid twice, counted on the ledger", async () => {
+    await start({ HORIZON_URL: ledger.url });
+    for (const font of ["newsreader", "public-sans"]) expect((await fetch(`${base()}/${font}.woff2`)).headers.get("content-type")).toBe("font/woff2");
+    const seen = async () => (await (await fetch(`${base()}/api/batch`)).json()) as { running: boolean; banner: string; summary: { paidOnce: number; paidTwice: number; counted: { state: string } | null } };
+    const counted = (b: Awaited<ReturnType<typeof seen>>) => !b.running && b.summary.counted?.state === "done";
+    await post("/api/batch", csv([["1", A, "5"], ["2", B, "6"]]));
+    await post("/api/pay");
+    expect((await until(seen, counted)).summary).toMatchObject({ paidOnce: 2, paidTwice: 0 });
+
+    const intruder = lib.createPayOnce({
+      rpc: new lib.RpcClient({ rpcUrl: ledger.url, networkPassphrase: Networks.TESTNET, server: new rpc.Server(ledger.url, { allowHttp: true }) }),
+      networkPassphrase: Networks.TESTNET, store: new lib.MemoryStore(), mode: "classic", pollMs: 25, namespace: "intruder",
+      signer: { publicKey: payer.publicKey(), sign: (tx) => (tx.sign(payer), tx) },
+    });
+    await intruder.pay({ key: "again", to: A, asset: "native", amount: "5" });
+    await post("/api/pay");
+    const after = await until(seen, (b) => counted(b) && b.summary.paidTwice > 0);
+    expect(after).toMatchObject({ banner: "2 already paid. 0 sent. 0 XLM moved.", summary: { paidOnce: 1, paidTwice: 1 } });
   }, 300_000);
 
   it.each<[string, Record<string, string>, RegExp]>([

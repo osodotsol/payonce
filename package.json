@@ -20,6 +20,7 @@
     "site:dev": "npm run build --silent && npm run dev -w payonce-site",
     "console": "npm run build --silent && node apps/console/server.mjs",
     "console:dry-run": "npm run build --silent && node scripts/console-dry-run.mjs",
+    "console:testnet": "npm run build --silent && node scripts/console-testnet.mjs",
     "demo": "npm run build --silent && node scripts/demo.mjs",
     "evidence:index": "node scripts/evidence-index.mjs",
     "evidence:costs": "node scripts/cost-table.mjs",

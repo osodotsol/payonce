@@ -3,42 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Payout console, a PayOnce example</title>
+<title>Payout console | PayOnce</title>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header>
-  <p class="eyebrow">PayOnce example app</p>
-  <h1>Payout console</h1>
-  <p id="about">Connecting…</p>
+<header class="top">
+  <div>
+    <p class="name"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h5v10H2zM9.5 12h5v10h-5zM17 12h5v10h-5z" fill="currentColor"/><path d="M10.25 2.75h3.5v7h-3.5z" fill="none" stroke="#e0523a" stroke-width="1.5"/></svg>PayOnce</p>
+    <p id="network" class="tag">Connecting…</p>
+  </div>
 </header>
 <main>
-  <p id="dry" class="notice warn" hidden><strong>Dry run.</strong> The ledger is a pretend one on this machine. Nothing here is a real payment.</p>
+  <h1>Payout console</h1>
+  <p id="about" class="lead">Pay a list of people, each one once.</p>
+
+  <section id="bar" class="dark" aria-label="Summary">
+    <dl>
+      <div><dt>paid once</dt><dd id="once">0</dd></div>
+      <div><dt>paid twice</dt><dd id="twice">0</dd></div>
+      <div><dt>missing</dt><dd id="missing">0</dd></div>
+      <div class="wide"><dt>moved, of the list's total</dt><dd id="moved">0 XLM</dd></div>
+    </dl>
+    <progress id="progress" max="1" value="0" aria-label="Paid so far"></progress>
+    <p id="counted" class="small"></p>
+  </section>
+
+  <p id="banner" class="notice" role="status" hidden></p>
   <p id="offline" class="notice bad" role="alert" hidden>The console's server is not answering. Start it again: it goes on where it stopped, and nobody is paid twice.</p>
 
-  <section aria-labelledby="list-title">
-    <h2 id="list-title">1. Load the payout list</h2>
-    <p>A CSV file with the columns <code>id</code>, <code>name</code>, <code>address</code>, <code>amount</code> and, if it is not XLM, <code>asset</code>. The <code>id</code> is what makes a payment happen once: keep it the same for the same payment. <a href="/example.csv" download>Example file</a></p>
-    <label for="file" class="button">Choose a CSV file</label>
-    <input id="file" type="file" accept=".csv,text/csv">
-    <div id="problems" role="alert"></div>
-    <div id="notes"></div>
-  </section>
-
-  <section aria-labelledby="pay-title">
-    <h2 id="pay-title">2. Pay everyone on it once</h2>
-    <div class="actions">
-      <button id="pay" class="button primary" disabled>Pay all</button>
-      <a id="proof" class="button" href="/api/proof" hidden>Download proof file</a>
+  <div class="columns">
+    <div>
+      <section class="box" aria-labelledby="list-title">
+        <h2 id="list-title">Payout list</h2>
+        <div class="actions">
+          <label for="file" class="button">Choose a CSV file</label>
+          <input id="file" type="file" accept=".csv,text/csv">
+          <button id="pay" class="button primary" disabled>Pay all</button>
+          <a id="proof" class="button" href="/api/proof" hidden>Download proof file</a>
+        </div>
+        <p id="summary" role="status">No list loaded yet.</p>
+        <div id="problems" role="alert"></div>
+        <div id="notes"></div>
+        <details id="help" open>
+          <summary>What the file looks like</summary>
+          <p class="small">One row for each payment, with the columns <code>id</code>, <code>name</code>, <code>address</code>, <code>amount</code> and, if it is not XLM, <code>asset</code>. The <code>id</code> is what makes a payment happen once: keep it the same for the same payment. <a href="/example.csv" download>Example file</a></p>
+        </details>
+        <table hidden>
+          <caption class="hidden">Payments on the current list and their state</caption>
+          <thead><tr><th scope="col">Person</th><th scope="col">Amount</th><th scope="col">State</th><th scope="col">Transaction</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
     </div>
-    <p id="summary" role="status">No list loaded yet.</p>
-    <table hidden>
-      <caption class="hidden">Payments on the current list and their state</caption>
-      <thead><tr><th scope="col">Payee</th><th scope="col">Amount</th><th scope="col">State</th><th scope="col">Transaction</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </section>
+    <section class="box feed" aria-labelledby="feed-title">
+      <h2 id="feed-title">Activity</h2>
+      <p id="quiet" class="small">Nothing has happened yet.</p>
+      <ol id="feed" tabindex="0" aria-labelledby="feed-title"></ol>
+    </section>
+  </div>
 </main>
 <script src="/app.js" type="module"></script>
 </body>

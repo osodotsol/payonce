@@ -16,7 +16,20 @@ made-up people, and the number of the console's process. Load the list and press
 process in the middle (`Stop-Process -Id <number> -Force`). It is started again, goes on by itself, and every
 row is paid once. A dry run proves nothing about testnet.
 
-## Use it on testnet
+## Use it on testnet, with nothing to set up
+
+```powershell
+npm run console:testnet
+```
+
+This makes a new payer with Friendbot and 10 people to pay, writes their list to your Desktop as
+`payonce-payouts-<time>.csv`, and starts the console on Stellar testnet. It needs no key. It uses receipt mode with
+our [receipt contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU):
+the contract takes any payer, who only has to sign for its own payments. Load the list, press **Pay all**, and kill the
+console's process in the middle if you like; it is started again. The payer's key is only in memory, so close the window
+when the list is finished.
+
+## Use it on testnet with your own payer
 
 ```powershell
 $env:PAYER_SECRET = "S..."   # a testnet key only, for this window only
@@ -30,6 +43,7 @@ npm run console              # http://127.0.0.1:4180
 | `PORT` | Default 4180 |
 | `CONSOLE_DATA` | Folder for the payment store and the current list. Default `console-data`, which git ignores |
 | `RPC_URL` | Default is Stellar's public testnet server |
+| `HORIZON_URL` | Default is Stellar's public testnet history. Asked when a list is done, whether anybody was paid twice |
 
 It refuses to start if `NETWORK_PASSPHRASE` or the RPC server is not testnet. PayOnce's own mainnet guard is
 left as it is.
@@ -52,9 +66,18 @@ payroll-2026-12:emp-2,"Okafor, Ben",G...,8,USDC:G...
 
 ## What you see
 
-The state of each row comes from PayOnce: `INTENT_SAVED`, `SIGNED`, `SENT`, `PROVEN_DEAD`, `CONFIRMED`,
-`NEEDS_ATTENTION`. The console adds three for rows that PayOnce does not hold: `NOT_STARTED`, `CHECKING` (this
-id was used before and is being compared) and `REFUSED`.
+- **The summary** stays in sight: paid once, paid twice, missing, and what moved out of the list's total. "Paid twice" is
+  counted on the public ledger when the list is done; the line under the bar says where the figure comes from.
+- **Activity** tells what happens to each payment as it happens: sent, no reply and the same signed payment sent again,
+  confirmed, already paid.
+- **Pay all** can be pressed again at any time. It then says how many were already paid, how many were sent and what
+  moved, and each row counts its blocked retries.
+- **After a restart** a banner says how many payments were left. The console goes on with them by itself.
+- **Transactions** link to stellar.expert. In a dry run they do not, because the ledger is a pretend one.
+
+The state of each row comes from PayOnce, in words: `INTENT_SAVED` is "Saved", `CONFIRMED` is "Paid once",
+`PROVEN_DEAD` is "Expired", `NEEDS_ATTENTION` is "Needs you". The console adds three for rows that PayOnce does not
+hold: `NOT_STARTED` ("Waiting"), `CHECKING` (this id was used before and is being compared) and `REFUSED`.
 
 **Download proof file** gives a JSON file with the state, transaction hash, ledger and, in receipt mode, the
 receipt of every row. You can look up each hash on Horizon or stellar.expert.
@@ -70,7 +93,9 @@ receipt of every row. You can look up each hash on Horizon or stellar.expert.
 ## Files
 
 `server.mjs` is the server and the only place that connects PayOnce. `lib/csv.mjs` reads the list,
-`lib/batch.mjs` keeps the current list and drives it, `public/` is the page. The tests are in
-`packages/payonce/test/console.test.ts`; one of them kills the real process in the middle of a list.
+`lib/batch.mjs` keeps the current list and drives it, `lib/activity.mjs` keeps what happened, `lib/count.mjs` asks the
+public history, `public/` is the page. The fonts are the site's (`apps/site/fonts`). The tests are in
+`packages/payonce/test/console.test.ts` and `console-parts.test.ts`; one of them kills the real process in the middle of a list.
 `scripts/live/console-kill.mjs` does the same on testnet with 20 new accounts and counts the payments on Horizon. Its
-pass rules are in `evidence/PROTOCOL-console.txt`.
+pass rules are in `evidence/PROTOCOL-console.txt`. `scripts/live/console-testnet.mjs` records a run of
+`npm run console:testnet` with a kill, under the rules in `evidence/PROTOCOL-console-testnet.txt`.
