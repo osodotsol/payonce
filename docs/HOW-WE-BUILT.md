@@ -95,7 +95,7 @@ last change (F-50) the suite passed three times in a row.
 
 ## What is still weak
 
-- Everything ran on testnet. There is no mainnet result.
+- Every payment ran on testnet. On mainnet we only read and counted.
 - In classic mode, two servers with separate stores can pay twice. We document it and test for it (scenario S5c), but do
   not prevent it.
 - One payer sends one payment at a time (F-19). Large batches from one account are slow.

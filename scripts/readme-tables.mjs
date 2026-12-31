@@ -173,12 +173,13 @@ export function soFarTable(root) {
   const kept = runs(data, payonce);
   const crash = live(root, "crash-recovery");
   const kill = live(root, "console-kill");
+  const token = live(root, "token-kill");
   const { total, file: tests } = testCount(root);
   const demo = finalDemo(root);
   const rows = [
     ["Payments PayOnce made while we broke things on purpose", `**${n(sum(kept, "expected"))}: ${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing**`, link(`full run, ${day(data.startedAt)}`, file)],
     ["The same faults, with our deliberately naive sender", `${twice(runs(data, naiveRuns))} paid more than once`, link("same run", file)],
-    ["Programs killed on purpose, PayOnce side", `${kills(kept)} in the full run, ${crash.seen.cases.length} inside a single payment, ${kill.seen["at the kill"].exit.signal ? 1 : 0} in a payout app. Everybody was paid once`, `${link("full run", file)}, ${link("inside a payment", crash.file)}, ${link("payout app", kill.file)}`],
+    ["Programs killed on purpose, PayOnce side", `${kills(kept)} in the full run, ${crash.seen.cases.length} inside a single payment, ${[kill, token].filter((k) => k.seen["at the kill"].exit.signal).length} in a payout app. Everybody was paid once`, `${link("full run", file)}, ${link("inside a payment", crash.file)}, ${link("payout app", kill.file)}, ${link("payout app, issued token", token.file)}`],
     [`${demo.final ? "The demo on the final code" : "The newest demo"} (\`npm run demo\`)`, `${demo.result}. PayOnce: ${demo.ours}. Naive sender: ${demo.naive} paid more than once`, link(`demo, ${demo.date}`, demo.file)],
     ["Tests that pass", total, link("recorded output", tests)],
     ["Network", "Stellar testnet", "[contract](https://stellar.expert/explorer/testnet/contract/" + live(root, "lab-hosted").seen.receiptContract + ")"],
@@ -214,6 +215,36 @@ export function killProof(root) {
   ];
   const story = `On ${day(data.startedAt)} 2026, from ${start} to ${end} UTC, our example payout app had ${before.expected} people to pay on testnet. We killed it after ${early.length}. We started it again. It finished the list, and ${after.paidOnce} of ${after.expected} people were paid once ([record](evidence/${file})).`;
   return `${story}\n\n${table(["Step", "Ledger, and time (UTC) where recorded", "Proof"], rows)}`;
+}
+
+/** The payout in an issued token, in one paragraph. */
+export function tokenLine(root) {
+  const { file, seen } = live(root, "token-kill");
+  const [before, after, again] = ["Horizon before the restart", "Horizon after the restart", "Horizon after paying the same list again"].map((k) => seen[k]);
+  const { token, "at the kill": kill, "receipts in the contract": receipts } = seen;
+  const counts = (h) => [h.paidOnce, h.paidMoreThanOnce, h.missing].join();
+  if (!kill.exit.signal || counts(after) !== counts(again) || receipts.some((r) => !r.receipt)) throw new Error(`${file} does not say what the README says`);
+  const at = JSON.parse(readFileSync(join(root, file), "utf8")).startedAt;
+  return `**The same kill, paid in an issued token.** On ${day(at)} ${at.slice(0, 4)}, ${at.slice(11, 16)} UTC, the app paid ${after.expected} people on testnet in ${token.asset.split(":")[0]}, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/${token.contract})). We killed it when ${before.paidOnce} of ${before.expected} were paid, and started it again. Horizon shows ${after.paidOnce} of ${after.expected} paid once, ${after.paidMoreThanOnce} twice, ${after.missing} missing. Sending the whole list again changed nothing, and the receipt contract holds ${receipts.length} receipts (${link("record", file)}, check: \`counts live/token-kill\`).`;
+}
+
+/** The read-only count on mainnet, for docs/market-evidence.md. Never a rate: the sample is of busy accounts, and a repeat can be meant. */
+export function scanText(root) {
+  const { file, seen } = live(root, "mainnet-scan");
+  const { method: m, totals: t } = seen;
+  const at = JSON.parse(readFileSync(join(root, file), "utf8")).startedAt;
+  return [
+    `Run on ${day(at)} ${at.slice(0, 4)}, read-only (${link("report", file)}, totals only). The sample was fixed before the run: ledgers ${m.firstLedger} to ${m.lastLedger}, about one hour, and every account in them that sent at least ${m.minPayments} payments, ${m.sampleSize} accounts at most.`,
+    table(["What was counted", "Accounts"], [
+      ["Sent a payment in the range", n(t.accountsThatPaid)],
+      [`Sent at least ${m.minPayments}, and so were in the sample`, n(t.sampled)],
+      [`Have at least one strong possible duplicate in up to ${m.historyHours} hours`, n(t.withStrong)],
+      ["Have only weak ones", n(t.onlyWeak)],
+      ["Have none", n(t.none)],
+      [`History cut off at the limit of ${n(m.maxOperations)} operations, so not all of it was read`, `${n(t.historyCutOff)} of ${n(t.scanned)}`],
+    ]),
+    `"Strong" means the same recipient, asset and amount, with the same memo or PayOnce receipt key, or within ${m.windowMinutes} minutes.`,
+  ].join("\n\n");
 }
 
 /** What the runs show, one sentence each, with the data and the line of `npm run verify` that counts it again. */

@@ -47,7 +47,7 @@ It checks five things and prints a line for each check:
 2. **Counts.** The totals in the newest full chaos report and in all three demo reports are counted again from the transactions they list.
 3. **Ledger.** Every transaction in those reports and in the live reports is read from Horizon, Stellar's public server, and compared: same
    result, same ledger number.
-4. **The killed payout app.** Its payments are counted again from Horizon, for each recipient and for the payer.
+4. **The killed payout app,** paying in XLM and in an issued test token. Its payments are counted again from Horizon, for each recipient and for the payer.
 5. **Hosted Lab, account check and MCP runs.** They are counted again in the same way.
 
 **You should see** lines that start with `ok`, and at the end `VERIFY OK`.
@@ -104,6 +104,14 @@ PayOnce's `twice+` and `missing` must be 0; otherwise the run ends in `FAIL`. Th
 If Friendbot, testnet's free faucet, is busy, the demo says so and stops. Try again later, or run `npm run demo -- --dry-run`. That is simulated, on a fake
 ledger on your machine. Your report is written to `demo-reports/`, a folder that git ignores.
 
+### The payout in an issued token
+
+This one is recorded. `npm run verify` counts it again from Horizon.
+
+<!-- token:start -->
+**The same kill, paid in an issued token.** On 31 Dec 2026, 15:26 UTC, the app paid 20 people on testnet in TUSD, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/CBKMFELTPFW3DBSQJNTP7FBNDVT54SJOPROZ5ZJNSR7QVVEC5W6KFWQ3)). We killed it when 5 of 20 were paid, and started it again. Horizon shows 20 of 20 paid once, 0 twice, 0 missing. Sending the whole list again changed nothing, and the receipt contract holds 20 receipts ([record](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json), check: `counts live/token-kill`).
+<!-- token:end -->
+
 ## 4. Read a report and follow a link
 
 1. Open the [full chaos run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md). **You should see** the result, the settings with the seed, and a table
@@ -140,7 +148,8 @@ Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/rece
 - Classic mode with two separate stores can pay twice. The full run measures it as S5c, which is reported and does not count towards PASS. Receipt mode or one shared store prevents it.
 - PayOnce cannot add a memo of yours, so do not pay an exchange address that needs one. In classic mode the memo holds a hash of the payment's name
   (F-66 and F-72 in [DECISIONS](docs/DECISIONS.md#security-review-29-dec)).
-- Everything ran on testnet. There is no mainnet result, no npm package and no independent audit yet.
+- Every payment ran on testnet. On mainnet we only [read and counted](docs/market-evidence.md#repeated-payments-on-mainnet-counted). There is no npm package and no independent audit yet.
+- Issued assets were paid in one recorded run, in a test token of ours. Real USDC has not been paid.
 - Receipt mode is slower. Compare the column "Seconds" in the full run.
 - The naive sender's counts depend on timing. They change from run to run and can be zero.
 - The hosted Lab has limits per visitor and per day. After that it shows a recorded run.

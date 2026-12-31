@@ -159,6 +159,12 @@ describe("the recorded crash and the recorded receipt", () => {
   });
 });
 
+it("the site takes the receipt lifetime from the measured record, not from the comment in the contract (F-69)", () => {
+  expect(text("evidence/receipt-lifetime.md").replaceAll("\r\n", "\n")).toMatch(/The ledger gives 120,960, about\s+7 days/);
+  expect(text("apps/site/lib/site.ts")).toContain("receipt-lifetime.md");
+  expect(text("apps/site/lib/site.ts")).not.toContain("TTL_EXTEND");
+});
+
 it("the projects are the rows of docs/market-evidence.md that have a link", async () => {
   const { marketEntries } = await load("apps/site/lib/evidence.ts");
   const source = text("docs/market-evidence.md").replaceAll("\r\n", "\n");

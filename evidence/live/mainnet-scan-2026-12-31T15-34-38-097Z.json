@@ -1,0 +1,66 @@
+{
+  "header": {
+    "date": "2026-12-31T15:34:38.097Z",
+    "command": "node scripts/live/mainnet-scan.mjs",
+    "proves": "How many accounts of a fixed mainnet sample have payments that look repeated, by the rules of \"payonce check-account\"; totals only, and a repeat can be legitimate."
+  },
+  "script": "mainnet-scan",
+  "result": "PASS",
+  "checks": [
+    {
+      "label": "S1: Horizon is on mainnet, and every ledger of the range was read to its end",
+      "ok": true
+    },
+    {
+      "label": "S2: all 73 sampled accounts were read and judged",
+      "ok": true
+    },
+    {
+      "label": "S3: the three groups add up to the accounts scanned",
+      "ok": true
+    },
+    {
+      "label": "S4: the report names no account and no transaction",
+      "ok": true
+    }
+  ],
+  "observations": {
+    "method": {
+      "firstLedger": 66233543,
+      "lastLedger": 66234262,
+      "minPayments": 20,
+      "sampleSize": 100,
+      "seed": "payonce-mainnet-scan-1",
+      "historyHours": 24,
+      "maxOperations": 2000,
+      "windowMinutes": 10
+    },
+    "totals": {
+      "pagesRead": 236,
+      "paymentsInRange": 27193,
+      "accountsThatPaid": 2536,
+      "candidates": 73,
+      "sampled": 73,
+      "scanned": 73,
+      "notRead": 0,
+      "withStrong": 63,
+      "onlyWeak": 1,
+      "none": 9,
+      "strongByReason": {
+        "withinTheWindow": 54,
+        "sameMemo": 28,
+        "sameReceiptKey": 0
+      },
+      "strongOnlyInsideSingleTransactions": 0,
+      "historyCutOff": 31,
+      "operationsRead": 98327,
+      "paymentsJudged": 59191
+    },
+    "note": "Repeats can be legitimate: bots, exchanges, airdrops and recurring pay look the same. The ledger does not show intent. The sample is of busy accounts only, so this is not a rate of double payments."
+  },
+  "transactions": [],
+  "error": null,
+  "network": "Public Global Stellar Network ; September 2015",
+  "startedAt": "2026-12-31T15:34:38.097Z",
+  "finishedAt": "2026-12-31T15:46:37.336Z"
+}

@@ -53,11 +53,11 @@ describe("README tables", () => {
   });
   it("the README has every generated block, and it and JUDGES.md open with the invariant", async () => {
     for (const doc of ["README.md", "JUDGES.md"]) expect(text(doc).slice(0, 1800)).toContain(`**${INVARIANT}**`);
-    for (const name of ["badges", "sofar", "kill", "verify", "findings", "limit", "attacks", "stats", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
+    for (const name of ["badges", "sofar", "kill", "token", "verify", "findings", "limit", "attacks", "stats", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
     const { shortAttacksTable } = await load("scripts/readme-tables.mjs");
     expect(text("README.md")).toContain(shortAttacksTable());
     const { fillAll } = await load("scripts/stats.mjs");
-    for (const doc of ["JUDGES.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
+    for (const doc of ["JUDGES.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
   });
   it("the README and JUDGES.md name the three ways to use it, in the same words and order", () => {
     const ways = ["library you add to your payout app", "MCP server, so AI agents can pay safely", "free check that finds possible double payments on any Stellar account"];
@@ -76,6 +76,22 @@ describe("README tables", () => {
     expect(limitLine(root)).toContain("covers it with 20 of 20 classic payments paid once");
     expect(findings(root) + killProof(root)).not.toMatch(/undefined|NaN|Infinity/);
     expect(verifyOutput(root)).toMatch(/^ok {4}ledger, [^]*^VERIFY OK$/m);
+  });
+  it("the token payout is told as its record has it, and never as USDC", async () => {
+    const { limitLine, tokenLine } = await load("scripts/readme-tables.mjs");
+    const root = fileURLToPath(new URL("evidence", ROOT));
+    expect(tokenLine(root)).toMatch(/killed it when 5 of 20 were paid.* 20 of 20 paid once, 0 twice, 0 missing\. .*changed nothing.* 20 receipts/);
+    expect(tokenLine(root)).toContain("a USDC-style test token we issued");
+    expect(limitLine(root)).toContain("Real USDC has not been paid");
+  });
+  it("the mainnet count is under market evidence only, with what it cannot say", async () => {
+    const { scanText } = await load("scripts/readme-tables.mjs");
+    const scan = scanText(fileURLToPath(new URL("evidence", ROOT))) as string;
+    expect(scan).toContain("| 31 of 73 |");
+    expect(scan).not.toMatch(/%|\bG[A-Z2-7]{55}\b|\b[0-9a-f]{64}\b/);
+    const market = text("docs/market-evidence.md").replace(/\s+/g, " ");
+    for (const words of ["This is not a rate of double payments.", "only busy accounts", "repeats can be legitimate"]) expect(market).toContain(words);
+    for (const doc of ["README.md", "JUDGES.md", "docs/CLAIMS.md"]) expect(text(doc)).not.toMatch(/63 of 73/);
   });
   it("a demo is called final only if it ran after the library's last change", async () => {
     const { demoLine } = await load("scripts/readme-tables.mjs");

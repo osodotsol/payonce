@@ -21,6 +21,7 @@ Every row is read from the file it links to by `npm run stats`. The naive sender
 | One signed payment sent 6 times | Paid once, although 2 of 6 replies were `TRY_AGAIN_LATER` | testnet, recorded 23 Dec | [spike](../evidence/spike-2026-12-23.md) |
 | Process killed at a named point inside a payment, 10 times | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) |
 | Payout app killed between two payments and started again, then the same list paid again | 20 of 20 paid once | testnet, recorded 25 Dec | [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
+| The same kill, paid in TUSD, a USDC-style test token we issued | 20 of 20 paid once, 20 receipts | testnet, recorded 31 Dec | [record](../evidence/live/token-kill-2026-12-31T15-26-21-246Z.json) |
 | Lost replies, 503 errors and false replies | 10 of 10 paid once | testnet, recorded 24 Dec | [record](../evidence/live/proxy-faults-2026-12-24T12-56-12-060Z.json) |
 | First transaction expired, a new one was built | 2 of 2 paid once | testnet, recorded 24 Dec | [record](../evidence/live/expiry-2026-12-24T12-42-24-339Z.json) |
 | Two servers race; the contract blocks the duplicate | 2 of 2 paid once. The blocked one moved no money and cost 9,296 stroops | testnet, recorded 24 Dec | [record](../evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) |
@@ -60,8 +61,10 @@ The pass rules were [written before the runs](../evidence/PROTOCOL-chaos.txt). T
 | `CONFIRMED` means that this very payment was made | SUPPORTED | Every transaction carries the key of its payment: as an argument in receipt mode, as a memo in classic mode since 30 Dec ([F-66](DECISIONS.md#security-review-29-dec)). Tests: [tx](../packages/payonce/test/tx.test.ts), [engine](../packages/payonce/test/engine.test.ts). On testnet with the memo: the [demo of 30 Dec](../evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
 | A receipt stops a retry after its storage time | UNMEASURED | The storage time on testnet is [about 7 days](../evidence/receipt-lifetime.md). We have not tested what happens later |
 | The deployed contract can be built again from this source | SUPPORTED | Same hash with the pinned compiler: [record](../evidence/reproducible-build.md). CI compares it on every push |
-| USDC and other issued assets work on a real network | UNMEASURED | Every recorded payment was in XLM. Issued assets are tested offline: [tx tests](../packages/payonce/test/tx.test.ts). The one live attempt [stopped at its first network call](../evidence/live/token-kill-2026-12-30T06-31-26-875Z.json) and sent nothing |
-| How often this happens to real projects | UNMEASURED | [Market evidence](market-evidence.md) lists reports, not a rate |
+| A payout in an issued asset lands once on testnet, through a kill | SUPPORTED | One run, 20 payments in receipt mode in TUSD, a USDC-style test token we issued ([contract](https://stellar.expert/explorer/testnet/contract/CBKMFELTPFW3DBSQJNTP7FBNDVT54SJOPROZ5ZJNSR7QVVEC5W6KFWQ3)): [record](../evidence/live/token-kill-2026-12-31T15-26-21-246Z.json). An [earlier attempt](../evidence/live/token-kill-2026-12-30T06-31-26-875Z.json) stopped at its first network call and sent nothing |
+| Issued assets in classic mode, on a real network | UNMEASURED | Tested offline: [tx tests](../packages/payonce/test/tx.test.ts) |
+| Real USDC works | UNMEASURED | It has not been paid. The code path is the same as for any issued asset |
+| How often this happens to real projects | UNMEASURED | [Market evidence](market-evidence.md) lists reports, and counts repeated payments of a fixed sample of busy mainnet accounts. Repeats can be legitimate, so neither is a rate |
 | Live crash in the hosted Lab | NOT_CLAIMED | A [recorded replay](https://payonce-lemon.vercel.app/app/replay/) instead: [record](../evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
 | Runs on mainnet | NOT_CLAIMED | Nothing here has paid on mainnet. The library refuses it unless you allow it and set a cap, tested offline only |
 | Independent security audit, npm package | NOT_CLAIMED | Neither exists yet |

@@ -50,7 +50,7 @@ export function LiveReceipt({ proof }: { proof: ReceiptProof }) {
       </dl>
       <p className="small" role="status">
         {seen.from === "reading" && "Asking testnet…"}
-        {seen.from === "unreachable" && "Testnet did not show this receipt just now, so this is our record of it. Receipts last about a month, and testnet is reset from time to time."}
+        {seen.from === "unreachable" && "Testnet did not show this receipt just now, so this is our record of it. Receipts last about 7 days, and testnet is reset from time to time."}
         {live && "Your browser asked the contract and Horizon just now."}
       </p>
       <p className="small">The second server&apos;s transaction was <a href={txUrl(proof.refused.hash)}>refused in ledger {proof.refused.ledger}</a>. It moved no money.</p>

@@ -528,6 +528,10 @@ Decided by Samuel on 26 Dec 2026.
 - **The first live token run failed** (30 Dec, 06:31 UTC) and is kept. Its only network call, `getNetwork`, ended in "fetch failed" after about 11 seconds. No check was reached,
   no account or token was made and no transaction was sent; Horizon shows none by the payer after 06:18:32 UTC that day (read 31 Dec, 15:14 UTC). A failed connection says nothing about the token payout, in either direction.
   `verify` used to refuse any report without a transaction. It now accepts one only if the run failed, its record holds no `sendTransaction`, and Horizon shows nothing by the payer during it.
+- **The second live token run passed** (31 Dec, 15:26 UTC): R1 to R8, all `ok`. It shows receipt mode with one test token. Classic mode with an issued asset, and real USDC, stay unmeasured.
+- **The mainnet scan passed** (31 Dec, 15:34 UTC): S1 to S4. PASS means that the count was made as described. Its totals are in `docs/market-evidence.md`, written by `npm run stats`, and not among the results,
+  because the sample is of busy accounts and a repeat can be legitimate. The raw list stays outside the repo; it was compared with every git object and file here, and nothing of it is in them.
+- **The site** no longer says that receipts last about a month, or 31 days, which it read from the comment in the contract (F-69). It now reads the measured record. Its list of testnet checks leaves the mainnet scan out. Both take effect with the next deploy.
 - **Two recorded checks failed on 31 Dec** (15:16 UTC, `npm test` and `verify`) and are kept in `evidence/runs/`: `verify` had that rule, and a site test expected exactly 11 live reports. The library was not involved.
 
 ## Security review, 29 Dec

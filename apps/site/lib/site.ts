@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkedExample, consoleKill, countTransactions, facts, hostedLab, liveProof, liveReports, loadReports, marketEntries, receiptProof } from "./evidence";
 import { shownParts } from "./snippets";
@@ -15,7 +15,8 @@ export const labRun = hostedLab(EVIDENCE);
 export const kill = consoleKill(EVIDENCE);
 export const receipt = receiptProof(EVIDENCE);
 /** Newest first. */
-export const live = liveReports(EVIDENCE);
+/** The mainnet scan only read and counted, so it is not one of the testnet checks: docs/market-evidence.md has it. */
+export const live = liveReports(EVIDENCE).filter((r) => r.script !== "mainnet-scan");
 export const transactions = countTransactions(reports, live);
 /** Where the account check has something to find: a payer of our naive sender, from that check's own report. */
 export const example = checkedExample(EVIDENCE);
@@ -42,10 +43,9 @@ export function market() {
   return marketEntries(readFileSync(resolve(process.cwd(), "../../docs/market-evidence.md"), "utf8").replaceAll("\r\n", "\n"));
 }
 
-/** How long the contract keeps a receipt, from its source. */
+/** How long testnet keeps a receipt, as measured. The contract asks for more, and does not get it (F-69). */
 export function receiptTtl() {
-  const file = resolve(process.cwd(), "../../contracts/receipt/src/lib.rs");
-  const match = existsSync(file) && /TTL_EXTEND: u32 = ([\d_]+); \/\/ ~(\d+) days/.exec(readFileSync(file, "utf8"));
-  if (!match) throw new Error("the receipt lifetime was not found in the contract source");
-  return { ledgers: Number(match[1]!.replaceAll("_", "")), days: Number(match[2]) };
+  const match = /The ledger gives ([\d,]+), about\s+(\d+) days/.exec(readFileSync(resolve(EVIDENCE, "receipt-lifetime.md"), "utf8"));
+  if (!match) throw new Error("the receipt lifetime was not found in evidence/receipt-lifetime.md");
+  return { ledgers: Number(match[1]!.replaceAll(",", "")), days: Number(match[2]) };
 }

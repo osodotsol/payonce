@@ -30,7 +30,7 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 | --- | --- | --- |
 | Payments PayOnce made while we broke things on purpose | **1,000: 0 paid twice, 0 missing** | [full run, 24 Dec](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
 | The same faults, with our deliberately naive sender | 234 of 700 paid more than once | [same run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) |
-| Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 1 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) |
+| Programs killed on purpose, PayOnce side | 6 in the full run, 10 inside a single payment, 2 in a payout app. Everybody was paid once | [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), [inside a payment](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json), [payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json), [payout app, issued token](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json) |
 | The demo on the final code (`npm run demo`) | PASS. PayOnce: 0 of 60 paid more than once, 0 missing. Naive sender: 3 of 20 in S1, 7 of 20 in S5b paid more than once | [demo, 30 Dec 2026](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
 | Tests that pass | 871 | [recorded output](evidence/runs/2026-12-31T15-21-48-475Z-test.txt) |
 | Network | Stellar testnet | [contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) |
@@ -98,7 +98,11 @@ On 25 Dec 2026, from 13:06 to 13:10 UTC, our example payout app had 20 people to
 ![Replay of the killed payout: 20 saved, 5 paid at the kill, 15 after the restart, 20 counted](docs/images/replay-crash.webp)
 *Recorded run, 25 Dec 2026, Stellar testnet. [Replay it](https://payonce-lemon.vercel.app/app/replay/).*
 
-This kill came between two payments. We also killed the program at named points inside a payment, and everybody was paid once ([record](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json)).
+<!-- token:start -->
+**The same kill, paid in an issued token.** On 31 Dec 2026, 15:26 UTC, the app paid 20 people on testnet in TUSD, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/CBKMFELTPFW3DBSQJNTP7FBNDVT54SJOPROZ5ZJNSR7QVVEC5W6KFWQ3)). We killed it when 5 of 20 were paid, and started it again. Horizon shows 20 of 20 paid once, 0 twice, 0 missing. Sending the whole list again changed nothing, and the receipt contract holds 20 receipts ([record](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json), check: `counts live/token-kill`).
+<!-- token:end -->
+
+Both kills came between two payments. We also killed the program at named points inside a payment, and everybody was paid once ([record](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json)).
 
 Every one of these payments is public, so you can count them yourself.
 
@@ -254,7 +258,7 @@ Paste an address. It needs no key and cannot send anything. The [web page](https
 - **A team or app that pays many people from code,** in XLM or in an issued asset such as USDC: payroll, rewards, refunds.
 - **An AI agent that pays,** and may repeat itself.
 
-The demand is public: [the issues and pull requests](docs/market-evidence.md) that Stellar projects opened about it.
+The demand is public: [the issues and pull requests](docs/market-evidence.md) that Stellar projects opened about it. The same page has a [read-only count of repeated payments on mainnet](docs/market-evidence.md#repeated-payments-on-mainnet-counted), and what that count cannot say.
 
 If one of these is you, here is what happens under the hood.
 
@@ -430,7 +434,7 @@ These blocks are written by `npm run stats`. Every record, row by row: [docs/CLA
 
 - **Three recorded test runs failed on 26 Dec, and they are in the record.** [26 Dec, 14:32 UTC](evidence/runs/2026-12-26T14-32-50-182Z-test.txt): too many programs started at once (F-59). [26 Dec, 15:18](evidence/runs/2026-12-26T15-18-24-124Z-test.txt): our pretend server closed a connection too early (F-62). [26 Dec, 17:59](evidence/runs/2026-12-26T17-59-23-550Z-test.txt): a test transaction expired on a busy machine (F-64). All three were faults in the tests.
 - **A real bug in the library, found on 28 Dec (F-65).** Two programs that opened a new store at the same moment could fail. No payment was lost or doubled. It is fixed, with a test. The first fix failed the [type check](evidence/runs/2026-12-28T23-00-30-215Z-typecheck.txt); the second passed.
-- **The first live token payout stopped before it began.** [30 Dec, 06:31 UTC](evidence/live/token-kill-2026-12-30T06-31-26-875Z.json): FAIL. Its first network call ended in `fetch failed`. No transaction was sent, so it shows nothing about the payout itself. Our own checks were not ready for a report without a transaction, so one [`npm test`](evidence/runs/2026-12-31T15-16-26-308Z-test.txt) and one [`verify`](evidence/runs/2026-12-31T15-16-26-351Z-verify.txt) failed on it on 31 Dec. Both are fixed: `verify` now asks Horizon whether the payer sent anything during such a run.
+- **The first live token payout stopped before it began.** [30 Dec, 06:31 UTC](evidence/live/token-kill-2026-12-30T06-31-26-875Z.json): FAIL. Its first network call ended in `fetch failed`. No transaction was sent, so it shows nothing about the payout itself. The next run, on 31 Dec, [passed](#proof-a-payout-killed-mid-way-finished-once). Our own checks were not ready for a report without a transaction, so one [`npm test`](evidence/runs/2026-12-31T15-16-26-308Z-test.txt) and one [`verify`](evidence/runs/2026-12-31T15-16-26-351Z-verify.txt) failed on it on 31 Dec. Both are fixed: `verify` now asks Horizon whether the payer sent anything during such a run.
 
 Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer story: [docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md).
 
@@ -452,7 +456,8 @@ Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer
 | A second server never pays twice, in every setup | PARTIAL: not in classic mode with separate stores |
 | Every payment also arrives | PARTIAL: none was missing in our runs; when unsure, PayOnce stops and says so |
 | `CONFIRMED` means that this very payment was made | SUPPORTED: every transaction carries the key of its payment |
-| USDC and other issued assets on a real network | UNMEASURED: tested offline; the one live attempt sent nothing |
+| A payout in an issued asset, on testnet | SUPPORTED: one run, in TUSD, a USDC-style test token we issued |
+| Real USDC | UNMEASURED |
 | How often this happens to real projects | UNMEASURED |
 | Mainnet, independent audit, npm package | NOT_CLAIMED |
 
@@ -481,19 +486,19 @@ What can send, and what cannot:
 
 ## Limits and safety
 
-- **Everything here ran on Stellar testnet.** Nothing has paid on mainnet. There is no npm package and no independent audit yet.
+- **Every payment here ran on Stellar testnet.** Nothing has paid on mainnet; the count there only read. There is no npm package and no independent audit yet.
 - **Classic mode needs one shared store.** Several workers on one SQLite file are safe. Separate stores need receipt mode.
 <!-- limit:start -->
 - **Classic mode with two separate stores can pay twice.** Measured: 5 of 100 paid more than once ([S5c](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), check: `counts chaos S5c`).
 - **The full run is older than the newest change.** Since 30 Dec a classic payment carries its key as a memo ([F-66](docs/DECISIONS.md#security-review-29-dec)). On testnet, the [demo of 30 Dec 2026](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) covers it with 20 of 20 classic payments paid once; the [full run of 24 Dec](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) came before it.
-- **Every recorded payment was in XLM.** Issued assets such as USDC are tested offline. No live run with one has passed yet; what failed is in [evidence/live/](evidence/README.md).
+- **Real USDC has not been paid.** One recorded run used TUSD, a USDC-style test token we issued ([record](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json)). Every other recorded payment was in XLM.
 <!-- limit:end -->
 - **PayOnce cannot add a memo of yours.** Do not pay an exchange address that needs one: in classic mode the memo holds the payment's key.
 - **The key of a classic payment is public, as a hash.** Somebody who guesses a payment's name and your namespace can check the guess on the ledger. The name itself is not shown.
 - **The account check finds possible duplicates.** It cannot know what was intended: a monthly salary looks the same.
 - **The MCP server is tested with an MCP client.** Chat apps such as Claude Desktop are untested.
 - **The naive sender's counts depend on timing,** so they change from run to run.
-- **The number of teams with this problem is unmeasured.** The [public reports](docs/market-evidence.md) do not say that anybody lost money.
+- **The number of teams with this problem is unmeasured.** The [public reports](docs/market-evidence.md) do not say that anybody lost money, and the count on mainnet does not say that any repeat was a mistake.
 - **Testnet is reset from time to time.** After a reset the old transactions are gone, and `npm run verify` can only check files and counts (`--offline`).
 - **Receipt mode costs more and is slower.** Compare the fees in [COSTS.md](evidence/COSTS.md) and the "Seconds" column of the [full run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md).
 - **Receipts do not live for ever.** On testnet the contract's storage keeps one for [about 7 days](evidence/receipt-lifetime.md), and PayOnce does not extend it. The contract itself has a lifetime too, and whoever runs it has to extend it. Ours is [extended](evidence/receipt-lifetime.md) until about 30 Jan 2027.

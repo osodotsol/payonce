@@ -33,6 +33,30 @@ two rows and counts once.
   PayOnce does not address. `streampay` asks for a feature and does not report a loss.
 - The list does not show that anybody lost money, or how common the problem is.
 
+## Repeated payments on mainnet, counted
+
+We counted how many accounts of a fixed sample have payments that look repeated, with the same rules as our account check. **This is not a rate of double
+payments.** The sample holds only busy accounts, and repeats can be legitimate: trading bots, exchanges that pay the same address, airdrops and
+recurring pay look exactly the same. The ledger does not show intent, so nobody can tell from this count whether any repeat was a mistake.
+
+<!-- scan:start -->
+Run on 31 Dec 2026, read-only ([report](../evidence/live/mainnet-scan-2026-12-31T15-34-38-097Z.json), totals only). The sample was fixed before the run: ledgers 66233543 to 66234262, about one hour, and every account in them that sent at least 20 payments, 100 accounts at most.
+
+| What was counted | Accounts |
+| --- | --- |
+| Sent a payment in the range | 2,536 |
+| Sent at least 20, and so were in the sample | 73 |
+| Have at least one strong possible duplicate in up to 24 hours | 63 |
+| Have only weak ones | 1 |
+| Have none | 9 |
+| History cut off at the limit of 2,000 operations, so not all of it was read | 31 of 73 |
+
+"Strong" means the same recipient, asset and amount, with the same memo or PayOnce receipt key, or within 10 minutes.
+<!-- scan:end -->
+
+What it shows: in this sample, payments that look repeated are common, and the ledger alone does not separate a mistake from a payment that was meant. The method, fixed before the run:
+[PROTOCOL-mainnet-scan.txt](../evidence/PROTOCOL-mainnet-scan.txt). No account is named in the report or anywhere in this repo.
+
 ## The same trap, reproduced by us
 
 We resent one signed payment on testnet after it had landed. The replies ended in `TRY_AGAIN_LATER`, which

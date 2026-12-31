@@ -121,7 +121,7 @@ await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</
           <h2 id="limits">Limits</h2>
           <ul className="plain">
             <li><strong>Two servers with separate stores in classic mode (S5c).</strong> Not protected. In our run {number(limit.more)} of {number(limit.payments)} people were <a href={runUrl(latest.id, "S5c")}>paid more than once</a>. Use receipt mode or one shared store.</li>
-            <li><strong>Receipts expire.</strong> The contract keeps a receipt for {number(ttl.ledgers)} ledgers, about {number(ttl.days)} days. PayOnce does not extend it, and we have not tested what happens later. Do not count on a receipt to stop a retry that comes after that.</li>
+            <li><strong>Receipts expire.</strong> Testnet keeps a receipt for {number(ttl.ledgers)} ledgers, about {number(ttl.days)} days. PayOnce does not extend it, and we have not tested what happens later. Do not count on a receipt to stop a retry that comes after that.</li>
             <li><strong>A blocked duplicate costs a fee.</strong> When two servers race and the contract refuses one, that transaction still pays the network. We measured {number(fact.blocked.fee)} stroops (<a href={raw(fact.blocked.file)}>record</a>). It moves no money.</li>
             <li><strong>RPC servers forget.</strong> They keep transactions for about 7 days. An older open payment is settled from its receipt, or ends as <code>NEEDS_ATTENTION</code>.</li>
             <li><strong>One payment at a time for each payer.</strong> Stellar takes an account&apos;s transactions in order. More speed needs more paying accounts.</li>
