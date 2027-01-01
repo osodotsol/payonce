@@ -1,6 +1,6 @@
 # Try it yourself
 
-Four short journeys on Stellar testnet, with test money. You bring no key and no wallet. Start with the first: it needs only a browser.
+Five short journeys on Stellar testnet, with test money. You bring no key and no wallet. Start with the first: it needs only a browser.
 
 | Journey | You need | Time |
 | --- | --- | --- |
@@ -8,10 +8,11 @@ Four short journeys on Stellar testnet, with test money. You bring no key and no
 | [2. Pay a list, stop it in the middle, go on](#2-pay-a-list-stop-it-in-the-middle-go-on) | Node 24 and git | 5 minutes |
 | [3. Check an account for double payments](#3-check-an-account-for-double-payments) | A browser, or Node 24 | 1 minute |
 | [4. Let an AI agent pay](#4-let-an-ai-agent-pay) | Node 24 and an MCP client | 5 minutes |
+| [5. Ask for the same payment twice, from code](#5-ask-for-the-same-payment-twice-from-code) | Node 24 and git | 1 minute |
 
 The expected results below come from runs recorded in [evidence/](../evidence/README.md). Your addresses, hashes and times will differ.
 
-For journeys 2 and 4, and for the command in 3, get the code first (PowerShell; the commands are the same in other shells unless a step says otherwise):
+For journeys 2, 4 and 5, and for the command in 3, get the code first (PowerShell; the commands are the same in other shells unless a step says otherwise):
 
 ```powershell
 git clone https://github.com/osodotsol/payonce.git
@@ -170,3 +171,32 @@ In our recorded run the client sent `call-1` three times, once after a restart o
 A new `callId` is a new payment. The cap and the approval are for that.
 
 To remove it, delete the `payonce` entry from the settings. More about the server: [its README](../packages/payonce-mcp/README.md).
+
+## 5. Ask for the same payment twice, from code
+
+For developers. In the folder of the repo:
+
+```powershell
+npm run example:pay-twice
+```
+
+It makes a new payer and a new recipient with Friendbot, pays 1 XLM, and asks for the same payment again with the same key. Then it counts on Horizon, Stellar's public history. It prints only public addresses.
+
+**You should see** this, from [our recorded run](../evidence/runs/2027-01-01T11-43-57-886Z-example-pay-twice.txt) on Stellar testnet, 1 Jan 2027. It took 53 seconds:
+
+```text
+PayOnce on Stellar testnet: one payment, asked for twice
+
+1. New payer:     GD5YIQPLQ6U44E5DMVHCAXDTY7DFBS74NBVTLWLPE5EVQINWM65SLB7U
+
+2. New recipient: GDLHJ6VUIL322ZAJQ5EHIG5Z4FBV4R5YZH633I35YNTZMUBLERPYM7L5
+
+3. Pay 1 XLM: CONFIRMED
+   https://stellar.expert/explorer/testnet/tx/c3d66bcdabb161c7be9eae9694aac32bcd3221db1d2a7d660efada951904a6da
+
+4. Same payment again: already paid. Nothing sent.
+
+5. Horizon: 1 payment to the recipient
+```
+
+It uses receipt mode with our receipt contract, which takes any payer. The code to copy is `payTwice()` in [examples/pay-twice.mjs](../examples/pay-twice.mjs). It keeps its store in `pay-twice.sqlite`, which git ignores. Delete that file when you are done.

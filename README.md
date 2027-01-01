@@ -215,6 +215,14 @@ const result = await payonce.pay({ key: "payroll-2026-12:emp-23", to, asset: "na
 // result.state is "CONFIRMED" or "NEEDS_ATTENTION"
 ```
 
+**Run it now, with no key.** `npm run example:pay-twice` makes two new testnet accounts, asks for the same payment twice, and counts on Horizon. The code is short enough to copy: [examples/pay-twice.mjs](examples/pay-twice.mjs). Our run on Stellar testnet, 1 Jan 2027 ([record](evidence/runs/2027-01-01T11-43-57-886Z-example-pay-twice.txt), [the payment](https://stellar.expert/explorer/testnet/tx/c3d66bcdabb161c7be9eae9694aac32bcd3221db1d2a7d660efada951904a6da)):
+
+```text
+3. Pay 1 XLM: CONFIRMED
+4. Same payment again: already paid. Nothing sent.
+5. Horizon: 1 payment to the recipient
+```
+
 Build it from this repo with `npm run build`. It is not on npm. The [Quickstart](https://payonce-lemon.vercel.app/docs/#quickstart) has every step, and the [payout console](#the-payout-console) is an app built on it.
 
 ![The Quickstart in the docs: clone, build, and the first payment](docs/images/docs-quickstart.webp)
@@ -539,6 +547,7 @@ These blocks are written by `npm run stats`. Every record, row by row: [docs/CLA
 - **A real bug in the library, found on 28 Dec (F-65).** Two programs that opened a new store at the same moment could fail. No payment was lost or doubled. It is fixed, with a test. The first fix failed the [type check](evidence/runs/2026-12-28T23-00-30-215Z-typecheck.txt); the second passed.
 - **The first live token payout stopped before it began.** [30 Dec, 06:31 UTC](evidence/live/token-kill-2026-12-30T06-31-26-875Z.json): FAIL. Its first network call ended in `fetch failed`. No transaction was sent, so it shows nothing about the payout itself. The next run, on 31 Dec, [passed](#the-same-kill-in-a-token). Our own checks were not ready for a report without a transaction, so one [`npm test`](evidence/runs/2026-12-31T15-16-26-308Z-test.txt) and one [`verify`](evidence/runs/2026-12-31T15-16-26-351Z-verify.txt) failed on it on 31 Dec. Both are fixed: `verify` now asks Horizon whether the payer sent anything during such a run.
 - **Our run of `npm run console:testnet` passed at the fifth try.** All on 31 Dec. [17:50 UTC](evidence/live/console-testnet-2026-12-31T17-50-30-051Z.json): we chose a port that browsers block, so nothing reached the console. [18:04](evidence/live/console-testnet-2026-12-31T18-04-02-578Z.json): its first network call failed, and it gave up at once; now it asks five times. [18:13](evidence/live/console-testnet-2026-12-31T18-13-50-185Z.json): on a slow network our own time limit stopped the run after the kill, with 3 of 10 paid and nobody twice. [18:36](evidence/live/console-testnet-2026-12-31T18-36-42-967Z.json): Friendbot could not be reached, so there was no account to pay from. [18:39](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json): PASS, 10 of 10 paid once.
+- **`npm run example:pay-twice` passed at the third try, on 1 Jan.** In the [first](evidence/runs/2027-01-01T11-36-04-955Z-example-pay-twice.txt) and the [second](evidence/runs/2027-01-01T11-40-57-507Z-example-pay-twice.txt), Friendbot could not be reached, so there was no account to pay from. Node gives each address 0.25 seconds to connect, which was too short on our slow network. The example now allows 5 seconds. The [third](evidence/runs/2027-01-01T11-43-57-886Z-example-pay-twice.txt) passed.
 
 Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer story: [docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md).
 
@@ -569,12 +578,13 @@ Every claim with its proof: [docs/CLAIMS.md](docs/CLAIMS.md).
 
 ## Run it yourself
 
-Needs Node 24. The contract tests also need Rust. With no key and no wallet, [the walkthrough](docs/WALKTHROUGH.md) says what to press and what you should see, in four journeys of 1 to 5 minutes.
+Needs Node 24. The contract tests also need Rust. With no key and no wallet, [the walkthrough](docs/WALKTHROUGH.md) says what to press and what you should see, in five journeys of 1 to 5 minutes.
 
 ```bash
 npm ci
 npm run demo                 # both senders under the same faults, on testnet, 7 to 10 minutes
 npm run demo -- --dry-run    # the same on a pretend ledger, no network
+npm run example:pay-twice    # the library in one file: one payment, asked for twice, on testnet. No key needed
 npm run test:attack          # the Security Lab
 npm run test:contract        # the contract's tests
 npm run console:dry-run      # the payout app on a pretend ledger. Kill it while it pays
@@ -585,7 +595,7 @@ npm run site:build           # the site; then: npm start -w payonce-site
 What can send, and what cannot:
 
 - **Testnet is the default.** Mainnet is refused unless you set `allowMainnet: true` and a `spendCap`.
-- **Without a key, only the demo, `console:testnet` and the command line's `chaos` send anything.** All use throwaway testnet accounts.
+- **Without a key, only the demo, `console:testnet`, `example:pay-twice` and the command line's `chaos` send anything.** All use throwaway testnet accounts.
 - **The scripts in `scripts/live/` that pay** need `PAYER_SECRET`, which you set yourself.
 - **The command line's `resume` and `deploy-receipt`** need a testnet key in `PAYONCE_SECRET`, and never write it.
 
@@ -622,6 +632,7 @@ TypeScript on Node 24 with its built-in SQLite, Rust with soroban-sdk 30, `@stel
 | [packages/payonce](packages/payonce) | The library, the command line and the tests |
 | [packages/payonce-mcp](packages/payonce-mcp) | The MCP server for AI agents |
 | [contracts/receipt](contracts/receipt) | The receipt contract |
+| [examples](examples) | The library in one short file, to copy |
 | [chaos](chaos) | Faults, kills, the naive sender and the ledger count |
 | [apps/site](apps/site), [apps/console](apps/console) | The site with the Lab, and the example payout app |
 | [evidence](evidence/README.md) | Pass rules, reports and recorded output |

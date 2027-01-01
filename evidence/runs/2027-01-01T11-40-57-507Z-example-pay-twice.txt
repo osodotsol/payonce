@@ -1,0 +1,13 @@
+date (UTC): 2027-01-01T11:40:57.507Z
+command: npm run example:pay-twice
+exit code: 1
+seconds: 115
+commit: 332b16ca9eb5712c705108b3e8816eb10caa7cc7, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+PayOnce on Stellar testnet: one payment, asked for twice
+
+Stopped: Friendbot did not fund an account after 5 tries (fetch failed)

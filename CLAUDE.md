@@ -17,6 +17,7 @@ Rust + soroban-sdk 30, Stellar CLI 30.1, `@stellar/stellar-sdk@17.4.0` (pinned).
 | `contracts/receipt/` | Soroban receipt contract `pay` / `receipt` + Rust tests |
 | `bench/` | Feasibility spike scripts (sqlite, ledgerbounds) |
 | `scripts/live/` | Live testnet scripts. **Samuel runs these, not the agent** (agent: `--dry-run` only); reports go to `evidence/live/` and `evidence/reports/` |
+| `examples/` | `npm run example:pay-twice`: the library in one short file, keyless, on testnet. It pays for real there, so run it only when asked |
 | `scripts/demo.mjs` | `npm run demo`, the judges' one command. Same rule: the agent uses `npm run demo -- --dry-run` |
 | `chaos/` | Fault proxy, crash points, naive baseline, chaos run and report, ledger audit (see its README) |
 | `apps/site/` | Next.js site: landing, docs, and the app under `/app/` (Lab, account check, crash replay, runs, verify). Pages read `evidence/` at build time; only `app/api/lab/` needs a server (`lib/lab/`, testnet only) |

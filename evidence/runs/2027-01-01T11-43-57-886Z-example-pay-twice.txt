@@ -1,0 +1,22 @@
+date (UTC): 2027-01-01T11:43:57.886Z
+command: npm run example:pay-twice
+exit code: 0
+seconds: 53
+commit: d73747d5ff024b440becc9894780568e1136ab24, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+
+PayOnce on Stellar testnet: one payment, asked for twice
+
+1. New payer:     GD5YIQPLQ6U44E5DMVHCAXDTY7DFBS74NBVTLWLPE5EVQINWM65SLB7U
+
+2. New recipient: GDLHJ6VUIL322ZAJQ5EHIG5Z4FBV4R5YZH633I35YNTZMUBLERPYM7L5
+
+3. Pay 1 XLM: CONFIRMED
+   https://stellar.expert/explorer/testnet/tx/c3d66bcdabb161c7be9eae9694aac32bcd3221db1d2a7d660efada951904a6da
+
+4. Same payment again: already paid. Nothing sent.
+
+5. Horizon: 1 payment to the recipient
