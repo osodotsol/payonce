@@ -26,8 +26,10 @@ This makes a new payer with Friendbot and 10 people to pay, writes their list to
 `payonce-payouts-<time>.csv`, and starts the console on Stellar testnet. It needs no key. It uses receipt mode with
 our [receipt contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU):
 the contract takes any payer, who only has to sign for its own payments. Load the list, press **Pay all**, and kill the
-console's process in the middle if you like; it is started again. The payer's key is only in memory, so close the window
-when the list is finished.
+console's process in the middle if you like; it is started again. After Ctrl+C, the command it printed goes on with the
+same payer, list and store: `npm run console:testnet <name of the run>`. The run is kept in `console-data/testnet-<name>/`,
+which git ignores, with the throwaway payer's key in `.env.local`. Delete the folder when you are done. Step by step:
+[the walkthrough](../../docs/WALKTHROUGH.md#2-pay-a-list-stop-it-in-the-middle-go-on).
 
 ## Use it on testnet with your own payer
 

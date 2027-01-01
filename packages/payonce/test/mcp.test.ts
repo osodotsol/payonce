@@ -157,6 +157,12 @@ describe("the secret key", () => {
 });
 
 describe("the settings of the program", () => {
+  it("are accepted when scripts/mcp-settings.mjs made them, and keep the cap and the question", async () => {
+    const { settingsFor } = await import(/* @vite-ignore */ new URL("../../../scripts/mcp-settings.mjs", import.meta.url).href);
+    const { command, args, env } = settingsFor({ secret: Keypair.random().secret(), run: "desktop-1", root: "C:/a folder/payonce/" }).mcpServers.payonce;
+    expect([command, ...args]).toEqual(["node", "C:/a folder/payonce/packages/payonce-mcp/dist/main.js"]);
+    expect(settings(env)).toMatchObject({ runId: "desktop-1", cap: { native: "5" }, approval: "ask", storePath: "C:/a folder/payonce/payonce-mcp.sqlite" });
+  });
   const seed = Keypair.random().secret();
   const good = { PAYONCE_SECRET: seed, PAYONCE_RUN_ID: "r", PAYONCE_SPEND_CAP: '{"native":"5"}' };
 

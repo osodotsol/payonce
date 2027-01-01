@@ -23,6 +23,15 @@ You give each payment a name, such as `payroll-2026-12:emp-23`. You can then ask
 
 [Live app](https://payonce-lemon.vercel.app) · [Watch it live](https://payonce-lemon.vercel.app/app/live/) · [Every run](https://payonce-lemon.vercel.app/app/runs/) · [Check it yourself](https://payonce-lemon.vercel.app/app/verify/) · [Check any account](https://payonce-lemon.vercel.app/app/check/) · [Contract on stellar.expert](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 
+## Try it in 5 minutes
+
+No key, no wallet, test money only. [The walkthrough](docs/WALKTHROUGH.md) says what to press and what you should see:
+
+- [Watch two senders on the website](docs/WALKTHROUGH.md#1-watch-two-senders-on-the-website), one with PayOnce and one without.
+- [Pay a list, stop it in the middle, go on](docs/WALKTHROUGH.md#2-pay-a-list-stop-it-in-the-middle-go-on) with `npm run console:testnet`.
+- [Check an account for double payments](docs/WALKTHROUGH.md#3-check-an-account-for-double-payments), in the browser or on the command line.
+- [Let an AI agent pay](docs/WALKTHROUGH.md#4-let-an-ai-agent-pay) through the MCP server.
+
 ## What it has done so far
 
 <!-- sofar:start -->

@@ -655,4 +655,7 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
   from the public history once the list is done; the page says which.
 - `npm run console:testnet` uses receipt mode with our testnet contract. That works for any payer: `pay` needs only the payer's
   own signature, and receipts are kept for each payer apart.
+- Ctrl+C on `npm run console:testnet` used to lose the payer, whose key was only in memory (1 Jan). Each run now has a folder in
+  `console-data/`, which git ignores, with the throwaway key in `.env.local`, and prints the command that goes on with it. Tested on a
+  pretend ledger only. `scripts/mcp-settings.mjs` makes settings for an MCP client and never shows the key on a screen.
 - `docs/PLAN.md` still shows D10 as open and names `docs/proof/`. It is never edited; this file holds the status.
