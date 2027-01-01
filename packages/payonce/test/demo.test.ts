@@ -116,7 +116,8 @@ describe("README stats", () => {
   it("replaces only the marked block", async () => {
     const { withStats } = await load("scripts/stats.mjs");
     const text = withStats(README, data, "chaos-x.md");
-    expect(text).toMatch(/^# x\n<!-- stats:start -->\n\*\*PayOnce: 2 payments, 0 double payments, 0 missing\*\*/);
+    expect(text).toMatch(/^# x\n<!-- stats:start -->\nOver the whole run, our deliberately naive sender made 0 payments/);
+    expect(text).not.toContain("**PayOnce: "); // PayOnce's own result is in the first table
     expect(text).toContain("Result: PASS. Report: [chaos-x.md](evidence/reports/chaos-x.md).");
     expect(text).not.toContain("old");
     expect(text.endsWith("<!-- stats:end -->\nrest\n")).toBe(true);

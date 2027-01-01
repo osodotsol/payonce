@@ -1,4 +1,4 @@
-// Makes the generated parts of README.md, docs/CLAIMS.md and docs/SECURITY-LAB.md from files: figures from evidence/,
+// Makes the generated parts of README.md, JUDGES.md, hackathon.md, docs/CLAIMS.md and docs/SECURITY-LAB.md from files: figures from evidence/,
 // attacks from the list the tests use.
 // Command: npm run stats
 // Proves: no figure in these tables was typed; each row is read from the file it links to.
@@ -12,6 +12,9 @@ const table = (head, rows) => [head, head.map(() => "---"), ...rows].map((r) => 
 const n = (x) => Number(x).toLocaleString("en-US");
 const day = (iso) => `${Number(iso.slice(8, 10))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(iso.slice(5, 7)) - 1]}`;
 const link = (text, file) => `[${text}](evidence/${file})`;
+const fullDay = (iso) => `${day(iso)} ${iso.slice(0, 4)}`;
+const SITE = "https://payonce-lemon.vercel.app";
+const page = (text, path) => `[${text}](${SITE}/${path})`;
 const txLink = (hash, text = `${hash.slice(0, 8)}…`) => `[${text}](https://stellar.expert/explorer/testnet/tx/${hash})`;
 
 /** The newest report of one live script that passed. */
@@ -19,7 +22,7 @@ function live(root, script) {
   const files = readdirSync(join(root, "live")).filter((f) => f.startsWith(`${script}-2`) && f.endsWith(".json")).sort().reverse();
   for (const f of files) {
     const data = JSON.parse(readFileSync(join(root, "live", f), "utf8"));
-    if (data.result === "PASS") return { file: `live/${f}`, date: day(data.startedAt), seen: data.observations };
+    if (data.result === "PASS") return { file: `live/${f}`, date: day(data.startedAt), at: data.startedAt, seen: data.observations };
   }
   throw new Error(`evidence/live/ has no ${script} run that passed`);
 }
@@ -139,7 +142,9 @@ export function testsTable(root) {
 /** How many tests the newest recorded runs passed, TypeScript and Rust together, with the file of the first. */
 function testCount(root) {
   const text = testsTable(root);
-  return { total: /\*\*All\*\* \| \*\*([\d,]+)\*\*/.exec(text)[1], file: /evidence\/(runs\/\S+?-test\.txt)/.exec(text)[1] };
+  const total = /\*\*All\*\* \| \*\*([\d,]+)\*\*/.exec(text)[1];
+  const rust = Number(/^\| Contract: [^|]+\| ([\d,]+) /m.exec(text)[1].replace(",", ""));
+  return { total, rust, ts: Number(total.replace(",", "")) - rust, file: /evidence\/(runs\/\S+?-test\.txt)/.exec(text)[1], rustFile: /evidence\/(runs\/\S+?-test-contract\.txt)/.exec(text)[1] };
 }
 
 /** The badges. Each one links to what proves it. */
@@ -158,12 +163,20 @@ export function badges(root) {
 const LAST_CHANGE = "2026-12-30T01:00:00Z";
 const isFinal = (data) => data.startedAt >= LAST_CHANGE;
 
+/** A scenario of a chaos run in plain words, for readers who have not met its code. */
+function plainly(s) {
+  const lost = s.rules?.["*"]?.dropReply;
+  if (s.id === "S1" && lost) return `with ${lost}% of replies lost`;
+  if (s.id === "S5b") return "with two servers and separate lists";
+  return `with ${s.title}`;
+}
+
 /** The newest demo run, and whether it ran on the library as it is now. */
 function finalDemo(root) {
   const { file, data } = chaos(root, "demo").at(-1);
   const kept = runs(data, payonce);
-  const naive = data.scenarios.map((s) => `${twice(runs(data, (id, r) => id === s.id && naiveRuns(id, r)))} in ${s.id}`).join(", ");
-  return { file, final: isFinal(data), date: `${day(data.startedAt)} ${data.startedAt.slice(0, 4)}`, result: data.result, ours: `${n(sum(kept, "paidMoreThanOnce"))} of ${n(sum(kept, "expected"))} paid more than once, ${n(sum(kept, "missing"))} missing`, naive };
+  const naive = data.scenarios.map((s) => `${twice(runs(data, (id, r) => id === s.id && naiveRuns(id, r)))} ${plainly(s)}`).join(", ");
+  return { file, at: data.startedAt, twice: sum(kept, "paidMoreThanOnce"), expected: sum(kept, "expected"), missing: sum(kept, "missing"), final: isFinal(data), date: `${day(data.startedAt)} ${data.startedAt.slice(0, 4)}`, result: data.result, ours: `${n(sum(kept, "paidMoreThanOnce"))} of ${n(sum(kept, "expected"))} paid more than once, ${n(sum(kept, "missing"))} missing`, naive };
 }
 
 /** The same in a sentence, for JUDGES.md. */
@@ -172,24 +185,153 @@ export function demoLine(root) {
   return `**${d.final ? "The demo on the final code" : "The newest demo"}, ${d.date}: ${d.result}.** PayOnce: ${d.ours}. The naive sender paid more than once: ${d.naive}. [Report](evidence/${d.file}).`;
 }
 
-/** The headline figures. */
+const HORIZON = { after: "Horizon after the restart", before: "Horizon before the restart", again: "Horizon after paying the same list again" };
+
+/** Our own run of console:testnet, checked against itself before anything is said about it. */
+function consoleRun(root) {
+  const run = live(root, "console-testnet");
+  const [before, after, again] = [HORIZON.before, HORIZON.after, HORIZON.again].map((k) => run.seen[k]);
+  const said = new Set(run.seen["what the console said to the repeats"]);
+  const clean = (h) => h.paidOnce === h.expected && h.paidMoreThanOnce === 0 && h.missing === 0;
+  if (!clean(after) || !clean(again) || said.size !== 1) throw new Error(`${run.file} does not say what the README says`);
+  return { ...run, before, after, said: [...said][0], firstPayment: run.seen["per recipient"][0].hashes[0] };
+}
+
+/** The recorded run under "What that looks like", in one paragraph. */
+export function lookLine(root) {
+  const { file, at, before, after, said, firstPayment } = consoleRun(root);
+  return `We ran that on Stellar testnet on ${fullDay(at)}, ${at.slice(11, 16)} UTC. We killed our payout console when ${before.paidOnce} of ${before.expected} people were paid, and it was started again. Horizon, Stellar's public history, shows **${after.paidOnce} of ${after.expected} paid exactly once**. Pressing **Pay all** again showed "${said}" (${link("record", file)}, ${txLink(firstPayment, "one of the payments")}).`;
+}
+
+/** What the newest recorded `npm run test:attack` said: "13 of 13". */
+function attackCount(root) {
+  const run = recorded(root, "test-attack", /^SECURITY LAB OK: /m);
+  if (!run) throw new Error("evidence/runs/ has no recorded passing run of test:attack");
+  return { file: run.file, count: /^SECURITY LAB OK: (\d+ of \d+) attacks held off$/m.exec(run.text)[1] };
+}
+
+/** The hash of the deployed contract, and the newest CI run that built the same one. */
+function wasm(root) {
+  const text = readFileSync(join(root, "reproducible-build.md"), "utf8");
+  const hash = /^- Wasm hash: `([0-9a-f]{64})`/m.exec(readFileSync(join(root, "receipt-contract-token.md"), "utf8"))[1];
+  const row = text.split("\n").filter((l) => l.includes("GitHub Actions") && l.includes(`\`${hash}\``) && /\| Yes \|$/.test(l)).at(-1);
+  if (!row) throw new Error("evidence/reproducible-build.md has no CI run with the hash of the deployed contract");
+  const [, run, url] = /\[(run \d+)\]\((https:[^)]+)\)/.exec(row);
+  const date = /, (\d+ \w{3} \d{4}) \|/.exec(row)[1];
+  return { hash, date, short: `${hash.slice(0, 8)}…${hash.slice(-6)}`, ci: `[CI ${run}](${url})` };
+}
+
+/** The headline figures, the newest first, in plain words. */
 export function soFarTable(root) {
   const { file, data } = chaos(root, "reports").at(-1);
   const kept = runs(data, payonce);
-  const crash = live(root, "crash-recovery");
-  const kill = live(root, "console-kill");
+  const own = consoleRun(root);
   const token = live(root, "token-kill");
-  const { total, file: tests } = testCount(root);
+  const paid = token.seen[HORIZON.again];
   const demo = finalDemo(root);
+  const agent = agentCalls(root);
+  const account = live(root, "check-account");
+  const found = account.seen.totals.strong;
+  const made = account.seen["totals in the report"].moreThanOnce;
+  const { ts, rust, file: tests, rustFile } = testCount(root);
+  const attacks = attackCount(root);
+  const build = wasm(root);
+  const testnet = (proof, iso) => `${proof}, ${fullDay(iso)}, Stellar testnet`;
+  return table(["What", "Result", "Proof"], [
+    ["The payout console, killed in the middle of a list and started again", `**${own.after.paidOnce} of ${own.after.expected} people paid exactly once.** Paying the list again sent 0`, testnet(link("record", own.file), own.at)],
+    [`The same kill, paying in ${token.seen.token.asset.split(":")[0]}, a USDC-style test token we issued`, `**${paid.paidOnce} of ${paid.expected} people paid exactly once,** with ${token.seen["receipts in the contract"].length} on-chain receipts`, testnet(link("record", token.file), token.at)],
+    [demo.final ? "The demo on the final code" : "The newest demo", `**PayOnce: ${n(demo.twice)} of ${n(demo.expected)} paid twice, ${n(demo.missing)} missing.** Our naive sender paid twice: ${demo.naive}`, testnet(link("report", demo.file), demo.at)],
+    [`${n(sum(kept, "expected"))} payments under faults we caused on purpose, in the setups PayOnce protects`, `**${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing.**${isFinal(data) ? "" : " This run is older than a change to the payment memo ([Limits](#limits-and-safety))"}`, testnet(link("report", file), data.startedAt)],
+    [`An AI agent sends the same tool call ${agent.calls} times`, `**${agent.payments} payment**`, testnet(link("record", agent.file), agent.at)],
+    ["The account check reads the public history of our naive sender", `**It found ${found === made ? "all " : ""}${n(found)} of ${n(made)} repeated payments**`, testnet(link("record", account.file), account.at)],
+    ["Tests", `**${n(ts)} tests and ${n(rust)} contract tests pass. ${attacks.count} attacks are held off**`, `${link("tests", tests)}, ${link("contract", rustFile)}, ${link("attacks", attacks.file)}, ${fullDay(runDate(tests))}, pretend ledger`],
+    ["CI builds the contract again from this source", `**Same wasm hash as the deployed contract:** \`${build.short}\``, `${build.ci}, ${link("record", "reproducible-build.md")}, ${build.date}. The contract is on Stellar testnet`],
+  ]);
+}
+
+/** "runs/2027-01-01T07-10-30-957Z-test.txt" was recorded on 2027-01-01. */
+const runDate = (file) => /runs\/(\d{4}-\d\d-\d\d)/.exec(file)[1];
+
+/** The agent's repeated tool call: how often it was sent, and how many payments Horizon shows. */
+function agentCalls(root) {
+  const mcp = live(root, "mcp-agent");
+  const same = mcp.seen["answers of the server"].filter((a, _i, all) => a.tool === "payonce_pay" && a.toolCallId === all[0].toolCallId);
+  return { ...mcp, calls: same.length, payments: mcp.seen["payments counted on Horizon"][0].timesPaid };
+}
+
+const CONTRACT = "https://stellar.expert/explorer/testnet/contract/";
+const REVIEW = "docs/DECISIONS.md#security-review-29-dec";
+
+/** Every feature, with a way to try it and its proof. `short` is the version of JUDGES.md. */
+export function boxTable(root, short = false) {
+  const report = (script, text = "record") => { const r = live(root, script); return `${link(text, r.file)}, ${r.date}`; };
+  const demo = finalDemo(root);
+  const demoProof = `${link("demo", demo.file)}, ${demo.date.replace(/ \d{4}$/, "")}`;
+  const verify = recorded(root, "verify", /^VERIFY OK$/m);
+  const attacks = attackCount(root);
+  const build = wasm(root);
+  const contract = live(root, "lab-hosted").seen.receiptContract;
+  const scan = JSON.parse(readFileSync(join(root, live(root, "mainnet-scan").file), "utf8"));
+  const minutes = Math.round((Date.parse(scan.finishedAt) - Date.parse(scan.startedAt)) / 60_000);
+  const on = { testnet: "Stellar testnet", mainnet: "Mainnet, read-only", pretend: "Pretend ledger" };
   const rows = [
-    ["Payments PayOnce made while we broke things on purpose", `**${n(sum(kept, "expected"))}: ${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing**`, link(`full run, ${day(data.startedAt)}`, file)],
-    ["The same faults, with our deliberately naive sender", `${twice(runs(data, naiveRuns))} paid more than once`, link("same run", file)],
-    ["Programs killed on purpose, PayOnce side", `${kills(kept)} in the full run, ${crash.seen.cases.length} inside a single payment, ${[kill, token].filter((k) => k.seen["at the kill"].exit.signal).length} in a payout app. Everybody was paid once`, `${link("full run", file)}, ${link("inside a payment", crash.file)}, ${link("payout app", kill.file)}, ${link("payout app, issued token", token.file)}`],
-    [`${demo.final ? "The demo on the final code" : "The newest demo"} (\`npm run demo\`)`, `${demo.result}. PayOnce: ${demo.ours}. Naive sender: ${demo.naive} paid more than once`, link(`demo, ${demo.date}`, demo.file)],
-    ["Tests that pass", total, link("recorded output", tests)],
-    ["Network", "Stellar testnet", "[contract](https://stellar.expert/explorer/testnet/contract/" + live(root, "lab-hosted").seen.receiptContract + ")"],
+    ["Library, classic mode", "An app whose servers share one list of payments", `\`npm run demo\`, or the ${page("Quickstart", "docs/#quickstart")}`, demoProof, on.testnet],
+    ["Library, receipt mode", "Servers that share nothing. The receipt contract refuses a second payment", `\`npm run demo\`, or open the [receipt contract](${CONTRACT}${contract})`, report("race-receipt", "two servers race"), on.testnet],
+    ["Payout console", "A developer who wants to see a payout app with PayOnce in it", "`npm run console:testnet`. Without a network: `npm run console:dry-run`", report("console-testnet"), `${on.testnet}, or pretend ledger`],
+    ["MCP server", "An AI agent that pays, and the person who approves it", "[Set it up](docs/WALKTHROUGH.md#4-let-an-ai-agent-pay) with `scripts/mcp-settings.mjs`. Untested in Claude Desktop", report("mcp-agent"), on.testnet],
+    ["Account check on the site", "Anybody who wonders whether an account paid twice", `${page("Check an account", "app/check/")}, press **Try an example**`, report("check-account"), on.testnet],
+    ["Account check from the command line", "The same, for a real account", "`npm run build`, then `node packages/payonce/dist/cli.js check-account <address> --network mainnet`", report("mainnet-scan", "the same rules on a sample"), on.mainnet],
+    ["Live Lab", "Anybody who wants to see it happen now", `${page("Watch it live", "app/live/")}, press **Start a live run**`, report("lab-hosted"), on.testnet],
+    ["Issued-token payouts", "Payouts in a token such as USDC. Real USDC has not been paid", "`npm run build`, then `node scripts/live/token-kill.mjs --dry-run`", report("token-kill", "20 payments in our test token").replace("20 payments", `${live(root, "token-kill").seen[HORIZON.again].expected} payments`), `${on.testnet}. Dry run: pretend ledger`],
+    ["Mainnet scan", "Anybody who asks how common repeated payments are", `\`npm run build\`, then \`node scripts/live/mainnet-scan.mjs\`. No key. Ours took ${minutes} minutes`, `${report("mainnet-scan", "totals")}, [what they mean](docs/market-evidence.md#repeated-payments-on-mainnet-counted)`, on.mainnet],
+    ["Security review", "A developer who must trust the code", "[Read the findings](docs/CLAIMS.md#findings-of-our-security-review)", `[A critical bug, found and fixed](${REVIEW}), [its tests](${TESTS}/engine.test.ts)`, on.pretend],
+    ["Security Lab", "A developer who wants to attack it", "`npm run test:attack`", link(`${attacks.count} attacks held off`, attacks.file), on.pretend],
+    ["Reproducible contract build", "Anybody who asks what code is on the ledger", "`stellar contract build --locked`, and compare the hash", `${build.ci}, ${link("record", "reproducible-build.md")}`, on.testnet],
+    ["`npm run verify`, and the Verify page", "Anybody who does not want to believe us", `\`npm run verify\`, or ${page("Verify", "app/verify/")} in the browser`, link("recorded output", verify.file), on.testnet],
   ];
-  return table(["What", "Result", "Proof"], rows);
+  return short ? table(["Feature", "Try it", "Proof", "Network"], rows.map(([a, , ...rest]) => [a, ...rest])) : table(["Feature", "Who it's for", "Try it", "Proof", "Network"], rows);
+}
+
+/** The public reports of the same problem, counted from the list in docs/market-evidence.md. */
+function outsideReports(root) {
+  const rows = readFileSync(join(root, "..", "docs", "market-evidence.md"), "utf8").split("\n").filter((l) => l.startsWith("|") && /\[(issue|PR) #\d+\]/.test(l));
+  return { reports: rows.length, projects: new Set(rows.map((l) => l.split("|")[1].trim())).size };
+}
+
+/** How many teams meet it, as far as we measured. Never a rate. */
+export function marketText(root) {
+  const { reports, projects } = outsideReports(root);
+  const { file, at, seen } = live(root, "mainnet-scan");
+  return `The demand is public: [${reports} public issues and pull requests in ${projects} Stellar projects](docs/market-evidence.md) are about retries and repeated payments.\n\nIn a fixed sample of ${seen.totals.scanned} busy mainnet accounts, read only on ${fullDay(at)}, ${seen.totals.withStrong} had payments that look repeated (${link("totals", file)}, [method](docs/market-evidence.md#repeated-payments-on-mainnet-counted)). This is not a rate of double payments: the sample is busy accounts only, and bots, exchanges, airdrops and recurring pay look the same.`;
+}
+
+/** The four judging criteria, each with its answer and two or three proofs. */
+export function criteriaTable(root) {
+  const { file, data } = chaos(root, "reports").at(-1);
+  const kept = runs(data, payonce);
+  const own = consoleRun(root);
+  const demo = finalDemo(root);
+  const { total, file: tests } = testCount(root);
+  const attacks = attackCount(root);
+  const build = wasm(root);
+  const { reports, projects } = outsideReports(root);
+  const scan = live(root, "mainnet-scan").seen.totals;
+  const contract = live(root, "lab-hosted").seen.receiptContract;
+  return table(["Criterion", "What to look at", "Proof"], [
+    ["**Working product** (30)", `The ${page("live site", "")} and its ${page("live Lab", "app/live/")}, \`npm run console:testnet\`, \`npm run demo\`, the ${page("Verify page", "app/verify/")}, and the [receipt contract](${CONTRACT}${contract}) on testnet. ${n(sum(kept, "expected"))} payments under faults, in the setups it protects: ${n(sum(kept, "paidMoreThanOnce"))} paid twice, ${n(sum(kept, "missing"))} missing`, `${link("fault run", file)} · ${link(`console killed, ${own.after.paidOnce} of ${own.after.expected} paid once`, own.file)} · ${link("demo", demo.file)}`],
+    ["**Innovation** (25)", "The receipt contract refuses a second payment on the ledger itself. A new transaction is built only when the old one is proven dead. AI agents get the same protection, with a cap and an approval. [What only PayOnce does](#what-only-payonce-does)", `${link("two servers race, one pays", live(root, "race-receipt").file)} · ${link("proven dead, then paid once", live(root, "expiry").file)} · ${link("an agent repeats itself", live(root, "mcp-agent").file)}`],
+    ["**Market fit** (25)", `Teams and apps that pay many people from code, and AI agents that pay. ${reports} public issues and pull requests in ${projects} Stellar projects. In a fixed sample of ${scan.scanned} busy mainnet accounts, read only, ${scan.withStrong} had payments that look repeated. This is not a rate of double payments. Three ways to use it: library, MCP server, account check`, `[the issues](docs/market-evidence.md) · ${link("mainnet sample, totals", live(root, "mainnet-scan").file)} · [who it is for](#who-it-is-for)`],
+    ["**Code quality** (20)", `${total} tests, TypeScript and Rust. ${attacks.count} named attacks held off. CI builds the deployed contract again and compares the hash. Our security review found a critical bug; it is fixed, with tests. \`npm run verify\` counts all results again`, `${link("tests", tests)} · ${build.ci} · [security review](docs/CLAIMS.md#findings-of-our-security-review)`],
+  ]);
+}
+
+/** What the record holds beyond the first table: the kills, and where it happened. */
+export function killsLine(root) {
+  const { file, data } = chaos(root, "reports").at(-1);
+  const kept = runs(data, payonce);
+  const crash = live(root, "crash-recovery");
+  const consoles = [["payout console", live(root, "console-kill")], ["paying in a token", live(root, "token-kill")], ["our run of console:testnet", live(root, "console-testnet")]];
+  return `**Programs killed on purpose, PayOnce side:** ${kills(kept)} in the ${link("full run", file)}, ${crash.seen.cases.length} ${link("inside a single payment", crash.file)}, and ${consoles.length} times the payout console (${consoles.map(([text, k]) => link(text, k.file)).join(", ")}). Everybody was paid once.\n\nThe ${n(sum(kept, "expected"))} payments of the first table are the full run's scenarios ${[...new Set(data.scenarios.filter((s) => s.runs.some((r) => payonce(s.id, r))).map((s) => s.id))].join(", ")}.`;
 }
 
 const clock = (unix) => new Date(unix * 1000).toISOString().slice(11, 19);
@@ -211,14 +353,14 @@ export function killProof(root) {
   const [start, end] = [data.startedAt, data.finishedAt].map((t) => t.slice(11, 16));
   const rows = [
     ["The accounts of the recipients are created", at(setup[0].ledger), txLink(setup[0].hash)],
-    [`The app saves all ${before.expected} payments, then pays the first ${early.length}`, `${at(early[0].ledger)} to ${at(early.at(-1).ledger)}`, early.map((t, i) => txLink(t.hash, String(i + 1))).join(" · ")],
-    [`**The app is killed** (\`${exit.signal}\`). Its own file says ${states.CONFIRMED} paid, ${states.INTENT_SAVED} only saved`, `before ${at(before.atLedger)}`, link("record", file)],
+    [`The console saves all ${before.expected} payments, then pays the first ${early.length}`, `${at(early[0].ledger)} to ${at(early.at(-1).ledger)}`, early.map((t, i) => txLink(t.hash, String(i + 1))).join(" · ")],
+    [`**The console is killed** (\`${exit.signal}\`). Its own file says ${states.CONFIRMED} paid, ${states.INTENT_SAVED} only saved`, `before ${at(before.atLedger)}`, link("record", file)],
     [`The public ledger is counted: ${before.paidOnce} of ${before.expected} paid`, at(before.atLedger), link("record", file)],
-    [`The app is started again. It goes on by itself and pays the other ${late.length}`, `${at(late[0].ledger)} to ${at(late.at(-1).ledger)}`, late.map((t, i) => txLink(t.hash, String(early.length + i + 1))).join(" · ")],
+    [`The console is started again. It goes on by itself and pays the other ${late.length}`, `${at(late[0].ledger)} to ${at(late.at(-1).ledger)}`, late.map((t, i) => txLink(t.hash, String(early.length + i + 1))).join(" · ")],
     [`**Counted again: ${after.paidOnce} of ${after.expected} paid once, ${after.paidMoreThanOnce} twice, ${after.missing} missing**`, at(after.atLedger), link("record", file)],
     [`The whole list is sent a second time. Still ${again.paidOnce} of ${again.expected} paid once`, at(again.atLedger), link("record", file)],
   ];
-  const story = `On ${day(data.startedAt)} 2026, from ${start} to ${end} UTC, our example payout app had ${before.expected} people to pay on testnet. We killed it after ${early.length}. We started it again. It finished the list, and ${after.paidOnce} of ${after.expected} people were paid once ([record](evidence/${file})).`;
+  const story = `On ${day(data.startedAt)} 2026, from ${start} to ${end} UTC, our payout console had ${before.expected} people to pay on Stellar testnet. We killed it after ${early.length}. We started it again. It finished the list, and ${after.paidOnce} of ${after.expected} people were paid once ([record](evidence/${file})).`;
   return `${story}\n\n${table(["Step", "Ledger, and time (UTC) where recorded", "Proof"], rows)}`;
 }
 
@@ -230,7 +372,7 @@ export function tokenLine(root) {
   const counts = (h) => [h.paidOnce, h.paidMoreThanOnce, h.missing].join();
   if (!kill.exit.signal || counts(after) !== counts(again) || receipts.some((r) => !r.receipt)) throw new Error(`${file} does not say what the README says`);
   const at = JSON.parse(readFileSync(join(root, file), "utf8")).startedAt;
-  return `**The same kill, paid in an issued token.** On ${day(at)} ${at.slice(0, 4)}, ${at.slice(11, 16)} UTC, the app paid ${after.expected} people on testnet in ${token.asset.split(":")[0]}, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/${token.contract})). We killed it when ${before.paidOnce} of ${before.expected} were paid, and started it again. Horizon shows ${after.paidOnce} of ${after.expected} paid once, ${after.paidMoreThanOnce} twice, ${after.missing} missing. Sending the whole list again changed nothing, and the receipt contract holds ${receipts.length} receipts (${link("record", file)}, check: \`counts live/token-kill\`).`;
+  return `**The same kill, paid in an issued token.** On ${day(at)} ${at.slice(0, 4)}, ${at.slice(11, 16)} UTC, the payout console paid ${after.expected} people on Stellar testnet in ${token.asset.split(":")[0]}, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/${token.contract})). We killed it when ${before.paidOnce} of ${before.expected} were paid, and started it again. Horizon shows ${after.paidOnce} of ${after.expected} paid once, ${after.paidMoreThanOnce} twice, ${after.missing} missing. Sending the whole list again changed nothing, and the receipt contract holds ${receipts.length} receipts (${link("record", file)}, check: \`counts live/token-kill\`).`;
 }
 
 /** The read-only count on mainnet, for docs/market-evidence.md. Never a rate: the sample is of busy accounts, and a repeat can be meant. */
@@ -265,7 +407,6 @@ export function findings(root) {
   const statuses = /send statuses ([A-Z_, ]+)/.exec(spike)[1].split(",").map((s) => s.trim());
   const landed = /\b[0-9a-f]{64}\b/.exec(spike)[0];
   const [crash, race, expiry, mcp, account] = ["crash-recovery", "race-receipt", "expiry", "mcp-agent", "check-account"].map((s) => live(root, s));
-  const answers = mcp.seen["answers of the server"].filter((a, _i, all) => a.tool === "payonce_pay" && a.toolCallId === all[0].toolCallId);
   return [
     `**Bad replies do not cause a second payment.** With lost, false and slow replies, PayOnce paid ${twice(lost)} people more than once. The naive sender: ${twice(naiveLost)}. (${report}; ${check("counts chaos S1")}, \`S2\`, \`S3\`)`,
     `**Neither does a crash.** With ${kills(killed)} kills in the middle of its lists, PayOnce paid ${twice(killed)} more than once. The naive sender, killed ${kills(naiveKilled)} times: ${twice(naiveKilled)}. (${report}; ${check("counts chaos S4")})`,
@@ -274,7 +415,7 @@ export function findings(root) {
     `**The contract stops the second payment.** The blocked duplicate moved no money and cost ${n(race.seen["the blocked duplicate"].feeCharged)} stroops in fees (1 XLM is 10,000,000 stroops). (${link("data", race.file)}; ${check("ledger, live/race-receipt")})`,
     `**A new transaction is safe once the old one is proven dead.** After the first one expired, ${once(expiry.seen["payments counted on Horizon"])}. (${link("data", expiry.file)}; ${check("ledger, live/expiry")})`,
     `**A reply can say "try later" after the money has moved.** We sent one signed payment ${statuses.length} times. It landed once, and ${statuses.filter((s) => s === "TRY_AGAIN_LATER").length} of the ${statuses.length} replies were \`TRY_AGAIN_LATER\`. (${link("data", "spike-2026-12-23.md")}; check: ${txLink(landed, "the transaction")}, by hand)`,
-    `**An AI agent that repeats itself pays once.** The same tool call, sent ${answers.length} times, made ${mcp.seen["payments counted on Horizon"][0].timesPaid} payment. (${link("data", mcp.file)}; ${check("counts live/mcp-agent")})`,
+    `**An AI agent that repeats itself pays once.** The same tool call, sent ${agentCalls(root).calls} times, made ${agentCalls(root).payments} payment. (${link("data", mcp.file)}; ${check("counts live/mcp-agent")})`,
     `**Past double payments can be found from public history alone.** The account check found ${account.seen.totals.strong} of the ${account.seen["totals in the report"].moreThanOnce} repeats that the naive sender made. (${link("data", account.file)}; ${check("counts live/check-account")})`,
   ].map((text, i) => `${i + 1}. ${text}`).join("\n");
 }
@@ -309,7 +450,7 @@ export function verifyOutput(root) {
   if (!run || !/^ok {4}ledger, /m.test(run.text)) throw new Error("evidence/runs/ has no recorded passing run of verify against the ledger");
   const lines = run.text.split("\n");
   const output = lines.slice(lines.findIndex((l) => l.startsWith("ok ")), lines.indexOf("VERIFY OK") + 1);
-  return `<details>\n<summary><b>Expected output, every line</b> (from a recorded run)</summary>\n\n\`\`\`text\n${output.join("\n")}\n\`\`\`\n\nCopied from [this recorded run](evidence/${run.file}).\n\n</details>`;
+  return `<details>\n<summary><b>What <code>npm run verify</code> prints, every line</b> (from a recorded run)</summary>\n\n\`\`\`text\n${output.join("\n")}\n\`\`\`\n\nCopied from [this recorded run](evidence/${run.file}).\n\n</details>`;
 }
 
 /** The attacks in short, for the README. */

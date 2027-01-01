@@ -1,4 +1,4 @@
-// Fills the generated blocks of README.md, JUDGES.md, docs/CLAIMS.md, docs/SECURITY-LAB.md and docs/market-evidence.md: the stats from the latest chaos report
+// Fills the generated blocks of README.md, JUDGES.md, hackathon.md, docs/CLAIMS.md, docs/SECURITY-LAB.md and docs/market-evidence.md: the stats from the latest chaos report
 // in evidence/reports/, and the tables and lists of scripts/readme-tables.mjs. Nobody types a figure.
 //   node scripts/stats.mjs --check   writes nothing; fails if a block is not what the files say
 // Command: npm run stats
@@ -8,7 +8,9 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { headline, judge } from "../chaos/report.mjs";
-import { attacksTable, badges, demoLine, findings, killProof, limitLine, receiptsTable, shortAttacksTable, scanText, soFarTable, testsTable, tokenLine, verifyOutput } from "./readme-tables.mjs";
+import * as tables from "./readme-tables.mjs";
+
+const { attacksTable, badges, boxTable, criteriaTable, demoLine, findings, killProof, killsLine, limitLine, lookLine, marketText, receiptsTable, scanText, shortAttacksTable, soFarTable, testsTable, tokenLine, verifyOutput } = tables;
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPORTS = join(ROOT, "evidence", "reports");
@@ -21,8 +23,8 @@ export function statsText(data, reportName) {
   if (data.dryRun) throw new Error("this is a dry run: it proves nothing about testnet");
   if (!data.finishedAt || !["PASS", "FAIL"].includes(data.result) || data.error) throw new Error("this run did not finish");
   if (data.result === "PASS" && judge({ ...data, unexpected: [] }).result !== "PASS") throw new Error("the report contradicts itself");
-  // The README has the limits in one place, its own section, and names the naive sender in its own words.
-  const text = headline(data).split("\n").filter((l) => !l.startsWith("Documented limit")).join("\n").replace(/a deliberately naive example \([^)]*\)/, "our deliberately naive sender");
+  // The README has the limits in one place, its own section, and PayOnce's own result in its first table. It names the naive sender in its own words.
+  const text = headline(data).split("\n").filter((l) => !/^(Documented limit|\*\*PayOnce: )/.test(l)).join("\n").replace(/a deliberately naive example \([^)]*\)/, "our deliberately naive sender");
   return `${text}\n\nResult: ${data.result}. Report: [${reportName}](evidence/reports/${reportName}).`;
 }
 
@@ -56,13 +58,16 @@ export function fill(readme, name, text) {
 
 /** The documents with generated blocks, and what fills each block. Links are written for the root, and moved for docs/. */
 const DOCS = {
-  "README.md": { badges, sofar: soFarTable, kill: killProof, token: tokenLine, findings, verify: verifyOutput, limit: limitLine, tests: testsTable, attacks: shortAttacksTable },
-  "JUDGES.md": { demo: demoLine, token: tokenLine },
+  "README.md": { badges, look: lookLine, sofar: soFarTable, box: boxTable, criteria: criteriaTable, kill: killProof, token: tokenLine, market: marketText, findings, verify: verifyOutput, limit: limitLine, kills: killsLine, tests: testsTable, attacks: shortAttacksTable },
+  "JUDGES.md": { look: lookLine, box: (root) => boxTable(root, true), criteria: criteriaTable, demo: demoLine, token: tokenLine },
+  "hackathon.md": { criteria: criteriaTable },
   "docs/CLAIMS.md": { receipts: receiptsTable },
   "docs/SECURITY-LAB.md": { attacks: attacksTable },
   "docs/market-evidence.md": { scan: scanText },
 };
 const fromDocs = (text) => text.replace(/\]\((?!https?:|#)/g, "](../");
+/** The generated text links to headings of the README. In another document the link needs the file's name. */
+const toReadme = (text) => text.replaceAll("](#", "](README.md#");
 
 /** One of the documents with all its generated blocks filled. */
 export function fillAll(text, doc = "README.md", evidence = join(ROOT, "evidence")) {
@@ -71,7 +76,8 @@ export function fillAll(text, doc = "README.md", evidence = join(ROOT, "evidence
     if (!latest) throw new Error(NONE);
     text = withStats(text, latest.data, latest.name);
   }
-  for (const [name, make] of Object.entries(DOCS[doc])) text = fill(text, name, doc.startsWith("docs/") ? fromDocs(make(evidence)) : make(evidence));
+  const place = doc.startsWith("docs/") ? fromDocs : doc === "README.md" ? (made) => made : toReadme;
+  for (const [name, make] of Object.entries(DOCS[doc])) text = fill(text, name, place(make(evidence)));
   return text;
 }
 

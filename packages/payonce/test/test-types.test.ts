@@ -51,16 +51,17 @@ describe("README tables", () => {
     expect(table).not.toMatch(/undefined|NaN|Infinity/);
     for (const [, path] of table.matchAll(/\]\(([^)]+)\)/g)) expect(() => text(path!)).not.toThrow();
   });
-  it("the README has every generated block, and it and JUDGES.md open with the invariant", async () => {
-    for (const doc of ["README.md", "JUDGES.md"]) expect(text(doc).slice(0, 1800)).toContain(`**${INVARIANT}**`);
-    for (const name of ["badges", "sofar", "kill", "token", "verify", "findings", "limit", "attacks", "stats", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
+  it("the README has every generated block, and it and JUDGES.md state the invariant with its exception", async () => {
+    expect(text("JUDGES.md").slice(0, 1800)).toContain(`**${INVARIANT}**`);
+    for (const doc of ["README.md", "JUDGES.md"]) expect(text(doc)).toMatch(new RegExp(`\\*\\*${INVARIANT.replaceAll(".", "\\.")}\\*\\*[>\\s]+Two servers with separate stores need \\[?receipt mode`));
+    for (const name of ["badges", "look", "sofar", "box", "criteria", "kill", "token", "market", "verify", "findings", "limit", "attacks", "stats", "kills", "tests"]) expect(text("README.md")).toMatch(new RegExp(`<!-- ${name}:start -->\\n[^]*<!-- ${name}:end -->`));
     const { shortAttacksTable } = await load("scripts/readme-tables.mjs");
     expect(text("README.md")).toContain(shortAttacksTable());
     const { fillAll } = await load("scripts/stats.mjs");
-    for (const doc of ["JUDGES.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
+    for (const doc of ["JUDGES.md", "hackathon.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
   });
   it("the README and JUDGES.md name the three ways to use it, in the same words and order", () => {
-    const ways = ["library you add to your payout app", "MCP server, so AI agents can pay safely", "free check that finds possible double payments on any Stellar account"];
+    const ways = ["A library in your payout app", "An MCP server, so AI agents pay safely", "A free check for possible double payments on any account"];
     const readme = text("README.md");
     for (const part of [readme.slice(0, readme.indexOf("## ")), readme.slice(readme.indexOf("## Use it your way")), text("JUDGES.md")]) {
       const at = ways.map((w) => part.indexOf(w));
@@ -84,14 +85,16 @@ describe("README tables", () => {
     expect(tokenLine(root)).toContain("a USDC-style test token we issued");
     expect(limitLine(root)).toContain("Real USDC has not been paid");
   });
-  it("the mainnet count is under market evidence only, with what it cannot say", async () => {
+  it("the mainnet count never stands without what it cannot say", async () => {
     const { scanText } = await load("scripts/readme-tables.mjs");
     const scan = scanText(fileURLToPath(new URL("evidence", ROOT))) as string;
     expect(scan).toContain("| 31 of 73 |");
     expect(scan).not.toMatch(/%|\bG[A-Z2-7]{55}\b|\b[0-9a-f]{64}\b/);
     const market = text("docs/market-evidence.md").replace(/\s+/g, " ");
     for (const words of ["This is not a rate of double payments.", "only busy accounts", "repeats can be legitimate"]) expect(market).toContain(words);
-    for (const doc of ["README.md", "JUDGES.md", "docs/CLAIMS.md"]) expect(text(doc)).not.toMatch(/63 of 73/);
+    for (const doc of ["README.md", "JUDGES.md", "hackathon.md", "docs/CLAIMS.md"]) {
+      for (const line of text(doc).split("\n").filter((l) => /\b63 (of 73|had payments)/.test(l))) expect(line).toMatch(/not a rate of double payments/);
+    }
   });
   it("a demo is called final only if it ran after the library's last change", async () => {
     const { demoLine } = await load("scripts/readme-tables.mjs");
@@ -109,6 +112,22 @@ describe("README tables", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+  it("the first tables say what the records say, and no reader meets a code before the part under the hood", async () => {
+    const { boxTable, criteriaTable, lookLine, soFarTable } = await load("scripts/readme-tables.mjs");
+    const root = fileURLToPath(new URL("evidence", ROOT));
+    expect(lookLine(root)).toContain('when 3 of 10 people were paid, and it was started again. Horizon, Stellar\'s public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved."');
+    const soFar = soFarTable(root) as string;
+    expect(soFar).toContain("**PayOnce: 0 of 60 paid twice, 0 missing.** Our naive sender paid twice: 3 of 20 with 30% of replies lost, 7 of 20 with two servers and separate lists");
+    expect(soFar).toContain("in the setups PayOnce protects | **0 paid twice, 0 missing.** This run is older than");
+    const wasm = /Wasm hash: `([0-9a-f]{64})`/.exec(text("evidence/receipt-contract-token.md"))![1]!;
+    expect(soFar).toContain(`\`${wasm.slice(0, 8)}…${wasm.slice(-6)}\``);
+    for (const table of [soFar, boxTable(root), boxTable(root, true), criteriaTable(root)] as string[]) {
+      expect(table).not.toMatch(/undefined|NaN|Infinity/);
+      expect(new Set(table.split("\n").map((l) => l.split(" | ").length)).size).toBe(1);
+    }
+    const top = text("README.md").split("\n## Under the hood\n")[0]!.replace(/\]\([^)]*\)/g, "]");
+    expect(top).not.toMatch(/\b(S[1-5][abc]?|F-?\d\d|R[1-8])\b/);
   });
   it("the README counts the outside reports as the list does", () => {
     const rows = text("docs/market-evidence.md").split("\n").filter((l) => /\[(issue|PR) #\d+\]/.test(l) && l.startsWith("|"));
