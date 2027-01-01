@@ -2,6 +2,7 @@
 // Command: npm run example:pay-twice
 // Everything PayOnce is in payTwice(). The helpers below it only make test accounts and count on Horizon.
 
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { Networks } from "@stellar/stellar-sdk";
 import { RpcClient, SqliteStore, createPayOnce } from "payonce";
 import { friendbotAccount, patiently } from "../chaos/accounts.mjs";
@@ -67,6 +68,7 @@ export async function example({ rpc, horizonUrl, friendbotUrl, file, pauseMs = 1
 }
 
 if (import.meta.main) {
+  setDefaultAutoSelectFamilyAttemptTimeout(5000); // Node gives up on an address after 0.25 s, too soon for a slow connection
   console.log("\nPayOnce on Stellar testnet: one payment, asked for twice\n");
   try {
     const payments = await example({

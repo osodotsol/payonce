@@ -21,7 +21,7 @@
     "console": "npm run build --silent && node apps/console/server.mjs",
     "console:dry-run": "npm run build --silent && node scripts/console-dry-run.mjs",
     "console:testnet": "npm run build --silent && node scripts/console-testnet.mjs",
-    "example:pay-twice": "npm run build --silent && node examples/pay-twice.mjs",
+    "example:pay-twice": "npm run build -w payonce --silent -- --silent && node examples/pay-twice.mjs",
     "demo": "npm run build --silent && node scripts/demo.mjs",
     "evidence:index": "node scripts/evidence-index.mjs",
     "evidence:costs": "node scripts/cost-table.mjs",
