@@ -1,0 +1,49 @@
+date (UTC): 2027-01-01T07:37:05.035Z
+command: npm run typecheck
+exit code: 0
+seconds: 44
+commit: 54ee2960259dddce815f793e0649117162acbeec, with changes that were not committed
+node: v24.23.0, win32
+
+--- full output, colours removed ---
+
+CLI Building entry: {"index":"src/index.ts","agent":"src/agent.ts","check-account":"src/check-account.ts","cli":"src/cli.ts","chaos-worker":"../../chaos/batch-worker.mjs"}
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Using tsup config: C:\Users\USER\payonce\packages\payonce\tsup.config.ts
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+ESM dist\index.js              1.40 KB
+ESM dist\agent.js              2.45 KB
+ESM dist\check-account.js      8.84 KB
+ESM dist\cli.js                13.92 KB
+ESM dist\chaos-XH5GYTYV.js     54.88 KB
+ESM dist\chaos-worker.js       2.91 KB
+ESM dist\chunk-HKTRD4R4.js     2.25 KB
+ESM dist\chunk-6K2IRAGG.js     11.28 KB
+ESM dist\chunk-XHH2NH7K.js     3.98 KB
+ESM dist\chunk-B4H52O6U.js     7.40 KB
+ESM dist\chunk-VVO5NR5P.js     41.13 KB
+ESM dist\chunk-3X4UQZNL.js     2.20 KB
+ESM dist\chunk-PZ5AY32C.js     233.00 B
+ESM dist\agent.js.map          6.80 KB
+ESM dist\index.js.map          71.00 B
+ESM dist\check-account.js.map  16.90 KB
+ESM dist\chaos-worker.js.map   6.03 KB
+ESM dist\cli.js.map            26.43 KB
+ESM dist\chaos-XH5GYTYV.js.map 109.19 KB
+ESM dist\chunk-6K2IRAGG.js.map 23.52 KB
+ESM dist\chunk-HKTRD4R4.js.map 678.00 B
+ESM dist\chunk-XHH2NH7K.js.map 8.11 KB
+ESM dist\chunk-B4H52O6U.js.map 17.72 KB
+ESM dist\chunk-VVO5NR5P.js.map 92.46 KB
+ESM dist\chunk-3X4UQZNL.js.map 5.23 KB
+ESM dist\chunk-PZ5AY32C.js.map 71.00 B
+ESM ⚡️ Build success in 176ms
+DTS Build start
+DTS ⚡️ Build success in 9060ms
+DTS dist\agent.d.ts           2.06 KB
+DTS dist\check-account.d.ts   2.47 KB
+DTS dist\index.d.ts           5.65 KB
+DTS dist\engine-BnqpUoxf.d.ts 17.60 KB

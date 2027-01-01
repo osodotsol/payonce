@@ -4,7 +4,7 @@
 
 <!-- badges:start -->
 [![CI](https://github.com/osodotsol/payonce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osodotsol/payonce/actions/workflows/ci.yml)
-[![Tests: 938 passed](https://img.shields.io/badge/tests-938%20passed-brightgreen)](evidence/runs/2027-01-01T07-10-30-957Z-test.txt)
+[![Tests: 939 passed](https://img.shields.io/badge/tests-939%20passed-brightgreen)](evidence/runs/2027-01-01T07-35-03-505Z-test.txt)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-lightgrey)](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 <!-- badges:end -->
@@ -36,7 +36,7 @@ We ran that on Stellar testnet on 31 Dec 2026, 18:39 UTC. We killed our payout c
 | 1,000 payments under faults we caused on purpose, in the setups PayOnce protects | **0 paid twice, 0 missing.** This run is older than a change to the payment memo ([Limits](#limits-and-safety)) | [report](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md), 24 Dec 2026, Stellar testnet |
 | An AI agent sends the same tool call 3 times | **1 payment** | [record](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json), 26 Dec 2026, Stellar testnet |
 | The account check reads the public history of our naive sender | **It found all 234 of 234 repeated payments** | [record](evidence/live/check-account-2026-12-26T14-48-08-886Z.json), 26 Dec 2026, Stellar testnet |
-| Tests | **929 tests and 9 contract tests pass. 13 of 13 attacks are held off** | [tests](evidence/runs/2027-01-01T07-10-30-957Z-test.txt), [contract](evidence/runs/2027-01-01T07-12-22-301Z-test-contract.txt), [attacks](evidence/runs/2027-01-01T07-12-22-288Z-test-attack.txt), 1 Jan 2027, pretend ledger |
+| Tests | **930 tests and 9 contract tests pass. 13 of 13 attacks are held off** | [tests](evidence/runs/2027-01-01T07-35-03-505Z-test.txt), [contract](evidence/runs/2027-01-01T07-37-05-076Z-test-contract.txt), [attacks](evidence/runs/2027-01-01T07-37-05-053Z-test-attack.txt), 1 Jan 2027, pretend ledger |
 | CI builds the contract again from this source | **Same wasm hash as the deployed contract:** `90f71f4c…e92dd3` | [CI run 53105524364](https://github.com/osodotsol/payonce/actions/runs/53105524364), [record](evidence/reproducible-build.md), 1 Jan 2027. The contract is on Stellar testnet |
 <!-- sofar:end -->
 
@@ -62,9 +62,9 @@ No row needs a key or a wallet of yours. Commands run in a clone, after `npm ci`
 | Issued-token payouts | Payouts in a token such as USDC. Real USDC has not been paid | `npm run build`, then `node scripts/live/token-kill.mjs --dry-run` | [20 payments in our test token](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json), 31 Dec | Stellar testnet. Dry run: pretend ledger |
 | Mainnet scan | Anybody who asks how common repeated payments are | `npm run build`, then `node scripts/live/mainnet-scan.mjs`. No key. Ours took 12 minutes | [totals](evidence/live/mainnet-scan-2026-12-31T15-34-38-097Z.json), 31 Dec, [what they mean](docs/market-evidence.md#repeated-payments-on-mainnet-counted) | Mainnet, read-only |
 | Security review | A developer who must trust the code | [Read the findings](docs/CLAIMS.md#findings-of-our-security-review) | [A critical bug, found and fixed](docs/DECISIONS.md#security-review-29-dec), [its tests](packages/payonce/test/engine.test.ts) | Pretend ledger |
-| Security Lab | A developer who wants to attack it | `npm run test:attack` | [13 of 13 attacks held off](evidence/runs/2027-01-01T07-12-22-288Z-test-attack.txt) | Pretend ledger |
+| Security Lab | A developer who wants to attack it | `npm run test:attack` | [13 of 13 attacks held off](evidence/runs/2027-01-01T07-37-05-053Z-test-attack.txt) | Pretend ledger |
 | Reproducible contract build | Anybody who asks what code is on the ledger | `stellar contract build --locked`, and compare the hash | [CI run 53105524364](https://github.com/osodotsol/payonce/actions/runs/53105524364), [record](evidence/reproducible-build.md) | Stellar testnet |
-| `npm run verify`, and the Verify page | Anybody who does not want to believe us | `npm run verify`, or [Verify](https://payonce-lemon.vercel.app/app/verify/) in the browser | [recorded output](evidence/runs/2027-01-01T07-10-31-000Z-verify.txt) | Stellar testnet |
+| `npm run verify`, and the Verify page | Anybody who does not want to believe us | `npm run verify`, or [Verify](https://payonce-lemon.vercel.app/app/verify/) in the browser | [recorded output](evidence/runs/2027-01-01T07-35-03-549Z-verify.txt) | Stellar testnet |
 <!-- box:end -->
 
 ## For judges
@@ -84,7 +84,7 @@ What you should see at each step: [JUDGES.md](JUDGES.md). The rules of the hacka
 | **Working product** (30) | The [live site](https://payonce-lemon.vercel.app/) and its [live Lab](https://payonce-lemon.vercel.app/app/live/), `npm run console:testnet`, `npm run demo`, the [Verify page](https://payonce-lemon.vercel.app/app/verify/), and the [receipt contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) on testnet. 1,000 payments under faults, in the setups it protects: 0 paid twice, 0 missing | [fault run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) · [console killed, 10 of 10 paid once](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json) · [demo](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
 | **Innovation** (25) | The receipt contract refuses a second payment on the ledger itself. A new transaction is built only when the old one is proven dead. AI agents get the same protection, with a cap and an approval. [What only PayOnce does](#what-only-payonce-does) | [two servers race, one pays](evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) · [proven dead, then paid once](evidence/live/expiry-2026-12-24T12-42-24-339Z.json) · [an agent repeats itself](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
 | **Market fit** (25) | Teams and apps that pay many people from code, and AI agents that pay. 11 public issues and pull requests in 10 Stellar projects. In a fixed sample of 73 busy mainnet accounts, read only, 63 had payments that look repeated. This is not a rate of double payments. Three ways to use it: library, MCP server, account check | [the issues](docs/market-evidence.md) · [mainnet sample, totals](evidence/live/mainnet-scan-2026-12-31T15-34-38-097Z.json) · [who it is for](#who-it-is-for) |
-| **Code quality** (20) | 938 tests, TypeScript and Rust. 13 of 13 named attacks held off. CI builds the deployed contract again and compares the hash. Our security review found a critical bug; it is fixed, with tests. `npm run verify` counts all results again | [tests](evidence/runs/2027-01-01T07-10-30-957Z-test.txt) · [CI run 53105524364](https://github.com/osodotsol/payonce/actions/runs/53105524364) · [security review](docs/CLAIMS.md#findings-of-our-security-review) |
+| **Code quality** (20) | 939 tests, TypeScript and Rust. 13 of 13 named attacks held off. CI builds the deployed contract again and compares the hash. Our security review found a critical bug; it is fixed, with tests. `npm run verify` counts all results again | [tests](evidence/runs/2027-01-01T07-35-03-505Z-test.txt) · [CI run 53105524364](https://github.com/osodotsol/payonce/actions/runs/53105524364) · [security review](docs/CLAIMS.md#findings-of-our-security-review) |
 <!-- criteria:end -->
 
 ## The problem
@@ -342,7 +342,7 @@ And this is what the check prints. The number of files in the first line grows a
 <summary><b>What <code>npm run verify</code> prints, every line</b> (from a recorded run)</summary>
 
 ```text
-ok    checksums: 240 files in evidence/SHA256SUMS
+ok    checksums: 250 files in evidence/SHA256SUMS
       reports/chaos-2026-12-24T15-57-28-877Z.json, result PASS
 ok    counts chaos S1 naive: 100 payments, 82 once, 18 more than once, 0 missing
 ok    counts chaos S1 classic: 100 payments, 100 once, 0 more than once, 0 missing
@@ -435,7 +435,7 @@ ok    recount, live/token-kill-2026-12-31T15-26-21-246Z.json: Horizon lists the 
 VERIFY OK
 ```
 
-Copied from [this recorded run](evidence/runs/2027-01-01T07-10-31-000Z-verify.txt).
+Copied from [this recorded run](evidence/runs/2027-01-01T07-35-03-549Z-verify.txt).
 
 </details>
 <!-- verify:end -->
@@ -514,14 +514,14 @@ The 1,000 payments of the first table are the full run's scenarios S1, S2, S3, S
 <!-- tests:start -->
 | Type | Passed | Command |
 | --- | --- | --- |
-| Unit: one part at a time, with a fake network, or none | 611 | `npm test` |
+| Unit: one part at a time, with a fake network, or none | 612 | `npm test` |
 | Contract: Rust tests of the receipt contract | 9 | `npm run test:contract` |
 | Integration: whole programs, local servers and real process kills, on a fake ledger | 245 | `npm test` |
 | Attack and fuzz: the named attacks and the seeded fuzz | 31 | `npm test` |
 | Live-script tests: the testnet scripts, run offline on a fake ledger | 42 | `npm test` |
-| **All** | **938** |  |
+| **All** | **939** |  |
 
-From the recorded outputs of [`npm test`](evidence/runs/2027-01-01T07-10-30-957Z-test.txt) and [`npm run test:contract`](evidence/runs/2027-01-01T07-12-22-301Z-test-contract.txt), commit `a43ea66`. Every test counts once.
+From the recorded outputs of [`npm test`](evidence/runs/2027-01-01T07-35-03-505Z-test.txt) and [`npm run test:contract`](evidence/runs/2027-01-01T07-37-05-076Z-test-contract.txt), commit `54ee296`. Every test counts once.
 <!-- tests:end -->
 
 These blocks are written by `npm run stats`. Every record, row by row: [docs/CLAIMS.md](docs/CLAIMS.md#receipts). All files: [evidence/README.md](evidence/README.md). All fees: [evidence/COSTS.md](evidence/COSTS.md).
