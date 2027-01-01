@@ -43,9 +43,16 @@ export async function payTwice({ rpc, keypair, to, file, say }) {
 }
 
 /** Two ledgers later, every server of the network knows what happened until now. */
-async function twoLedgersLater(read, pauseMs) {
+export async function twoLedgersLater(read, pauseMs) {
   const target = (await patiently(read.now, pauseMs)) + 2;
   while ((await patiently(read.seen, pauseMs)) < target) await new Promise((r) => setTimeout(r, pauseMs));
+}
+
+/** Horizon is Stellar's public history. Count there, not in PayOnce. */
+export async function paymentsOnHorizon({ rpc, horizonUrl, payer, to, pauseMs }) {
+  await twoLedgersLater({ now: () => rpc.latestLedger(), seen: async () => (await getJson(horizonUrl)).history_latest_ledger }, pauseMs);
+  const landed = (await readOperations(horizonUrl, payer)).filter((o) => o.transaction_successful);
+  return landed.flatMap((o) => transfersOf(o, payer)).filter((t) => t.recipient === to).length;
 }
 
 /** The whole example. The tests give it a pretend ledger. */
@@ -59,10 +66,7 @@ export async function example({ rpc, horizonUrl, friendbotUrl, file, pauseMs = 1
 
   await payTwice({ rpc, keypair, to, file, say });
 
-  // Horizon is Stellar's public history. Count there, not in PayOnce.
-  await twoLedgersLater({ now: ledger, seen: async () => (await getJson(horizonUrl)).history_latest_ledger }, pauseMs);
-  const landed = (await readOperations(horizonUrl, payer)).filter((o) => o.transaction_successful);
-  const payments = landed.flatMap((o) => transfersOf(o, payer)).filter((t) => t.recipient === to).length;
+  const payments = await paymentsOnHorizon({ rpc, horizonUrl, payer, to, pauseMs });
   say(`5. Horizon: ${payments} payment${payments === 1 ? "" : "s"} to the recipient`);
   return payments;
 }
