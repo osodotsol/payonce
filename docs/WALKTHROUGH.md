@@ -22,10 +22,13 @@ npm ci
 ## 1. Watch two senders on the website
 
 1. Open the [live page](https://payonce-lemon.vercel.app/app/live/).
-2. Press **Start a live run**. Two senders pay the same five people, and about half of the replies to a send are thrown away on purpose.
+2. Press **Start a live run**. It is Stellar testnet: no real money. Two senders pay the same five people, and about half of the replies to a send are thrown away on purpose.
 3. Wait for the count at the end. It comes from Stellar's public ledger.
 
 **You should see** "With PayOnce" with 5 of 5 paid exactly once. "Without PayOnce" often pays somebody again; how often changes from run to run.
+
+![The live page before a run, with the button "Start a live run"](images/live-idle.webp)
+*The live page before a run, 1 Jan 2027, Stellar testnet.*
 
 From [our recorded run](../evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json), 26 Dec 2026:
 
@@ -87,6 +90,7 @@ It may wait up to 20 seconds first, until the lock of the stopped process runs o
 and "retries blocked" goes up in every row.
 
 ![The console after Pay all was pressed again: 10 already paid, 0 sent, 0 XLM moved](images/console-again.webp)
+*The same steps in a dry run on a pretend ledger, 1 Jan 2027. On testnet the header says so, and each transaction is a link.*
 
 **Check it without us.** Click the transaction in a row: it opens on stellar.expert, which we do not run. It is a successful call of `pay` in the receipt
 contract, with that person's address and amount. Like [this one for Ada](https://stellar.expert/explorer/testnet/tx/c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82), 1.25 XLM. To
@@ -107,6 +111,9 @@ It reads public history only. It cannot send anything.
 
 **In the browser.** Open [Check an account](https://payonce-lemon.vercel.app/app/check/) and press **Try an example**. That is an account of our deliberately naive sender, which paid people twice. **You should see** "Possible duplicates: 21 strong, 0 weak." and the transactions of each.
 To check another testnet account, paste its address and press **Check**.
+
+![Check an account: 21 possible duplicates on the example account](images/check-account.webp)
+*The example, read from Stellar testnet on 1 Jan 2027.*
 
 **On the command line,** which also reads mainnet:
 

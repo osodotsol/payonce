@@ -2,39 +2,81 @@
 
 > **One payment key lands at most once on the ledger. A retry, crash or second server never pays twice, and the ledger decides, not the reply.**
 
-Two servers with separate stores need receipt mode ([limits](#limits)).
+Two servers with separate stores need receipt mode ([limits](#limits)). A *payment key* is the name you give a payment.
 
-PayOnce stops a Stellar app from paying the same person twice. You can use it in three ways:
+PayOnce is a TypeScript library plus a Soroban receipt contract for apps and AI agents that pay on Stellar. Three ways to use it:
 
-1. **A library you add to your payout app.** See it work: [Watch it live](https://payonce-lemon.vercel.app/app/live/).
-2. **An MCP server, so AI agents can pay safely.** See the settings: [Connect an agent](https://payonce-lemon.vercel.app/app/agent/).
-3. **A free check that finds possible double payments on any Stellar account.** Try it: [Check an account](https://payonce-lemon.vercel.app/app/check/).
+1. **A library in your payout app.** See it work: [Watch it live](https://payonce-lemon.vercel.app/app/live/).
+2. **An MCP server, so AI agents pay safely.** See the settings: [Connect an agent](https://payonce-lemon.vercel.app/app/agent/).
+3. **A free check for possible double payments on any account.** Try it: [Check an account](https://payonce-lemon.vercel.app/app/check/).
 
-Nothing here needs a wallet, an account, a key or real money. Everything runs on Stellar testnet or on your own machine. Every step says what you should see.
+Say you pay 10 people from your app, and it dies after 3. Start the list again, and a wrong guess pays somebody twice, or not at all. PayOnce pays only the other 7.
+
+<!-- look:start -->
+We ran that on Stellar testnet on 31 Dec 2026, 18:39 UTC. We killed our payout console when 3 of 10 people were paid, and it was started again. Horizon, Stellar's public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved." ([record](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json), [one of the payments](https://stellar.expert/explorer/testnet/tx/c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82)).
+<!-- look:end -->
+
+## The 3-minute path
+
+You need a browser. No wallet, no key, no real money.
+
+1. **Open [Watch it live](https://payonce-lemon.vercel.app/app/live/) and press Start a live run.** It makes new payments on Stellar testnet;
+   [our recorded run of it](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json) took less than a minute. **You should see** "With PayOnce" with 5 of 5 paid
+   exactly once, and 0 paid twice. "Without PayOnce" is our deliberately naive sender, and it often pays somebody again. The page marks every run
+   Live or Recorded.
+2. **Open [Replay a crash](https://payonce-lemon.vercel.app/app/replay/).** **You should see** a payout console that was killed and started again, and the
+   whole list paid once. Recorded run, 25 Dec 2026, Stellar testnet.
+3. **Open [Verify](https://payonce-lemon.vercel.app/app/verify/) and press Re-check the full run now.** **You should see** `VERIFY OK` after up to a
+   minute. Your browser asks Stellar's public server directly.
+   Every recorded payment, with its transaction: [Runs](https://payonce-lemon.vercel.app/app/runs/). Both pages are for judges: the site's menu does not list them.
+4. **Open [Check an account](https://payonce-lemon.vercel.app/app/check/) and press Try an example.** **You should see** a list of *possible duplicates* on an account of
+   our naive sender, with every transaction.
+   The page reads testnet. The command line reads mainnet too ([how](README.md#use-it-your-way)).
+
+## Everything in the box
+
+No row needs a key or a wallet of yours. Commands run in a clone, after `npm ci`. Who each part is for: [README](README.md#everything-in-the-box).
+
+<!-- box:start -->
+| Feature | Try it | Proof | Network |
+| --- | --- | --- | --- |
+| Library, classic mode | `npm run demo`, or the [Quickstart](https://payonce-lemon.vercel.app/docs/#quickstart) | [demo](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md), 30 Dec | Stellar testnet |
+| Library, receipt mode | `npm run demo`, or open the [receipt contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) | [two servers race](evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json), 24 Dec | Stellar testnet |
+| Payout console | `npm run console:testnet`. Without a network: `npm run console:dry-run` | [record](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json), 31 Dec | Stellar testnet, or pretend ledger |
+| MCP server | [Set it up](docs/WALKTHROUGH.md#4-let-an-ai-agent-pay) with `scripts/mcp-settings.mjs`. Untested in Claude Desktop | [record](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json), 26 Dec | Stellar testnet |
+| Account check on the site | [Check an account](https://payonce-lemon.vercel.app/app/check/), press **Try an example** | [record](evidence/live/check-account-2026-12-26T14-48-08-886Z.json), 26 Dec | Stellar testnet |
+| Account check from the command line | `npm run build`, then `node packages/payonce/dist/cli.js check-account <address> --network mainnet` | [the same rules on a sample](evidence/live/mainnet-scan-2026-12-31T15-34-38-097Z.json), 31 Dec | Mainnet, read-only |
+| Live Lab | [Watch it live](https://payonce-lemon.vercel.app/app/live/), press **Start a live run** | [record](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json), 26 Dec | Stellar testnet |
+| Issued-token payouts | `npm run build`, then `node scripts/live/token-kill.mjs --dry-run` | [20 payments in our test token](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json), 31 Dec | Stellar testnet. Dry run: pretend ledger |
+| Mainnet scan | `npm run build`, then `node scripts/live/mainnet-scan.mjs`. No key. Ours took 12 minutes | [totals](evidence/live/mainnet-scan-2026-12-31T15-34-38-097Z.json), 31 Dec, [what they mean](docs/market-evidence.md#repeated-payments-on-mainnet-counted) | Mainnet, read-only |
+| Security review | [Read the findings](docs/CLAIMS.md#findings-of-our-security-review) | [A critical bug, found and fixed](docs/DECISIONS.md#security-review-29-dec), [its tests](packages/payonce/test/engine.test.ts) | Pretend ledger |
+| Security Lab | `npm run test:attack` | [13 of 13 attacks held off](evidence/runs/2027-01-01T07-12-22-288Z-test-attack.txt) | Pretend ledger |
+| Reproducible contract build | `stellar contract build --locked`, and compare the hash | [CI run 53105524364](https://github.com/osodotsol/payonce/actions/runs/53105524364), [record](evidence/reproducible-build.md) | Stellar testnet |
+| `npm run verify`, and the Verify page | `npm run verify`, or [Verify](https://payonce-lemon.vercel.app/app/verify/) in the browser | [recorded output](evidence/runs/2027-01-01T07-10-31-000Z-verify.txt) | Stellar testnet |
+<!-- box:end -->
+
+## The four criteria
+
+<!-- criteria:start -->
+| Criterion | What to look at | Proof |
+| --- | --- | --- |
+| **Working product** (30) | The [live site](https://payonce-lemon.vercel.app/) and its [live Lab](https://payonce-lemon.vercel.app/app/live/), `npm run console:testnet`, `npm run demo`, the [Verify page](https://payonce-lemon.vercel.app/app/verify/), and the [receipt contract](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) on testnet. 1,000 payments under faults, in the setups it protects: 0 paid twice, 0 missing | [fault run](evidence/reports/chaos-2026-12-24T15-57-28-877Z.md) · [console killed, 10 of 10 paid once](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json) · [demo](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md) |
+| **Innovation** (25) | The receipt contract refuses a second payment on the ledger itself. A new transaction is built only when the old one is proven dead. AI agents get the same protection, with a cap and an approval. [What only PayOnce does](README.md#what-only-payonce-does) | [two servers race, one pays](evidence/live/race-receipt-2026-12-24T12-44-17-807Z.json) · [proven dead, then paid once](evidence/live/expiry-2026-12-24T12-42-24-339Z.json) · [an agent repeats itself](evidence/live/mcp-agent-2026-12-26T14-48-52-735Z.json) |
+| **Market fit** (25) | Teams and apps that pay many people from code, and AI agents that pay. 11 public issues and pull requests in 10 Stellar projects. In a fixed sample of 73 busy mainnet accounts, read only, 63 had payments that look repeated. This is not a rate of double payments. Three ways to use it: library, MCP server, account check | [the issues](docs/market-evidence.md) · [mainnet sample, totals](evidence/live/mainnet-scan-2026-12-31T15-34-38-097Z.json) · [who it is for](README.md#who-it-is-for) |
+| **Code quality** (20) | 938 tests, TypeScript and Rust. 13 of 13 named attacks held off. CI builds the deployed contract again and compares the hash. Our security review found a critical bug; it is fixed, with tests. `npm run verify` counts all results again | [tests](evidence/runs/2027-01-01T07-10-30-957Z-test.txt) · [CI run 53105524364](https://github.com/osodotsol/payonce/actions/runs/53105524364) · [security review](docs/CLAIMS.md#findings-of-our-security-review) |
+<!-- criteria:end -->
+
+The rules of the hackathon, and where we meet them: [hackathon.md](hackathon.md).
+
+## With more time
 
 | You have | Do this |
 | --- | --- |
-| 3 minutes and a browser | [The live site](#the-live-site-3-minutes) |
 | Node 24 and git | `npm run verify` ([step 1](#1-verify-the-recorded-evidence)). It works without installing anything |
 | 10 minutes more | `npm ci`, `npm run test:attack`, `npm run demo` ([steps 2](#2-run-the-attack-tests) and [3](#3-run-the-demo)) |
-| The scoring sheet | [hackathon.md](hackathon.md): each criterion, with files, tests and demo moments |
+| 5 minutes, and a wish to break it | `npm run console:testnet`: pay a list, stop it in the middle, go on ([every step](docs/WALKTHROUGH.md#2-pay-a-list-stop-it-in-the-middle-go-on)) |
 
 Run every command from the root of the repo.
-
-## The live site (3 minutes)
-
-1. **[Watch it live](https://payonce-lemon.vercel.app/app/live/).** Press **Start a live run**. It makes new testnet transactions, and
-   [our recorded run of it](evidence/live/lab-hosted-2026-12-26T14-49-46-575Z.json) took less than a minute. **You should see** "With PayOnce" with 5 of 5 paid
-   exactly once. It must show 0 paid twice. "Without PayOnce" is our deliberately naive sender. The page marks every run
-   Live or Recorded.
-2. **[Replay a crash](https://payonce-lemon.vercel.app/app/replay/).** **You should see** a payout app that was killed and started again, and the
-   whole list paid once. Recorded run, 25 Dec 2026, Stellar testnet.
-3. **[Verify](https://payonce-lemon.vercel.app/app/verify/).** Press **Re-check the full run now**. **You should see** `VERIFY OK` after up to a
-   minute. Your browser asks Stellar's public server directly.
-   Every recorded payment, with its transaction: [Runs](https://payonce-lemon.vercel.app/app/runs/). Both pages are for judges: the site's menu does not list them.
-4. **[Check an account](https://payonce-lemon.vercel.app/app/check/).** Press **Try an example**. **You should see** a list of *possible duplicates* on an account of
-   our naive sender, with every transaction.
-   The page reads testnet. The command line reads mainnet too ([how](README.md#use-it-your-way)).
 
 ## 1. Verify the recorded evidence
 
@@ -48,7 +90,7 @@ It checks five things and prints a line for each check:
 2. **Counts.** The totals in the newest full chaos report and in all three demo reports are counted again from the transactions they list.
 3. **Ledger.** Every transaction in those reports and in the live reports is read from Horizon, Stellar's public server, and compared: same
    result, same ledger number.
-4. **The killed payout app,** paying in XLM and in an issued test token. Its payments are counted again from Horizon, for each recipient and for the payer.
+4. **The killed payout console,** paying in XLM and in an issued test token. Its payments are counted again from Horizon, for each recipient and for the payer.
 5. **Hosted Lab, account check and MCP runs.** They are counted again in the same way.
 
 **You should see** lines that start with `ok`, and at the end `VERIFY OK`.
@@ -80,11 +122,11 @@ npm run demo
 It takes 7 to 10 minutes, plus the build.
 
 <!-- demo:start -->
-**The demo on the final code, 30 Dec 2026: PASS.** PayOnce: 0 of 60 paid more than once, 0 missing. The naive sender paid more than once: 3 of 20 in S1, 7 of 20 in S5b. [Report](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md).
+**The demo on the final code, 30 Dec 2026: PASS.** PayOnce: 0 of 60 paid more than once, 0 missing. The naive sender paid more than once: 3 of 20 with 30% of replies lost, 7 of 20 with two servers and separate lists. [Report](evidence/demo/chaos-2026-12-30T06-22-09-815Z.md).
 <!-- demo:end -->
 
 It makes throwaway testnet accounts and pays people twice over: first with our **deliberately naive** sender, built to
-fail the way real retry code fails, then with PayOnce. There are two situations:
+fail the way real retry code fails, then with PayOnce. There are two situations, and the demo prints a short name for each:
 
 - **S1:** 30% of all replies from the network are lost.
 - **S5b:** two servers that do not know of each other pay the same list.
@@ -110,7 +152,7 @@ ledger on your machine. Your report is written to `demo-reports/`, a folder that
 This one is recorded. `npm run verify` counts it again from Horizon.
 
 <!-- token:start -->
-**The same kill, paid in an issued token.** On 31 Dec 2026, 15:26 UTC, the app paid 20 people on testnet in TUSD, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/CBKMFELTPFW3DBSQJNTP7FBNDVT54SJOPROZ5ZJNSR7QVVEC5W6KFWQ3)). We killed it when 5 of 20 were paid, and started it again. Horizon shows 20 of 20 paid once, 0 twice, 0 missing. Sending the whole list again changed nothing, and the receipt contract holds 20 receipts ([record](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json), check: `counts live/token-kill`).
+**The same kill, paid in an issued token.** On 31 Dec 2026, 15:26 UTC, the payout console paid 20 people on Stellar testnet in TUSD, a USDC-style test token we issued ([its contract](https://stellar.expert/explorer/testnet/contract/CBKMFELTPFW3DBSQJNTP7FBNDVT54SJOPROZ5ZJNSR7QVVEC5W6KFWQ3)). We killed it when 5 of 20 were paid, and started it again. Horizon shows 20 of 20 paid once, 0 twice, 0 missing. Sending the whole list again changed nothing, and the receipt contract holds 20 receipts ([record](evidence/live/token-kill-2026-12-31T15-26-21-246Z.json), check: `counts live/token-kill`).
 <!-- token:end -->
 
 ## 4. Read a report and follow a link
@@ -158,7 +200,7 @@ Its deployment is recorded in [evidence/receipt-contract-token.md](evidence/rece
 - Checksums only show that a file is unchanged since they were made; the ledger check does not depend on us.
 - Testnet is reset from time to time. After a reset the old transactions are gone, and the ledger check in step 1 fails. It also fails if Horizon does not answer.
 - The full run used one seed and 100 payments per sender in each scenario.
-- The [killed payout app](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) was hit between two payments, with none in flight
+- The [killed payout console](evidence/live/console-kill-2026-12-25T13-06-56-544Z.json) was hit between two payments, with none in flight
   ([pass rules](evidence/PROTOCOL-console.txt)). Kills with a payment in flight are in the
   [crash recovery run](evidence/live/crash-recovery-2026-12-24T12-45-03-530Z.json) and in S4 of the full run.
 - The [MCP server](packages/payonce-mcp/README.md) was tested with an MCP client, in one run with one payment

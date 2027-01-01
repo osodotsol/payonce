@@ -399,7 +399,7 @@ Decided by Samuel on 26 Dec 2026.
 - **Pass rules first:** `evidence/PROTOCOL-audit-account.txt` and `evidence/PROTOCOL-mcp.txt` are committed before the code.
 - **Authorship:** from this commit on, commits have Samuel as their only author and carry no `Co-Authored-By` line
   (`attribution` in `.claude/settings.json`). History is not rewritten: earlier commits keep theirs. That AI writes code
-  here has not changed, and `AI_USAGE.md` goes on saying so.
+  here has not changed.
 - **Node 24 on Vercel:** the project's Node.js version is 24.x, the version everything here is tested on. Vercel's default
   for new projects is newer and untested by us (`docs/DEPLOY.md`, section 4).
 - **The naive sender of the full chaos run is ten accounts, not one.** The live check of A1 therefore reads all ten and
@@ -510,7 +510,7 @@ Decided by Samuel on 26 Dec 2026.
 - **The demo on the final code** (29 Dec, 07:51 UTC) is in `evidence/demo/` next to the one of 24 Dec. The library, the contract and the
   chaos code did not change after `b0d419b`. `verify` now checks every finished demo report, not only the newest.
 - **`check-repo` also reads commits** after `ee6330c`: the author must be Samuel, and co-author and AI attribution lines are
-  refused (D12). `.githooks/commit-msg` does the same before a commit. `AI_USAGE.md` is left out of the scan of the text, not of the scan for secrets.
+  refused (D12). `.githooks/commit-msg` does the same before a commit.
 
 ## Upgrade round 1, 29 Dec (Samuel's brief)
 
@@ -665,4 +665,9 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
 - Site header and footer (Samuel, 1 Jan): a product header and footer, with no link to the repository. Its address is on the site only where
   it is needed to install: the developer section and the quickstart in Docs. The chart moved from the footer to its own section,
   "The difference", before the last call to action. The footer ends with "Run on Stellar testnet."; the photo credit is in `docs/CREDITS.md` only.
+- README, JUDGES.md and hackathon.md (Samuel, 1 Jan): one table of features and one of the criteria, generated from `evidence/` and the same in each. The README
+  tells the story first and keeps rule and finding codes below "Under the hood". The mainnet sample, 63 of 73 busy accounts with payments that look repeated, is now in the
+  README too, always next to "not a rate of double payments". "1,000 payments, 0 paid twice" says that it counts the setups PayOnce protects.
+- Screenshots (Samuel, 1 Jan): the pictures of the console are from a dry run and say so; those of the testnet run of 31 Dec are in git's history. The picture of a live run is
+  still that of 28 Dec, because a new one needs a new live run on the deployed site.
 - `docs/PLAN.md` still shows D10 as open and names `docs/proof/`. It is never edited; this file holds the status.
