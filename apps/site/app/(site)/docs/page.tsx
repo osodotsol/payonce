@@ -3,7 +3,7 @@ import { ANY_OPEN, TRANSITIONS, type FromSpec } from "payonce";
 import { Code, Scroll } from "@/components/parts";
 import { StateDiagram } from "@/components/diagram";
 import { feeOf } from "@/lib/evidence";
-import { latest, number, snippet } from "@/lib/site";
+import { REPO, latest, number, snippet } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Docs" };
 
@@ -19,7 +19,7 @@ export default function Docs() {
       <nav aria-label="On this page" className="toc">
         <ul>
           <li><a href="#quickstart">Quickstart</a></li><li><a href="#modes">Which mode</a></li><li><a href="#api">API</a></li>
-          <li><a href="#agents">AI agents</a></li><li><a href="#states">States</a></li>
+          <li><a href="#agents">AI agents</a></li><li><a href="#console">Payout console</a></li><li><a href="#states">States</a></li>
         </ul>
       </nav>
       <div>
@@ -28,15 +28,15 @@ export default function Docs() {
 
         <section aria-labelledby="quickstart">
           <h2 id="quickstart">Quickstart</h2>
-          <p>You need Node 24. PayOnce is not on npm yet, so work inside the repo for now.</p>
+          <p>You need Node 24. PayOnce is not on npm yet, so get the code from GitHub and work inside it.</p>
           <ol>
-            <li><h3>Build it</h3><Code label="Build commands">{"npm install\nnpm run build"}</Code></li>
+            <li><h3>Get it and build it</h3><Code label="Commands to get PayOnce and build it">{`git clone ${REPO}.git\ncd payonce\nnpm install\nnpm run build`}</Code></li>
             <li><h3>Pay</h3><p>Replace your own build, sign, send and retry code with this. The <code>key</code> is your own ID for the payment, for example <code>payroll-2026-12:emp-23</code>.</p><Code label="Example code for one payment">{snippet("after")}</Code></li>
             <li><h3>Finish what a crash left open</h3><p>Call <code>resume()</code> when your app starts, as above. It drives every open payment to an end.</p></li>
             <li><h3>Read the result</h3><p><code>result.state</code> is <code>CONFIRMED</code>, with the hash in <code>result.evidence.txHash</code>, or <code>NEEDS_ATTENTION</code>, with the cause in <code>result.reason</code>.</p></li>
             <li><h3>If more than one server pays: receipt mode</h3><p>Put the receipt contract on testnet, then create PayOnce with <code>mode: &quot;receipt&quot;</code> and <code>receiptContract</code>. The command reads your testnet key from <code>PAYONCE_SECRET</code>.</p><Code label="Command to deploy the receipt contract">{"node packages/payonce/dist/cli.js deploy-receipt --network testnet"}</Code></li>
           </ol>
-          <p>A complete small app that does all this is in the repo, in <code>apps/console</code>.</p>
+          <p>A complete small app that does all this: the <a href="#console">payout console</a>.</p>
         </section>
 
         <section aria-labelledby="modes">
@@ -101,6 +101,13 @@ const agent = createAgentPayments({
 });
 await agent.pay({ runId, toolCallId, to, asset: "native", amount: "2.50" });`}</Code>
           <p>It cannot tell when a model decides to pay a second time: that is a new call, and so a new payment. The cap for each run and the approval are for that. Take <code>runId</code> and <code>toolCallId</code> from your framework, never from the model&apos;s own text.</p>
+        </section>
+
+        <section aria-labelledby="console">
+          <h2 id="console">Payout console</h2>
+          <p>An example app in <code>apps/console</code> that pays a list of people. It shows who is paid, what moved and what happens to each payment, as it happens. Try it on Stellar testnet: you need no key, and no real money moves.</p>
+          <Code label="Command to start the payout console on testnet">npm run console:testnet</Code>
+          <p>It makes a test payer and 10 people to pay, and puts their list on your Desktop as a CSV file. Open the address it prints, choose that file and press <strong>Pay all</strong>. Press Ctrl+C in the middle if you like: the command that it prints goes on with the same list, and nobody is paid twice.</p>
         </section>
 
         <section aria-labelledby="states">

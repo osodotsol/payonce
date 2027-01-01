@@ -3,6 +3,7 @@ import { HeroPhoto } from "@/components/hero-photo";
 import { Chips } from "@/components/chips";
 import { KillInShort } from "@/components/kill-timeline";
 import { BuiltWith } from "@/components/built-with";
+import { Difference } from "@/components/difference";
 import { Developers } from "@/components/developers";
 import { HeroStory } from "@/components/hero-story";
 import { HowSteps } from "@/components/how-steps";
@@ -137,6 +138,8 @@ export default function Home() {
       </section>
 
       <Developers />
+
+      <Difference />
 
       <section className="band closing" aria-labelledby="closing">
         <div className="wrap"><h2 id="closing">Retry anything. Pay once.</h2><a className="button primary big" href="/app/">Open the app</a></div>

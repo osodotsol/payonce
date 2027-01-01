@@ -31,4 +31,9 @@ Names and logos are trademarks of their owners. We show them only to say what Pa
 
 ## Fonts
 
-Newsreader and Public Sans, SIL Open Font License. The licence texts are in `apps/site/fonts/`.
+| Font | Used for | Authors | Licence |
+| --- | --- | --- | --- |
+| [Urbanist](https://fonts.google.com/specimen/Urbanist) | Headings | The Urbanist Project Authors | SIL Open Font License 1.1 (OFL) |
+| [Jost](https://fonts.google.com/specimen/Jost) | Text | The Jost Project Authors | SIL Open Font License 1.1 (OFL) |
+
+The site gets them from Google Fonts when it is built, and then serves them itself. The payout console uses the copies in `apps/site/fonts/`, where the licence texts are.

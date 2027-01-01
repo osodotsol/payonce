@@ -30,8 +30,9 @@ npm run site:dev           # while working on it
 - The projects under "Stellar teams dealing with this problem" are read from `docs/market-evidence.md`.
 - The search box on Runs looks through the recorded runs. The live lookup there asks Stellar's public testnet
   servers from the visitor's browser (`lib/lookup.ts`). It only reads.
-- Fonts: Newsreader and Public Sans, in `fonts/` with their licences. Nothing is loaded from a font server.
-- **In the pages for users, the naive sender is called "Without PayOnce".** The chart in the footer is S1 of the newest full run. A test compares it with
+- Fonts: Urbanist for headings and Jost for text, through `next/font/google`. The build needs Google Fonts once; the site then serves the files itself,
+  and a visitor's browser asks Google for nothing. `fonts/` holds the payout console's copies and the licences.
+- **In the pages for users, the naive sender is called "Without PayOnce".** The chart in "The difference" is S1 of the newest full run. A test compares it with
   what `npm run stats` puts in the README, and another keeps internal terms off these pages.
 - Tests: `site.test.ts`, `site-app.test.ts`, `lab.test.ts` and `lookup.test.ts` in `packages/payonce/test/`.
 

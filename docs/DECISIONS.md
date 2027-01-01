@@ -658,4 +658,11 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
 - Ctrl+C on `npm run console:testnet` used to lose the payer, whose key was only in memory (1 Jan). Each run now has a folder in
   `console-data/`, which git ignores, with the throwaway key in `.env.local`, and prints the command that goes on with it. Tested on a
   pretend ledger only. `scripts/mcp-settings.mjs` makes settings for an MCP client and never shows the key on a screen.
+- Fonts (Samuel, 1 Jan): Urbanist for headings and Jost for text, both SIL Open Font License, replace Newsreader and Public Sans. The site
+  takes them with `next/font/google`, so a build needs Google's font server and a visitor's browser does not. The payout console serves
+  its own copies from `apps/site/fonts/`. Text shows in a stand-in font until the real one arrives (`swap`), because the other
+  choice (`optional`) keeps the stand-in for the whole visit on a slow network.
+- Site header and footer (Samuel, 1 Jan): a product header and footer, with no link to the repository. Its address is on the site only where
+  it is needed to install: the developer section and the quickstart in Docs. The chart moved from the footer to its own section,
+  "The difference", before the last call to action.
 - `docs/PLAN.md` still shows D10 as open and names `docs/proof/`. It is never edited; this file holds the status.

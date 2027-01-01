@@ -120,7 +120,7 @@ Every one of these payments is public, so you can count them yourself.
 **In the browser:** open [Verify](https://payonce-lemon.vercel.app/app/verify/) and press **Re-check the full run now**. It can take up to a minute.
 
 ![The browser check ends in VERIFY OK](docs/images/verify-ok.webp)
-*Live check, 31 Dec 2026: a browser counted our largest run again and compared every transaction with Horizon, Stellar's public server.*
+*Live check, 1 Jan 2027: a browser counted our largest run again and compared every transaction with Horizon, Stellar's public server.*
 
 **From a clone** (Node 24 and git):
 
@@ -276,7 +276,7 @@ MCP is the common way to give an AI agent tools. If the agent repeats a tool cal
 Paste an address. It needs no key and cannot send anything. The [web page](https://payonce-lemon.vercel.app/app/check/) reads testnet. The command line reads mainnet too: `npm run build`, then `node packages/payonce/dist/cli.js check-account <address> --network mainnet`.
 
 ![Check an account: 21 possible duplicates found on an account of our naive sender](docs/images/check-account.webp)
-*Live from Horizon, 31 Dec 2026, Stellar testnet: 21 possible duplicates on one account of our naive sender, each with its transactions.*
+*Live from Horizon, 1 Jan 2027, Stellar testnet: 21 possible duplicates on one account of our naive sender, each with its transactions.*
 
 ### Who it is for
 

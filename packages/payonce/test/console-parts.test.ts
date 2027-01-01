@@ -216,7 +216,7 @@ describe("the page", () => {
       expect(value(css), name).toBe(value(site));
       expect(value(site), name).toBeTruthy();
     }
-    for (const font of ["newsreader", "public-sans"]) expect(css).toContain(`url("/${font}.woff2")`);
+    for (const font of ["urbanist", "jost"]) expect(css).toContain(`url("/${font}.woff2")`);
   });
 
   it("names testnet only where it is not a dry run, and links transactions only there", () => {

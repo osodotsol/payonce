@@ -23,7 +23,7 @@ export const recordedLab = replayOf(reports.find((r) => r.kind === "demo")!, "S1
 export const recordedCrashes = replayOf(latest, "S4");
 
 const lost = recipientRows(latest.data.scenarios.find((s) => s.id === "S1")!);
-/** The chart in the footer: how often each person was paid, by a simple app and by PayOnce. */
+/** The chart on the landing page: how often each person was paid, by a simple app and by PayOnce. */
 export const lostReplies = {
   people: lost.length,
   senders: ([["naive", "Without PayOnce"], ["receipt", "With PayOnce"]] as const).map(([sender, who]) => {

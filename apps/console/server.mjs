@@ -28,8 +28,8 @@ const FILES = {
   "/icon.svg": ["icon.svg", "image/svg+xml"],
   "/example.csv": ["example.csv", "text/csv; charset=utf-8"],
   // The site's own fonts, with their licences next to them. Without them the page uses the system's.
-  "/newsreader.woff2": ["../../site/fonts/newsreader.woff2", "font/woff2"],
-  "/public-sans.woff2": ["../../site/fonts/public-sans.woff2", "font/woff2"],
+  "/urbanist.woff2": ["../../site/fonts/urbanist.woff2", "font/woff2"],
+  "/jost.woff2": ["../../site/fonts/jost.woff2", "font/woff2"],
 };
 
 function stop(message) {

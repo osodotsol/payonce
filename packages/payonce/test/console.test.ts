@@ -175,7 +175,7 @@ describe("the console on a pretend testnet", () => {
 
   it("shows a payment that somebody else sent again as paid twice, counted on the ledger", async () => {
     await start({ HORIZON_URL: ledger.url });
-    for (const font of ["newsreader", "public-sans"]) expect((await fetch(`${base()}/${font}.woff2`)).headers.get("content-type")).toBe("font/woff2");
+    for (const font of ["urbanist", "jost"]) expect((await fetch(`${base()}/${font}.woff2`)).headers.get("content-type")).toBe("font/woff2");
     const seen = async () => (await (await fetch(`${base()}/api/batch`)).json()) as { running: boolean; banner: string; summary: { paidOnce: number; paidTwice: number; counted: { state: string } | null } };
     const counted = (b: Awaited<ReturnType<typeof seen>>) => !b.running && b.summary.counted?.state === "done";
     await post("/api/batch", csv([["1", A, "5"], ["2", B, "6"]]));

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import localFont from "next/font/local";
+import { Jost, Urbanist } from "next/font/google";
 import { CopyListener } from "@/components/copy";
 import { Header } from "@/components/header";
 import "./globals.css";
 
-// The files are in the repo, so a build needs no font server. Licences: apps/site/fonts/.
-const display = localFont({ src: "../fonts/newsreader.woff2", weight: "200 800", variable: "--display" });
-const text = localFont({ src: "../fonts/public-sans.woff2", weight: "100 900", variable: "--text" });
+// Fetched once, when the site is built, and served by the site itself. A visitor's browser asks Google for nothing.
+// The payout console has its own copies in apps/site/fonts/, with the licences.
+const display = Urbanist({ subsets: ["latin"], variable: "--display" });
+const text = Jost({ subsets: ["latin"], variable: "--text" });
 
 export const metadata: Metadata = {
   title: { default: "PayOnce: Retry anything. Pay once.", template: "%s | PayOnce" },

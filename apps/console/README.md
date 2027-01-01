@@ -74,6 +74,8 @@ payroll-2026-12:emp-2,"Okafor, Ben",G...,8,USDC:G...
 ([record](../../evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json)). The same run [while it pays](../../docs/images/console-paying.webp),
 [after the restart](../../docs/images/console-restart.webp) and [finished](../../docs/images/console-finished.webp).*
 
+The pictures of that run show the fonts of that day. [The console today](../../docs/images/console-dry-run.webp), on the pretend ledger.
+
 - **The summary** stays in sight: paid once, paid twice, missing, and what moved out of the list's total. "Paid twice" is
   counted on the public ledger when the list is done; the line under the bar says where the figure comes from.
 - **Activity** tells what happens to each payment as it happens: sent, no reply and the same signed payment sent again,

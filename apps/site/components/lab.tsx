@@ -123,7 +123,7 @@ export function Lab({ replay }: { replay: Replay }) {
       <p className="small">Demo runs on Stellar testnet. No real money.</p>
       {/* The server says later whether live runs are on. Both answers have the same height, so nothing moves. */}
       <p>{off ? <button className="button primary big" onClick={() => showRecorded("Here is a recorded run.")}>See a recorded run</button> : <button className="button primary big" onClick={run} disabled={phase === "running"}>{phase === "running" ? "Running…" : phase === "idle" ? "Start a live run" : "Start another live run"}</button>}</p>
-      <p className="quiet">{off ? "Live runs are switched off on this server." : `You can start ${limits?.live ? limits.limits.runsPerIpPerHour : "a few"} runs an hour. Only one runs at a time.`}</p>
+      <p className="quiet twolines">{off ? "Live runs are switched off on this server." : `You can start ${limits?.live ? limits.limits.runsPerIpPerHour : "a few"} runs an hour. Only one runs at a time.`}</p>
       <div role="status">{message && <p><strong>{message}</strong></p>}</div>
 
       {(phase === "running" || phase === "counted") && (

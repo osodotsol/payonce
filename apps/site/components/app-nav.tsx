@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { REPO, contractUrl } from "@/lib/links";
+import { contractUrl } from "@/lib/links";
 
 const ICONS: Record<string, string> = {
   Overview: "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z",
@@ -10,7 +10,6 @@ const ICONS: Record<string, string> = {
   "Replay a crash": "M4 10a6 6 0 1 0 2-4.5M4 3v4h4",
   "Connect an agent": "M7 2v5M13 2v5M4 7h12v3a6 6 0 0 1-12 0zM10 16v3",
   Contract: "M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8",
-  Source: "M7 5l-5 5 5 5M13 5l5 5-5 5",
   "Back to the site": "M17 10H4M9 5l-5 5 5 5",
 };
 const Icon = ({ name }: { name: string }) => <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d={ICONS[name]} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
@@ -23,7 +22,7 @@ export function AppNav({ contract }: { contract: string }) {
   const list = (
     <ul>
       {PAGES.map(([href, name]) => <li key={href}><a href={href} aria-current={here?.[0] === href ? (path === href ? "page" : "true") : undefined}><Icon name={name} />{name}</a></li>)}
-      {([[contractUrl(contract), "Contract"], [REPO, "Source"]] as const).map(([href, name]) => <li key={name}><a href={href}><Icon name={name} />{name}<span className="out" aria-hidden="true">↗</span></a></li>)}
+      <li><a href={contractUrl(contract)}><Icon name="Contract" />Contract<span className="out" aria-hidden="true">↗</span></a></li>
     </ul>
   );
   const back = <ul className="back"><li><a href="/"><Icon name="Back to the site" />Back to the site</a></li></ul>;

@@ -168,7 +168,7 @@ it("where the site says how long a receipt lasts, it is what was measured, not t
 describe("the pages for users", () => {
   /** The pages and everything they show. The recorded runs and the check have pages of their own, linked from the README. */
   const PAGES = ["app/(site)/page.tsx", "app/(site)/docs/page.tsx", "app/not-found.tsx", ...["page", "layout", "live/page", "check/page", "replay/page", "agent/page"].map((p) => `app/app/${p}.tsx`)];
-  const PARTS = ["app-nav", "check-account", "chips", "footer", "header", "kill-timeline", "lab", "built-with", "developers", "hero-story", "how-steps", "real-payment", "still", "tabs"].map((p) => `components/${p}.tsx`);
+  const PARTS = ["app-nav", "check-account", "chips", "difference", "footer", "header", "kill-timeline", "lab", "built-with", "developers", "hero-story", "how-steps", "real-payment", "still", "tabs"].map((p) => `components/${p}.tsx`);
   const shown = (file: string) => text(`apps/site/${file}`).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|@\/lib\/evidence|result\.evidence\.txHash/gm, "");
 
   it.each([...PAGES, ...PARTS])("%s has no words, codes or links that are for judges", (file) => {
@@ -178,6 +178,32 @@ describe("the pages for users", () => {
   it("no page offers an npm package that is not published; the code comes from GitHub", () => {
     for (const file of [...PAGES, ...PARTS]) expect(shown(file)).not.toMatch(/npm (i|install|add) +payonce|npx payonce/);
     expect(text("apps/site/components/developers.tsx")).toContain("git clone ${REPO}.git");
+  });
+
+  it("the address of the repo is only where it is needed to install: the developer section and the quickstart", () => {
+    const using = [...PAGES, ...PARTS].filter((file) => /\bREPO\b|osodotsol/.test(shown(file)));
+    expect(using.sort()).toEqual(["app/(site)/docs/page.tsx", "components/developers.tsx"]);
+    expect(shown("app/(site)/docs/page.tsx").match(/\bREPO\b/g)).toHaveLength(2); // the import, and the command
+  });
+
+  it("the header and the footer link only to pages of the site that exist", () => {
+    const links = (file: string) => [...shown(file).matchAll(/\["(\/[^"]*)", "([^"]+)"\]/g)].map((m) => [m[1], m[2]]);
+    expect(links("components/header.tsx").map(([, name]) => name)).toEqual(["Watch it live", "Check an account", "Docs"]);
+    expect(links("components/footer.tsx").map(([, name]) => name)).toEqual(["Watch it live", "Check an account", "Replay a crash", "Open the app", "Docs", "Quickstart", "AI agents", "Payout console"]);
+    for (const [href] of links("components/footer.tsx")) {
+      const [path, anchor] = (href as string).split("#") as [string, string?];
+      const page = text(`apps/site/app/${path.startsWith("/app/") ? path.slice(1) : `(site)${path}`}page.tsx`);
+      if (anchor) expect(page).toContain(`id="${anchor}"`);
+    }
+  });
+
+  it("the site and the payout console have the same two fonts", () => {
+    expect(text("apps/site/app/layout.tsx")).toContain('import { Jost, Urbanist } from "next/font/google"');
+    for (const font of ["Urbanist", "Jost"]) {
+      expect(text("apps/console/public/style.css")).toContain(`font-family: ${font}; src: url("/${font.toLowerCase()}.woff2")`);
+      expect(text("docs/CREDITS.md")).toContain(`[${font}](https://fonts.google.com/specimen/${font})`);
+      expect(text(`apps/site/fonts/${font.toLowerCase()}-LICENSE.txt`)).toContain("SIL Open Font License");
+    }
   });
 
   it("the logos are files of our own, without scripts or links, and each one is credited", () => {
@@ -212,7 +238,7 @@ describe("the pages for users", () => {
     }
   });
 
-  it("the chart in the footer has the figures that npm run stats puts in the README", async () => {
+  it("the chart on the landing page has the figures that npm run stats puts in the README", async () => {
     vi.stubEnv("PAYONCE_ROOT", decodeURIComponent(ROOT.pathname).replace(/^\/([A-Za-z]:)/, "$1"));
     const { lostReplies } = await load("apps/site/lib/site.ts");
     vi.unstubAllEnvs();
