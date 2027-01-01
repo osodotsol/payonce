@@ -200,7 +200,7 @@ function consoleRun(root) {
 /** The recorded run under "What that looks like", in one paragraph. */
 export function lookLine(root) {
   const { file, at, before, after, said, firstPayment } = consoleRun(root);
-  return `We ran that on Stellar testnet on ${fullDay(at)}, ${at.slice(11, 16)} UTC. We killed our payout console when ${before.paidOnce} of ${before.expected} people were paid, and it was started again. Horizon, Stellar's public history, shows **${after.paidOnce} of ${after.expected} paid exactly once**. Pressing **Pay all** again showed "${said}" (${link("record", file)}, ${txLink(firstPayment, "one of the payments")}).`;
+  return `We did exactly that on Stellar testnet on ${fullDay(at)}, ${at.slice(11, 16)} UTC. We killed our payout console when ${before.paidOnce} of ${before.expected} people were paid, then started it again. Horizon, Stellar's public history, shows **${after.paidOnce} of ${after.expected} paid exactly once**. Pressing **Pay all** again showed "${said}" (${link("record", file)}, ${txLink(firstPayment, "one of the payments")})`;
 }
 
 /** What the newest recorded `npm run test:attack` said: "13 of 13". */

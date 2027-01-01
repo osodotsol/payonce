@@ -60,11 +60,12 @@ describe("README tables", () => {
     const { fillAll } = await load("scripts/stats.mjs");
     for (const doc of ["JUDGES.md", "hackathon.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md"]) expect(fillAll(text(doc), doc)).toBe(text(doc));
   });
-  it("the README and JUDGES.md name the three ways to use it, in the same words and order", () => {
+  it("the README and JUDGES.md name the three ways to use it, in the same order", () => {
     const ways = ["A library in your payout app", "An MCP server, so AI agents pay safely", "A free check for possible double payments on any account"];
     const readme = text("README.md");
-    for (const part of [readme.slice(0, readme.indexOf("## ")), readme.slice(readme.indexOf("## Use it your way")), text("JUDGES.md")]) {
-      const at = ways.map((w) => part.indexOf(w));
+    const plain = ["**In your payout app:**", "**With an AI agent:**", "**To check any Stellar account:**"];
+    for (const [part, names] of [[readme.slice(0, readme.indexOf("## ")), plain], [readme.slice(readme.indexOf("## Use it your way")), ways], [text("JUDGES.md"), ways]] as const) {
+      const at = names.map((w) => part.indexOf(w));
       expect(at).not.toContain(-1);
       expect(at).toEqual([...at].sort((a, b) => a - b));
     }
@@ -116,7 +117,7 @@ describe("README tables", () => {
   it("the first tables say what the records say, and no reader meets a code before the part under the hood", async () => {
     const { boxTable, criteriaTable, lookLine, soFarTable } = await load("scripts/readme-tables.mjs");
     const root = fileURLToPath(new URL("evidence", ROOT));
-    expect(lookLine(root)).toContain('when 3 of 10 people were paid, and it was started again. Horizon, Stellar\'s public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved."');
+    expect(lookLine(root)).toContain('when 3 of 10 people were paid, then started it again. Horizon, Stellar\'s public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved."');
     const soFar = soFarTable(root) as string;
     expect(soFar).toContain("**PayOnce: 0 of 60 paid twice, 0 missing.** Our naive sender paid twice: 3 of 20 with 30% of replies lost, 7 of 20 with two servers and separate lists");
     expect(soFar).toContain("in the setups PayOnce protects | **0 paid twice, 0 missing.** This run is older than");

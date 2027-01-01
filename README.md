@@ -9,18 +9,25 @@
 [![Network: Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-lightgrey)](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU)
 <!-- badges:end -->
 
-PayOnce is a TypeScript library plus a Soroban receipt contract for apps and AI agents that pay on Stellar. Each payment lands at most once: the ledger decides, not the reply. Three ways to use it:
+**PayOnce makes sure nobody on Stellar gets paid twice by mistake.**
 
-1. **A library in your payout app**
-2. **An MCP server, so AI agents pay safely**
-3. **A free check for possible double payments on any account**
+When an app sends money and the network goes quiet, the app can't tell whether the payment went through. Most apps just try again. Sometimes the first payment did land, so the same person is paid twice. Stellar payments can't be called back.
+
+PayOnce gives every payment a name and checks Stellar's public record before sending anything again. If the payment already landed, it sends nothing. If it didn't, it sends it. If it can't tell, it stops and tells you instead of guessing.
+
+**For developers:** a TypeScript library plus a small Soroban smart contract that keeps a receipt for each payment.
+
+**Three ways to use it:**
+1. **In your payout app:** salaries, freelancer payments, rewards, refunds.
+2. **With an AI agent:** the agent can retry as often as it likes, and each payment still lands once.
+3. **To check any Stellar account:** free, no key needed. See payments that look repeated.
 
 ## What that looks like
 
-Say you pay 10 people from your app, and it dies after 3. You start the list again. Does your app know who was paid? If it guesses wrong, somebody is paid twice, or gets nothing. With PayOnce it goes on, and pays only the other 7.
+Say you're paying 10 people and your app crashes after paying 3. When you start it again, how does it know who was already paid? Guess wrong, and someone is paid twice or not at all. With PayOnce, it picks up where it stopped and pays only the other 7.
 
 <!-- look:start -->
-We ran that on Stellar testnet on 31 Dec 2026, 18:39 UTC. We killed our payout console when 3 of 10 people were paid, and it was started again. Horizon, Stellar's public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved." ([record](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json), [one of the payments](https://stellar.expert/explorer/testnet/tx/c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82)).
+We did exactly that on Stellar testnet on 31 Dec 2026, 18:39 UTC. We killed our payout console when 3 of 10 people were paid, then started it again. Horizon, Stellar's public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved." ([record](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json), [one of the payments](https://stellar.expert/explorer/testnet/tx/c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82))
 <!-- look:end -->
 
 [Live app](https://payonce-lemon.vercel.app) · [Watch it live](https://payonce-lemon.vercel.app/app/live/) · [Try it in 5 minutes](docs/WALKTHROUGH.md) · [Verify](https://payonce-lemon.vercel.app/app/verify/) · [Check any account](https://payonce-lemon.vercel.app/app/check/) · [Contract on stellar.expert](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) · [For judges](JUDGES.md)
