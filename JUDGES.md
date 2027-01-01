@@ -1,5 +1,7 @@
 # For judges: check it yourself
 
+**[Demo video (3:00)](https://youtu.be/Z8pEdWd1bHo)**
+
 > **One payment key lands at most once on the ledger. A retry, crash or second server never pays twice, and the ledger decides, not the reply.**
 
 Two servers with separate stores need receipt mode ([limits](#limits)). A *payment key* is the name you give a payment.

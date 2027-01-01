@@ -10,9 +10,9 @@ How PayOnce meets the rules, and where to check each judging criterion.
 | "The repo as it stood at the deadline is what gets judged" ([official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), section 4) | Everything needed is in this repo |
 | Public, open-source repo with a clear README | [README.md](README.md), [MIT licence](LICENSE) |
 | Runs on Stellar, testnet or mainnet, with contract IDs or transaction hashes | **Testnet only.** Contract [`CCK7RB24…DLCJU`](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU); every hash is in [evidence/](evidence/README.md) |
-| Clear run instructions, with one command for the demo | [Run it yourself](README.md#run-it-yourself): `npm ci`, then `npm run demo`. Or the [live site](https://payonce-lemon.vercel.app) |
+| Clear run instructions, with one command for the demo | [How to run](README.md#how-to-run): `npm ci`, then `npm run console:testnet`. No key needed. Or the [live site](https://payonce-lemon.vercel.app) |
 | Say what is unfinished or mocked | [What is real, and what we do not claim](README.md#what-is-real-and-what-we-do-not-claim), [Claims ledger](docs/CLAIMS.md#claims-ledger) |
-| A demo video is optional | Not included |
+| A demo video is optional | [Demo video (3:00)](https://youtu.be/Z8pEdWd1bHo) |
 
 Source: the [hackathon page on DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) and its
 [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules). They are the authority; this is a summary.

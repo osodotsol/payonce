@@ -30,7 +30,7 @@ Say you're paying 10 people and your app crashes after paying 3. When you start 
 We did exactly that on Stellar testnet on 31 Dec 2026, 18:39 UTC. We killed our payout console when 3 of 10 people were paid, then started it again. Horizon, Stellar's public history, shows **10 of 10 paid exactly once**. Pressing **Pay all** again showed "10 already paid. 0 sent. 0 XLM moved." ([record](evidence/live/console-testnet-2026-12-31T18-39-12-752Z.json), [one of the payments](https://stellar.expert/explorer/testnet/tx/c84f5b12c0e5594d172451265a1b43fb8b4b6ba66321cce36b854c0252a6cc82))
 <!-- look:end -->
 
-[Live app](https://payonce-lemon.vercel.app) · [Watch it live](https://payonce-lemon.vercel.app/app/live/) · [Try it in 5 minutes](docs/WALKTHROUGH.md) · [Verify](https://payonce-lemon.vercel.app/app/verify/) · [Check any account](https://payonce-lemon.vercel.app/app/check/) · [Contract on stellar.expert](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) · [For judges](JUDGES.md)
+[Demo video (3:00)](https://youtu.be/Z8pEdWd1bHo) · [Live app](https://payonce-lemon.vercel.app) · [Watch it live](https://payonce-lemon.vercel.app/app/live/) · [Try it in 5 minutes](docs/WALKTHROUGH.md) · [Verify](https://payonce-lemon.vercel.app/app/verify/) · [Check any account](https://payonce-lemon.vercel.app/app/check/) · [Contract on stellar.expert](https://stellar.expert/explorer/testnet/contract/CCK7RB24JOGQBAPK6UHJOZ7I7YZWXAORWHSSWI3O3HZITCRMN5CDLCJU) · [For judges](JUDGES.md)
 
 ## What it has done so far
 
@@ -576,9 +576,13 @@ Each F number is explained in [docs/DECISIONS.md](docs/DECISIONS.md). The longer
 
 Every claim with its proof: [docs/CLAIMS.md](docs/CLAIMS.md).
 
-## Run it yourself
+## How to run
 
-Needs Node 24. The contract tests also need Rust. With no key and no wallet, [the walkthrough](docs/WALKTHROUGH.md) says what to press and what you should see, in five journeys of 1 to 5 minutes.
+- **Start the demo without a key:** `npm run console:testnet`, after `npm ci`. It makes a list of 10 people to pay on Stellar testnet.
+- **No environment variables needed.** `PAYER_SECRET` is only for the scripts in `scripts/live/`.
+- **What to press and what you should see:** [the walkthrough](docs/WALKTHROUGH.md).
+
+Needs Node 24. The contract tests also need Rust. The walkthrough has five journeys of 1 to 5 minutes, with no key and no wallet.
 
 ```bash
 npm ci
