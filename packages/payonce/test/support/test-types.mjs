@@ -11,7 +11,7 @@ export const TYPES = {
 
 const FILES = {
   unit: ["agent", "check-account", "check-repo", "client", "engine", "evidence-scripts", "fake-rpc", "key", "known-limits", "lookup", "naive", "record", "site", "site-app", "snippets", "stellar", "store", "test-types", "transitions", "tx", "verify"],
-  integration: ["audit", "chaos-run", "cli", "console", "console-parts", "demo", "lab", "mcp", "proxy"],
+  integration: ["audit", "chaos-run", "cli", "console", "console-parts", "demo", "example", "lab", "mcp", "proxy"],
   attack: ["fuzz"],
   live: ["chaos-scripts", "console-kill", "console-testnet", "live-scripts", "mainnet-scan", "token-kill"],
 };
