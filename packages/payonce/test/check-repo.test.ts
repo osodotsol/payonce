@@ -45,11 +45,11 @@ describe("checkFile", () => {
     expect(await check("README.md", "a single-machine guarantee")).toEqual([]);
   });
 
-  it("leaves AI_USAGE.md out of the text scan, but not out of the scan for secrets", async () => {
+  it("leaves DECISIONS.md out of the text scan, but not out of the scan for secrets", async () => {
     const line = "Co-Authored-By: Claude <noreply@anthropic.com>, a robust model";
-    expect(await check("AI_USAGE.md", line)).toEqual([]);
+    expect(await check("docs/DECISIONS.md", line)).toEqual([]);
     expect(await check("README.md", line)).toHaveLength(2);
-    expect(await check("AI_USAGE.md", Keypair.random().secret())).toHaveLength(1);
+    expect(await check("docs/DECISIONS.md", Keypair.random().secret())).toHaveLength(1);
   });
 
   it("finds private keys and access tokens of other services", async () => {

@@ -51,9 +51,9 @@ const OPEN = "TODO" + "(M5)"; // in two parts, so that this file does not find i
 const baseName = (path) => path.split("/").at(-1);
 const isEnvFile = (path) => /^\.env/i.test(baseName(path)) && baseName(path) !== ".env.example";
 const isPlanningFile = (path) => /^(HANDOFF|PLAN)/.test(baseName(path)) && !/^docs\/(internal\/)?[^/]+$/.test(path);
-// AI_USAGE.md says how AI was used, in its own words, so the text scan leaves it out. The scan for secrets does not.
-const NO_TEXT_SCAN = ["AI_USAGE.md", "docs/DECISIONS.md"];
-const isPublicDoc = (path) => !NO_TEXT_SCAN.includes(path) && (/^(README|JUDGES|hackathon|SECURITY|AI_USAGE)\.md$/.test(path) || /^docs\/[^/]+\.md$/.test(path) || /^(packages|apps)\/[^/]+\/README\.md$/.test(path));
+// DECISIONS.md records decisions in their own words, so the text scan leaves it out. The scan for secrets does not.
+const NO_TEXT_SCAN = ["docs/DECISIONS.md"];
+const isPublicDoc = (path) => !NO_TEXT_SCAN.includes(path) && (/^(README|JUDGES|hackathon|SECURITY)\.md$/.test(path) || /^docs\/[^/]+\.md$/.test(path) || /^(packages|apps)\/[^/]+\/README\.md$/.test(path));
 
 /**
  * Every problem in one file, as "path:line: what is wrong".
@@ -71,7 +71,7 @@ export function checkFile(path, read, { final = false } = {}) {
     if (TOKEN.test(line)) problems.push(`${at}: a private key or an access token`);
     const hype = isPublicDoc(path) && HYPE.exec(line);
     if (hype) problems.push(`${at}: hype word "${hype[1]}"`);
-    if (isPublicDoc(path) && ATTRIBUTION.test(line)) problems.push(`${at}: an attribution line (AI use is described in AI_USAGE.md)`);
+    if (isPublicDoc(path) && ATTRIBUTION.test(line)) problems.push(`${at}: an attribution line (D12)`);
     if (final && line.includes(OPEN)) problems.push(`${at}: ${OPEN} is still open`);
   });
   return problems;

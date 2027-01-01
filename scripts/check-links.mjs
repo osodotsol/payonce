@@ -12,7 +12,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const DOCS = ["README.md", "JUDGES.md", "hackathon.md", "SECURITY.md", "AI_USAGE.md", "docs/WALKTHROUGH.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md", "docs/HOW-WE-BUILT.md", "docs/CREDITS.md", "docs/ROADMAP.md", "packages/payonce-mcp/README.md", "apps/console/README.md", "apps/site/README.md"];
+const DOCS = ["README.md", "JUDGES.md", "hackathon.md", "SECURITY.md", "docs/WALKTHROUGH.md", "docs/CLAIMS.md", "docs/SECURITY-LAB.md", "docs/market-evidence.md", "docs/HOW-WE-BUILT.md", "docs/CREDITS.md", "docs/ROADMAP.md", "packages/payonce-mcp/README.md", "apps/console/README.md", "apps/site/README.md"];
 // Node gives each address of a server 250 ms to answer, which is too short on a slow line.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 const REFUSED = [401, 403, 405, 429];
