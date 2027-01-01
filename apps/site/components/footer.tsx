@@ -1,4 +1,3 @@
-import { PhotoCredit } from "@/components/hero-photo";
 import { Logo } from "@/components/logo";
 
 const COLUMNS = [
@@ -20,7 +19,7 @@ export const Footer = () => (
         ))}
         <div><h2>About</h2><ul><li>Built at Stellar Hacks: Full Orbit 2026</li><li>MIT licence</li></ul></div>
       </div>
-      <div className="last small"><p>Demo runs on Stellar testnet. No real money.</p><p><PhotoCredit /></p></div>
+      <div className="last small"><p>Run on Stellar testnet.</p></div>
     </div>
   </footer>
 );

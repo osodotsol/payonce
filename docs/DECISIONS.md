@@ -664,5 +664,5 @@ F-67 were reproduced first and then fixed on 30 Dec; the low findings are writte
   choice (`optional`) keeps the stand-in for the whole visit on a slow network.
 - Site header and footer (Samuel, 1 Jan): a product header and footer, with no link to the repository. Its address is on the site only where
   it is needed to install: the developer section and the quickstart in Docs. The chart moved from the footer to its own section,
-  "The difference", before the last call to action.
+  "The difference", before the last call to action. The footer ends with "Run on Stellar testnet."; the photo credit is in `docs/CREDITS.md` only.
 - `docs/PLAN.md` still shows D10 as open and names `docs/proof/`. It is never edited; this file holds the status.

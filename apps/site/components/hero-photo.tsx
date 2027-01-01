@@ -1,7 +1,6 @@
 // The photo behind the hero: light trails at night, by Markus Spiske (docs/CREDITS.md). It is decoration, so it has no
 // text. The colours are graded in globals.css. Phones get a crop of their own.
 
-import { PHOTO } from "@/lib/links";
 
 const TALL = "(max-width: 48rem)";
 const WIDE = "(min-width: 48.01rem)";
@@ -25,5 +24,3 @@ export const HeroPhoto = () => (
     </div>
   </>
 );
-
-export const PhotoCredit = () => <>Hero photo: <a href={PHOTO.url}>{PHOTO.by}, Pexels</a></>;
